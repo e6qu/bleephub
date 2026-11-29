@@ -590,35 +590,38 @@ type Store struct {
 	NextDeployKeyID              int
 	NextSecurityAdvisoryID       int
 	NextSecurityAdvisoryReportID int
-	Discussions                  map[int]*Discussion
-	DiscussionPolls              map[int]*DiscussionPoll
-	UserNamespaceGrants          map[int]*UserNamespaceAccessGrant
-	Mannequins                   map[int]*Mannequin
-	AttributionInvitations       map[int]*AttributionInvitation
-	DiscussionCategories         map[int]*DiscussionCategory
-	DiscussionComments           map[int]*DiscussionComment
-	PinnedDiscussions            map[int][]int // repoID → ordered pinned discussion IDs (≤ MaxPinnedDiscussions)
-	NextDiscussionID             int
-	NextDiscussionPollID         int
-	NextUserNamespaceGrantID     int
-	NextMannequinID              int
-	NextAttributionInvitationID  int
-	NextDiscussionPollOptionID   int
-	NextDiscussionNumber         map[int]int // repoID → next per-repo discussion number (high-water; monotonic across tombstones)
-	NextDiscussionCategoryID     int
-	NextDiscussionCommentID      int
-	OrgActionsPermissions        map[string]*OrgActionsPermissions
-	RepoActionsPermissions       map[string]*RepoActionsPermissions
-	actionsKeyPair               *SecretsKeyPair // lazily generated sealed-box keypair (persisted)
-	ActionsArtifacts             *ArtifactStore  `json:"-"`
-	Persist                      *Persistence    `json:"-"`
-	Logger                       zerolog.Logger  `json:"-"` // structured logger; NewServer wires the configured one, else a nop
-	persistenceRevision          int64
-	PersistenceRecoveryRequired  bool `json:"-"`
-	nextLoginSessionReap         time.Time
-	CodespaceRuntimeDelete       func(*Codespace) error                                                 `json:"-"`
-	CodespaceWorkspacePrepare    func(string, *Repo, gitStorage.Storer, string) (string, func(), error) `json:"-"`
-	RepoStorageOpen              func(context.Context, string) (gitStorage.Storer, error)               `json:"-"`
+
+	NextSecurityAdvisoryCommentID int
+
+	Discussions                 map[int]*Discussion
+	DiscussionPolls             map[int]*DiscussionPoll
+	UserNamespaceGrants         map[int]*UserNamespaceAccessGrant
+	Mannequins                  map[int]*Mannequin
+	AttributionInvitations      map[int]*AttributionInvitation
+	DiscussionCategories        map[int]*DiscussionCategory
+	DiscussionComments          map[int]*DiscussionComment
+	PinnedDiscussions           map[int][]int // repoID → ordered pinned discussion IDs (≤ MaxPinnedDiscussions)
+	NextDiscussionID            int
+	NextDiscussionPollID        int
+	NextUserNamespaceGrantID    int
+	NextMannequinID             int
+	NextAttributionInvitationID int
+	NextDiscussionPollOptionID  int
+	NextDiscussionNumber        map[int]int // repoID → next per-repo discussion number (high-water; monotonic across tombstones)
+	NextDiscussionCategoryID    int
+	NextDiscussionCommentID     int
+	OrgActionsPermissions       map[string]*OrgActionsPermissions
+	RepoActionsPermissions      map[string]*RepoActionsPermissions
+	actionsKeyPair              *SecretsKeyPair // lazily generated sealed-box keypair (persisted)
+	ActionsArtifacts            *ArtifactStore  `json:"-"`
+	Persist                     *Persistence    `json:"-"`
+	Logger                      zerolog.Logger  `json:"-"` // structured logger; NewServer wires the configured one, else a nop
+	persistenceRevision         int64
+	PersistenceRecoveryRequired bool `json:"-"`
+	nextLoginSessionReap        time.Time
+	CodespaceRuntimeDelete      func(*Codespace) error                                                 `json:"-"`
+	CodespaceWorkspacePrepare   func(string, *Repo, gitStorage.Storer, string) (string, func(), error) `json:"-"`
+	RepoStorageOpen             func(context.Context, string) (gitStorage.Storer, error)               `json:"-"`
 	// repoPrefixCopy/repoPrefixDelete run the S3 rename's slow prefix moves
 	// outside the store lock (STORE-013). Nil in production; a test injects a
 	// blocking copy to prove the lock is released.
@@ -1168,15 +1171,18 @@ func NewStore() *Store {
 		NextDeployKeyID:              1,
 		NextSecurityAdvisoryID:       1,
 		NextSecurityAdvisoryReportID: 1,
-		NextDiscussionID:             1,
-		NextDiscussionPollID:         1,
-		NextUserNamespaceGrantID:     1,
-		NextMannequinID:              1,
-		NextAttributionInvitationID:  1,
-		NextDiscussionPollOptionID:   1,
-		NextDiscussionNumber:         make(map[int]int),
-		NextDiscussionCategoryID:     1,
-		NextDiscussionCommentID:      1,
+
+		NextSecurityAdvisoryCommentID: 1,
+
+		NextDiscussionID:            1,
+		NextDiscussionPollID:        1,
+		NextUserNamespaceGrantID:    1,
+		NextMannequinID:             1,
+		NextAttributionInvitationID: 1,
+		NextDiscussionPollOptionID:  1,
+		NextDiscussionNumber:        make(map[int]int),
+		NextDiscussionCategoryID:    1,
+		NextDiscussionCommentID:     1,
 		// enterprises
 		EnterpriseTeams:                    map[int]*EnterpriseTeam{},
 		EnterpriseTeamsBySlug:              map[string]*EnterpriseTeam{},
@@ -2995,6 +3001,9 @@ func (st *Store) loadFromPersistence() error {
 			}
 			if a.ID >= st.NextSecurityAdvisoryID {
 				st.NextSecurityAdvisoryID = a.ID + 1
+			}
+			for _, comment := range a.Comments {
+				st.NextSecurityAdvisoryCommentID = max(st.NextSecurityAdvisoryCommentID, comment.ID+1)
 			}
 			return nil
 		}},

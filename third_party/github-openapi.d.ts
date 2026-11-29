@@ -66,6 +66,573 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/agents/automations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List automations for user
+         * @description > [!NOTE]
+         *     > This endpoint is in public preview and is subject to change.
+         *
+         *     Lists automations created by the authenticated user across repositories they can read.
+         *     This includes both personal and shared automations created by the caller, but excludes
+         *     shared automations created by another user.
+         *
+         *     Use the repository-scoped list operation for those automations. The `type` filter
+         *     only narrows this creator-scoped collection.
+         *
+         *     To call this endpoint, OAuth app tokens and personal access tokens (classic)
+         *     need the `repo` scope.
+         *
+         *     **Fine-grained access tokens for "List automations for user"**
+         *
+         *     This endpoint works with the following fine-grained token types:
+         *
+         *     * [GitHub App user access tokens](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-a-user-access-token-for-a-github-app)
+         *     * [Fine-grained personal access tokens](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens#creating-a-fine-grained-personal-access-token)
+         *
+         *     The fine-grained token must have the following permission set:
+         *
+         *     * "Agent tasks" repository permissions (read)
+         *
+         *     GitHub App installation access tokens are not supported for this endpoint.
+         */
+        get: operations["agent-automations/list-automations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agents/repos/{owner}/{repo}/automations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List automations for a repository
+         * @description > [!NOTE]
+         *     > This endpoint is in public preview and is subject to change.
+         *
+         *     Returns a paginated list of automations for a repository, including shared
+         *     automations and personal automations created by the caller.
+         *     `total_count` is the number of caller-visible automations matching the supplied
+         *     filters across all pages. Use the `type` field to distinguish personal and shared
+         *     automations.
+         *
+         *     GitHub App installation access tokens can list shared automations.
+         *     The installation must belong to the repository owner and the token must have
+         *     "Agent tasks" repository permissions (read). Personal automations require a user token.
+         *
+         *     To call this endpoint, OAuth app tokens and personal access tokens (classic)
+         *     need the `repo` scope.
+         *
+         *     **Fine-grained access tokens for "List automations for a repository"**
+         *
+         *     This endpoint works with the following fine-grained token types:
+         *
+         *     * [GitHub App user access tokens](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-a-user-access-token-for-a-github-app)
+         *     * [GitHub App installation access tokens](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-an-installation-access-token-for-a-github-app)
+         *     * [Fine-grained personal access tokens](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens#creating-a-fine-grained-personal-access-token)
+         *
+         *     The fine-grained token must have the following permission set:
+         *
+         *     * "Agent tasks" repository permissions (read)
+         */
+        get: operations["agent-automations/list-repo-automations"];
+        put?: never;
+        /**
+         * Create an automation for a repository
+         * @description > [!NOTE]
+         *     > This endpoint is in public preview and is subject to change.
+         *
+         *     Creates a new automation in a repository. Personal automations are private to
+         *     their creator. Shared automations are visible to anyone with read access to
+         *     the repository and manageable by anyone with write access to the repository.
+         *
+         *     GitHub App installation access tokens can create shared automations by setting
+         *     `type` to `shared`. The installation must belong to the repository owner and
+         *     the token must have "Agent tasks"
+         *     repository permissions (write). Personal automations require a user token.
+         *     For installation tokens, `created_by` identifies the App's bot account.
+         *
+         *     To call this endpoint, you must have write access to the repository and the
+         *     "Allow automations" setting must be enabled for the repository.
+         *
+         *     To call this endpoint, OAuth app tokens and personal access tokens (classic)
+         *     need the `repo` scope.
+         *
+         *     **Fine-grained access tokens for "Create an automation for a repository"**
+         *
+         *     This endpoint works with the following fine-grained token types:
+         *
+         *     * [GitHub App user access tokens](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-a-user-access-token-for-a-github-app)
+         *     * [GitHub App installation access tokens](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-an-installation-access-token-for-a-github-app)
+         *     * [Fine-grained personal access tokens](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens#creating-a-fine-grained-personal-access-token)
+         *
+         *     The fine-grained token must have the following permission set:
+         *
+         *     * "Agent tasks" repository permissions (write)
+         */
+        post: operations["agent-automations/create-repo-automation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agents/repos/{owner}/{repo}/automations/available-tools": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List available automation tools for a repository
+         * @description > [!NOTE]
+         *     > This endpoint is in public preview and is subject to change.
+         *
+         *     Lists available tools for automations in a repository, including both
+         *     GitHub-provided tools and tools provided by custom MCP servers.
+         *
+         *     GitHub-provided tools are returned in named groups, with a name and
+         *     description provided for each tool.
+         *
+         *     MCP entries describe configured tool selection, not live discovery or runtime
+         *     availability. An explicit allowlist is returned in `tools`, with each `id` in
+         *     `<server-name>/<tool-name>` format, for example `sentry/list_issues`. An allowlist of
+         *     `["*"]` is returned as `supports_wildcard: true` with an empty `tools` array. Server URLs,
+         *     authentication headers, environment variables, and credentials are never returned.
+         *
+         *     For MCP tools, a list of configured MCP servers is provided, along with
+         *     the tools allowlisted for each server. Where `supports_wildcard` is true,
+         *     any tool that exists on the server can be used.
+         *
+         *     GitHub App installation access tokens can list available automation tools.
+         *     The installation must belong to the repository owner and the token must have
+         *     "Agent tasks" repository permissions (read).
+         *
+         *     To call this endpoint, OAuth app tokens and personal access tokens (classic)
+         *     need the `repo` scope.
+         *
+         *     **Fine-grained access tokens for "List available automation tools for a repository"**
+         *
+         *     This endpoint works with the following fine-grained token types:
+         *
+         *     * [GitHub App user access tokens](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-a-user-access-token-for-a-github-app)
+         *     * [GitHub App installation access tokens](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-an-installation-access-token-for-a-github-app)
+         *     * [Fine-grained personal access tokens](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens#creating-a-fine-grained-personal-access-token)
+         *
+         *     The fine-grained token must have the following permission set:
+         *
+         *     * "Agent tasks" repository permissions (read)
+         */
+        get: operations["agent-automations/list-available-repo-automation-tools"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agents/repos/{owner}/{repo}/automations/available-triggers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List available automation triggers for a repository
+         * @description > [!NOTE]
+         *     > This endpoint is in public preview and is subject to change.
+         *
+         *     Lists available triggers for automations in a repository.
+         *
+         *     Each available trigger includes a title and description that can be presented
+         *     in user interfaces, plus a machine-readable schema of filters supported by the
+         *     trigger.
+         *
+         *     GitHub App installation access tokens can list available automation triggers.
+         *     The installation must belong to the repository owner and the token must have
+         *     "Agent tasks" repository permissions (read).
+         *
+         *     To call this endpoint, OAuth app tokens and personal access tokens (classic)
+         *     need the `repo` scope.
+         *
+         *     **Fine-grained access tokens for "List available automation triggers for a repository"**
+         *
+         *     This endpoint works with the following fine-grained token types:
+         *
+         *     * [GitHub App user access tokens](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-a-user-access-token-for-a-github-app)
+         *     * [GitHub App installation access tokens](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-an-installation-access-token-for-a-github-app)
+         *     * [Fine-grained personal access tokens](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens#creating-a-fine-grained-personal-access-token)
+         *
+         *     The fine-grained token must have the following permission set:
+         *
+         *     * "Agent tasks" repository permissions (read)
+         */
+        get: operations["agent-automations/list-available-repo-automation-triggers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agents/repos/{owner}/{repo}/automations/{automation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get an automation
+         * @description > [!NOTE]
+         *     > This endpoint is in public preview and is subject to change.
+         *
+         *     Fetches a repository automation by ID. The automation must be a personal
+         *     automation belonging to you or a shared automation.
+         *
+         *     Shared automations are visible to anyone with read access to the repository.
+         *     The `created_by` field identifies the creator and is distinct from the automation's
+         *     `type`.
+         *
+         *     GitHub App installation access tokens can access shared automations.
+         *     The installation must belong to the repository owner and the token must have
+         *     "Agent tasks" repository permissions (read). Personal automations require a user token.
+         *
+         *     To call this endpoint, OAuth app tokens and personal access tokens (classic)
+         *     need the `repo` scope.
+         *
+         *     **Fine-grained access tokens for "Get an automation"**
+         *
+         *     This endpoint works with the following fine-grained token types:
+         *
+         *     * [GitHub App user access tokens](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-a-user-access-token-for-a-github-app)
+         *     * [GitHub App installation access tokens](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-an-installation-access-token-for-a-github-app)
+         *     * [Fine-grained personal access tokens](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens#creating-a-fine-grained-personal-access-token)
+         *
+         *     The fine-grained token must have the following permission set:
+         *
+         *     * "Agent tasks" repository permissions (read)
+         */
+        get: operations["agent-automations/get-repo-automation"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete an automation
+         * @description > [!NOTE]
+         *     > This endpoint is in public preview and is subject to change.
+         *
+         *     Deletes an automation in a repository. The automation must be a personal
+         *     automation belonging to you or a shared automation.
+         *     Data dedicated to the automation is also deleted when present and may remain
+         *     recoverable for a limited period according to the configured retention policy.
+         *
+         *     GitHub App installation access tokens can delete shared automations.
+         *     The installation must belong to the repository owner and the token must have
+         *     "Agent tasks" repository permissions (write). Personal automations require a user token.
+         *
+         *     To call this endpoint, you must have write access to the repository and the
+         *     "Allow automations" setting must be enabled for the repository.
+         *
+         *     To call this endpoint, OAuth app tokens and personal access tokens (classic)
+         *     need the `repo` scope.
+         *
+         *     **Fine-grained access tokens for "Delete an automation"**
+         *
+         *     This endpoint works with the following fine-grained token types:
+         *
+         *     * [GitHub App user access tokens](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-a-user-access-token-for-a-github-app)
+         *     * [GitHub App installation access tokens](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-an-installation-access-token-for-a-github-app)
+         *     * [Fine-grained personal access tokens](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens#creating-a-fine-grained-personal-access-token)
+         *
+         *     The fine-grained token must have the following permission set:
+         *
+         *     * "Agent tasks" repository permissions (write)
+         */
+        delete: operations["agent-automations/delete-repo-automation"];
+        options?: never;
+        head?: never;
+        /**
+         * Update an automation
+         * @description > [!NOTE]
+         *     > This endpoint is in public preview and is subject to change.
+         *
+         *     Updates an existing automation in a repository. The automation
+         *     must be a personal automation belonging to you or a shared automation.
+         *     Omitted fields are left unchanged. The automation's `type` is immutable.
+         *
+         *     GitHub App installation access tokens can update shared automations.
+         *     The installation must belong to the repository owner and the token must have
+         *     "Agent tasks" repository permissions (write). Personal automations require a user token.
+         *
+         *     To call this endpoint, you must have write access to the repository and the
+         *     "Allow automations" setting must be enabled for the repository.
+         *
+         *     To call this endpoint, OAuth app tokens and personal access tokens (classic)
+         *     need the `repo` scope.
+         *
+         *     **Fine-grained access tokens for "Update an automation"**
+         *
+         *     This endpoint works with the following fine-grained token types:
+         *
+         *     * [GitHub App user access tokens](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-a-user-access-token-for-a-github-app)
+         *     * [GitHub App installation access tokens](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-an-installation-access-token-for-a-github-app)
+         *     * [Fine-grained personal access tokens](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens#creating-a-fine-grained-personal-access-token)
+         *
+         *     The fine-grained token must have the following permission set:
+         *
+         *     * "Agent tasks" repository permissions (write)
+         */
+        patch: operations["agent-automations/edit-repo-automation"];
+        trace?: never;
+    };
+    "/agents/repos/{owner}/{repo}/automations/{automation_id}/revisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List revisions for an automation
+         * @description > [!NOTE]
+         *     > This endpoint is in public preview and is subject to change.
+         *
+         *     Returns a list of revisions for an automation, ordered from newest to oldest.
+         *
+         *     Access follows the automation's own ownership rules: a user-owned automation's
+         *     history is readable only by its creator, and a repository-owned automation's
+         *     history follows repository read access. History remains readable after the
+         *     automation is deleted.
+         *
+         *     Follow the opaque cursor in the `rel="next"` link from the `Link` header to
+         *     continue when more revisions are available.
+         *
+         *     **Fine-grained access tokens for "List revisions for an automation"**
+         *
+         *     This endpoint works with the following fine-grained token types:
+         *
+         *     * [GitHub App user access tokens](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-a-user-access-token-for-a-github-app)
+         *     * [Fine-grained personal access tokens](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens#creating-a-fine-grained-personal-access-token)
+         *
+         *     The fine-grained token must have the following permission set:
+         *
+         *     * "Agent tasks" repository permissions (read)
+         *
+         *     GitHub App installation access tokens are not supported for this endpoint.
+         */
+        get: operations["agent-automations/list-automation-revisions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agents/repos/{owner}/{repo}/automations/{automation_id}/revisions/{revision_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get an automation revision
+         * @description > [!NOTE]
+         *     > This endpoint is in public preview and is subject to change.
+         *
+         *     Returns a specific revision of an automation, including its configuration after that change.
+         *
+         *     Access follows the automation's own ownership rules: a user-owned automation's
+         *     history is readable only by its creator, and a repository-owned automation's
+         *     history follows repository read access. History remains readable after the
+         *     automation is deleted.
+         *
+         *     A revision ID belonging to a different automation returns `404`.
+         *
+         *     **Fine-grained access tokens for "Get an automation revision"**
+         *
+         *     This endpoint works with the following fine-grained token types:
+         *
+         *     * [GitHub App user access tokens](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-a-user-access-token-for-a-github-app)
+         *     * [Fine-grained personal access tokens](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens#creating-a-fine-grained-personal-access-token)
+         *
+         *     The fine-grained token must have the following permission set:
+         *
+         *     * "Agent tasks" repository permissions (read)
+         *
+         *     GitHub App installation access tokens are not supported for this endpoint.
+         */
+        get: operations["agent-automations/get-automation-revision"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agents/repos/{owner}/{repo}/automations/{automation_id}/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List tasks for an automation in a repository
+         * @description > [!NOTE]
+         *     > This endpoint is in public preview and is subject to change.
+         *
+         *     Returns a paginated list of tasks created by an automation in the specified
+         *     repository. The automation must belong to that exact repository.
+         *
+         *     User-owned automation history is visible only to the automation's creator.
+         *     Repository-owned automation history is visible to callers with read access to
+         *     repository automations. Deleted and unlisted tasks are excluded. Tasks produced
+         *     by private-session agents are excluded unless the caller created the task, is a
+         *     task collaborator, or the task is shared.
+         *
+         *     A missing repository, an inaccessible repository, or an automation that does not
+         *     belong to the specified repository returns `404` without revealing which condition
+         *     occurred.
+         *
+         *     GitHub App installation access tokens can list tasks for shared automations.
+         *     The installation must belong to the repository owner and the token must have
+         *     "Agent tasks" repository permissions (read). Personal automations require a user token.
+         *
+         *     **Fine-grained access tokens for "List tasks for an automation in a repository"**
+         *
+         *     This endpoint works with the following fine-grained token types:
+         *
+         *     * [GitHub App user access tokens](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-a-user-access-token-for-a-github-app)
+         *     * [GitHub App installation access tokens](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-an-installation-access-token-for-a-github-app)
+         *     * [Fine-grained personal access tokens](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens#creating-a-fine-grained-personal-access-token)
+         *
+         *     The fine-grained token must have the following permission set:
+         *
+         *     * "Agent tasks" repository permissions (read)
+         */
+        get: operations["agent-automations/list-repo-automation-tasks"];
+        put?: never;
+        /**
+         * Run an automation
+         * @description > [!NOTE]
+         *     > This endpoint is in public preview and is subject to change.
+         *
+         *     Runs an automation in a repository. Set `event` to `manual` and optionally include
+         *     `context` of up to 10,000 characters, which will be injected into the automation's
+         *     prompt.
+         *
+         *     The repository must have the "Allow automations" setting enabled, and the automation
+         *     must be a personal automation belonging to you or a shared automation.
+         *
+         *     GitHub App installation access tokens can run shared automations.
+         *     The installation must belong to the repository owner and the token must have
+         *     "Agent tasks" repository permissions (write). Personal automations require a user token.
+         *
+         *     A successful response accepts the run request and includes a preallocated
+         *     `task_id`. User tokens can fetch it with the "Get a task by repo" Agent tasks
+         *     API. GitHub App installation tokens can list tasks for the automation in the
+         *     repository and match the returned `task_id`. The response does not confirm
+         *     execution or task creation. Task creation is asynchronous, so fetching the
+         *     task immediately may return `404 Not Found`, and downstream skips or failures
+         *     can prevent its creation.
+         *
+         *     To call this endpoint, you must have write access to the repository.
+         *
+         *     To call this endpoint, OAuth app tokens and personal access tokens (classic)
+         *     need the `repo` scope.
+         *
+         *     **Fine-grained access tokens for "Run an automation"**
+         *
+         *     This endpoint works with the following fine-grained token types:
+         *
+         *     * [GitHub App user access tokens](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-a-user-access-token-for-a-github-app)
+         *     * [GitHub App installation access tokens](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-an-installation-access-token-for-a-github-app)
+         *     * [Fine-grained personal access tokens](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens#creating-a-fine-grained-personal-access-token)
+         *
+         *     The fine-grained token must have the following permission set:
+         *
+         *     * "Agent tasks" repository permissions (write)
+         */
+        post: operations["agent-automations/create-repo-automation-task"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agents/repos/{owner}/{repo}/pulls/{pull_number}/agent-merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Agent Merge configuration for a pull request
+         * @description Gets the Agent Merge configuration for a pull request.
+         *
+         *     You must have write access to the repository.
+         *
+         *     OAuth app tokens and personal access tokens (classic) need the repo scope for private or internal repositories, or the public_repo scope for public repositories.
+         */
+        get: operations["agent-merge/get-agent-merge-enrollment"];
+        /**
+         * Update Agent Merge configuration for a pull request
+         * @description Updates the Agent Merge configuration for a pull request, enabling Agent Merge
+         *     or changing the allowed actions that Copilot is allowed to take on the pull
+         *     request.
+         *
+         *     If Agent Merge is currently enabled for the pull request, only the user
+         *     who most recently enabled it may change its allowed actions.
+         *
+         *     If enrollment eligibility cannot be determined, the operation returns `503`.
+         *
+         *     This endpoint is only available to users with a Copilot subscription,
+         *     excluding Copilot Free users. You must have write access to the repository,
+         *     the pull request must not be from a fork or part of a stack, and the repository
+         *     must have the "Allow automations" setting enabled.
+         *
+         *     OAuth app tokens and personal access tokens (classic) need the repo scope for private or internal repositories, or the public_repo scope for public repositories.
+         */
+        put: operations["agent-merge/put-agent-merge-enrollment"];
+        post?: never;
+        /**
+         * Disable Agent Merge for a pull request
+         * @description Disables Agent Merge for a pull request.
+         *
+         *     You must have write access to the repository. Disabling does not require
+         *     enrollment eligibility: your Copilot subscription, coding-agent and Automations
+         *     policies, the Agent Merge execution flag, pull request state, stack membership,
+         *     and repository archive state do not prevent cleanup. Authentication, token
+         *     repository selection, and "Agent tasks" write permission remain required.
+         *
+         *     OAuth app tokens and personal access tokens (classic) need the repo scope for private or internal repositories, or the public_repo scope for public repositories.
+         */
+        delete: operations["agent-merge/delete-agent-merge-enrollment"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/agents/repos/{owner}/{repo}/tasks": {
         parameters: {
             query?: never;
@@ -1256,6 +1823,44 @@ export interface paths {
          */
         get: operations["copilot/copilot-users-usage-metrics"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/enterprises/{enterprise}/copilot/policies/code-review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the Copilot code review policy for an enterprise
+         * @description Gets the configured Copilot code review policy for an enterprise.
+         *     This does not return a user's effective access, preview approval controls, or automatic-review rulesets.
+         *
+         *     Enterprise owners and users with the `read_enterprise_ai_controls` permission can use this endpoint.
+         *     OAuth app tokens and personal access tokens (classic) need the `read:enterprise` scope.
+         *     GitHub App tokens and fine-grained personal access tokens are not supported.
+         */
+        get: operations["copilot/get-enterprise-code-review-policy"];
+        /**
+         * Set the Copilot code review policy for an enterprise
+         * @description Sets the configured Copilot code review policy for an enterprise, using the same
+         *     asynchronous propagation and notifications as enterprise settings. Policies that
+         *     depend on Copilot code review keep their values.
+         *
+         *     Enterprise owners and users with the `write_enterprise_ai_controls` permission can use this endpoint.
+         *     OAuth app tokens and personal access tokens (classic) need the `admin:enterprise` scope.
+         *     GitHub App tokens and fine-grained personal access tokens are not supported.
+         *
+         *     Standalone enterprises support enabled and disabled policies, but cannot delegate
+         *     policy to organization administrators. Invalid or unsupported input does not change any policy.
+         */
+        put: operations["copilot/set-enterprise-code-review-policy"];
         post?: never;
         delete?: never;
         options?: never;
@@ -4326,7 +4931,7 @@ export interface paths {
          *     This endpoint allows you to record information about a specific
          *     artifact, such as its name, digest, environments, cluster, and
          *     deployment.
-         *     The deployment name has to be uniqe within a cluster (i.e a
+         *     The deployment name has to be unique within a cluster (i.e a
          *     combination of logical, physical environment and cluster) as it
          *     identifies unique deployment.
          *     Multiple requests for the same combination of logical, physical
@@ -4549,8 +5154,8 @@ export interface paths {
         };
         /**
          * List attestation repositories
-         * @description List repositories owned by the provided organization that have created at least one attested artifact
-         *     Results will be sorted in ascending order by repository ID
+         * @description List repositories owned by the provided organization that have created at least one attested artifact.
+         *     Results will be sorted in ascending order by repository ID.
          */
         get: operations["orgs/list-attestation-repositories"];
         put?: never;
@@ -5601,6 +6206,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/orgs/{org}/copilot/code-review/runner": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the Copilot code review runner configuration for an organization
+         * @description Gets the runner configuration that Copilot code review uses for an organization.
+         *     Until the organization saves a Copilot code review runner configuration, the response reports the values
+         *     inherited from the organization's Copilot coding agent runner configuration, with `configured_by` set to `coding_agent`.
+         *
+         *     Organization owners can use this endpoint.
+         *     OAuth app tokens and personal access tokens (classic) need either the
+         *     `manage_billing:copilot` or `read:org` scope.
+         *     GitHub App tokens and fine-grained personal access tokens are not supported.
+         */
+        get: operations["copilot/get-organization-code-review-runner"];
+        /**
+         * Set the Copilot code review runner configuration for an organization
+         * @description Sets the runner configuration that Copilot code review uses for an organization. After a successful
+         *     update, Copilot code review uses its own runner configuration and `configured_by` is `code_review`.
+         *
+         *     A `labeled` runner requires at least one label in `runner_labels` or a `runner_group_name`. A `standard`
+         *     runner does not accept labels or a runner group. When `allow_repository_customization` is omitted, the current
+         *     effective value is kept. The whole request is validated before any change is made, so invalid input does not
+         *     change the configuration.
+         *
+         *     Organization owners can use this endpoint.
+         *     OAuth app tokens and personal access tokens (classic) need either the
+         *     `manage_billing:copilot` or `admin:org` scope.
+         *     GitHub App tokens and fine-grained personal access tokens are not supported.
+         */
+        put: operations["copilot/set-organization-code-review-runner"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orgs/{org}/copilot/code-review/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Copilot code review settings for an organization
+         * @description Gets the Copilot code review settings for an organization. Currently this is the default review effort
+         *     that repositories in the organization use when they do not choose their own.
+         *     For each setting, the response includes the configured value, the effective value, the default inherited
+         *     when nothing is configured, whether organization administrators can edit it, and whether the enterprise
+         *     or the organization manages it.
+         *
+         *     Organization owners can use this endpoint.
+         *     OAuth app tokens and personal access tokens (classic) need either the
+         *     `manage_billing:copilot` or `read:org` scope.
+         *     GitHub App tokens and fine-grained personal access tokens are not supported.
+         */
+        get: operations["copilot/get-organization-code-review-settings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update Copilot code review settings for an organization
+         * @description Updates the Copilot code review settings for an organization. Omitted settings are not changed.
+         *     Set `default_review_effort` to `inherit` to clear the organization's value so repositories use the
+         *     inherited default again. Changes use the same audit logging and telemetry as organization settings.
+         *
+         *     Organization owners can use this endpoint.
+         *     OAuth app tokens and personal access tokens (classic) need either the
+         *     `manage_billing:copilot` or `admin:org` scope.
+         *     GitHub App tokens and fine-grained personal access tokens are not supported.
+         *
+         *     When a submitted setting cannot be changed by the organization, the request fails with `409` and the
+         *     code `SETTING_NOT_EDITABLE`. The whole request is validated before any change is made, so invalid input
+         *     and conflicts do not change any setting.
+         */
+        patch: operations["copilot/update-organization-code-review-settings"];
+        trace?: never;
+    };
     "/orgs/{org}/copilot/coding-agent/permissions": {
         parameters: {
             query?: never;
@@ -5616,10 +6307,13 @@ export interface paths {
          *     Gets information about which repositories in an organization have been enabled
          *     or disabled for the Copilot cloud agent.
          *
-         *     Organization owners can configure whether Copilot cloud agent is enabled for
-         *     all repositories, selected repositories, or no repositories owned by organization.
+         *     Organization owners and members with a custom organization role that includes
+         *     either the `View organization Copilot cloud agent settings` or `Manage organization
+         *     Copilot cloud agent settings` permission can use this endpoint to view whether
+         *     Copilot cloud agent is enabled for all repositories, selected repositories, or
+         *     no repositories owned by the organization.
          *
-         *     OAuth app tokens and personal access tokens (classic) need the `admin:org` scope to use this endpoint.
+         *     OAuth app tokens and personal access tokens (classic) need the `read:org` scope to use this endpoint.
          */
         get: operations["copilot/get-copilot-coding-agent-permissions-organization"];
         /**
@@ -5656,10 +6350,12 @@ export interface paths {
          *
          *     Lists the selected repositories that are enabled for Copilot cloud agent in an organization.
          *
-         *     Organization owners can use this endpoint when the coding agent repository policy
-         *     is set to `selected` to see which repositories have been enabled.
+         *     Organization owners and members with a custom organization role that includes
+         *     either the `View organization Copilot cloud agent settings` or `Manage organization
+         *     Copilot cloud agent settings` permission can use this endpoint when the coding agent
+         *     repository policy is set to `selected` to see which repositories have been enabled.
          *
-         *     OAuth app tokens and personal access tokens (classic) need the `admin:org` scope to use this endpoint.
+         *     OAuth app tokens and personal access tokens (classic) need the `read:org` scope to use this endpoint.
          */
         get: operations["copilot/list-copilot-coding-agent-selected-repositories-for-organization"];
         /**
@@ -5930,6 +6626,48 @@ export interface paths {
          */
         get: operations["copilot/copilot-organization-users-usage-metrics"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orgs/{org}/copilot/policies/code-review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the Copilot code review policy for an organization
+         * @description Gets the configured and effective Copilot code review policy for an organization,
+         *     whether organization administrators can edit it, and whether the enterprise or the organization manages it.
+         *     This does not return review effort, repository settings, preview approval controls, or automatic-review rulesets.
+         *
+         *     Organization owners can use this endpoint.
+         *     OAuth app tokens and personal access tokens (classic) need either the
+         *     `manage_billing:copilot` or `read:org` scope.
+         *     GitHub App tokens and fine-grained personal access tokens are not supported.
+         */
+        get: operations["copilot/get-organization-code-review-policy"];
+        /**
+         * Set the Copilot code review policy for an organization
+         * @description Sets the Copilot code review policy for an organization, using the same
+         *     user settings propagation and notifications as organization settings. Policies that
+         *     depend on Copilot code review keep their values.
+         *
+         *     Organization owners can use this endpoint.
+         *     OAuth app tokens and personal access tokens (classic) need either the
+         *     `manage_billing:copilot` or `admin:org` scope.
+         *     GitHub App tokens and fine-grained personal access tokens are not supported.
+         *
+         *     When the enterprise manages the policy, the request fails with `409` and the code
+         *     `POLICY_MANAGED_BY_ENTERPRISE`, even if the requested state matches the effective state.
+         *     Invalid input and conflicts do not change any policy.
+         */
+        put: operations["copilot/set-organization-code-review-policy"];
         post?: never;
         delete?: never;
         options?: never;
@@ -7870,6 +8608,7 @@ export interface paths {
          * Create a private registry for an organization
          * @description Creates a private registry configuration with an encrypted value for an organization. Encrypt your secret using [LibSodium](https://libsodium.gitbook.io/doc/bindings_for_other_languages). For more information, see "[Encrypting secrets for the REST API](https://docs.github.com/rest/guides/encrypting-secrets-for-the-rest-api)."
          *     For OIDC-based registries (`oidc_azure`, `oidc_aws`, `oidc_jfrog`, `oidc_cloudsmith`, or `oidc_gcp`), the `encrypted_value` and `key_id` fields should be omitted.
+         *     For anonymous registries (`anonymous`), the `username`, `encrypted_value`, and `key_id` fields must be omitted.
          *
          *     OAuth app tokens and personal access tokens (classic) need the `admin:org` scope to use this endpoint.
          */
@@ -7931,6 +8670,7 @@ export interface paths {
          * Update a private registry for an organization
          * @description Updates a private registry configuration with an encrypted value for an organization. Encrypt your secret using [LibSodium](https://libsodium.gitbook.io/doc/bindings_for_other_languages). For more information, see "[Encrypting secrets for the REST API](https://docs.github.com/rest/guides/encrypting-secrets-for-the-rest-api)."
          *     For OIDC-based registries (`oidc_azure`, `oidc_aws`, `oidc_jfrog`, `oidc_cloudsmith`, or `oidc_gcp`), the `encrypted_value` and `key_id` fields should be omitted.
+         *     For anonymous registries (`anonymous`), the `username`, `encrypted_value`, and `key_id` fields must be omitted, and `auth_type` cannot be changed to or from `anonymous`.
          *
          *     OAuth app tokens and personal access tokens (classic) need the `admin:org` scope to use this endpoint.
          */
@@ -8765,14 +9505,14 @@ export interface paths {
          * Get immutable releases settings for an organization
          * @description Gets the immutable releases policy for repositories in an organization.
          *
-         *     OAuth tokens and personal access tokens (classic) need the `admin:org` scope to use this endpoint.
+         *     OAuth tokens and personal access tokens (classic) need the `admin:org` or `repo` scope to use this endpoint.
          */
         get: operations["orgs/get-immutable-releases-settings"];
         /**
          * Set immutable releases settings for an organization
          * @description Sets the immutable releases policy for repositories in an organization.
          *
-         *     OAuth tokens and personal access tokens (classic) need the `admin:org` scope to use this endpoint.
+         *     OAuth tokens and personal access tokens (classic) need the `admin:org` or `repo` scope to use this endpoint.
          */
         put: operations["orgs/set-immutable-releases-settings"];
         post?: never;
@@ -8793,14 +9533,14 @@ export interface paths {
          * List selected repositories for immutable releases enforcement
          * @description List all of the repositories that have been selected for immutable releases enforcement in an organization.
          *
-         *     OAuth tokens and personal access tokens (classic) need the `admin:org` scope to use this endpoint.
+         *     OAuth tokens and personal access tokens (classic) need the `admin:org` or `repo` scope to use this endpoint.
          */
         get: operations["orgs/get-immutable-releases-settings-repositories"];
         /**
          * Set selected repositories for immutable releases enforcement
          * @description Replaces all repositories that have been selected for immutable releases enforcement in an organization. To use this endpoint, the organization immutable releases policy for `enforced_repositories` must be configured to `selected`.
          *
-         *     OAuth tokens and personal access tokens (classic) need the `admin:org` scope to use this endpoint.
+         *     OAuth tokens and personal access tokens (classic) need the `admin:org` or `repo` scope to use this endpoint.
          */
         put: operations["orgs/set-immutable-releases-settings-repositories"];
         post?: never;
@@ -8822,7 +9562,7 @@ export interface paths {
          * Enable a selected repository for immutable releases in an organization
          * @description Adds a repository to the list of selected repositories that are enforced for immutable releases in an organization. To use this endpoint, the organization immutable releases policy for `enforced_repositories` must be configured to `selected`.
          *
-         *     OAuth tokens and personal access tokens (classic) need the `admin:org` scope to use this endpoint.
+         *     OAuth tokens and personal access tokens (classic) need the `admin:org` or `repo` scope to use this endpoint.
          */
         put: operations["orgs/enable-selected-repository-immutable-releases-organization"];
         post?: never;
@@ -8830,7 +9570,7 @@ export interface paths {
          * Disable a selected repository for immutable releases in an organization
          * @description Removes a repository from the list of selected repositories that are enforced for immutable releases in an organization. To use this endpoint, the organization immutable releases policy for `enforced_repositories` must be configured to `selected`.
          *
-         *     OAuth tokens and personal access tokens (classic) need the `admin:org` scope to use this endpoint.
+         *     OAuth tokens and personal access tokens (classic) need the `admin:org` or `repo` scope to use this endpoint.
          */
         delete: operations["orgs/disable-selected-repository-immutable-releases-organization"];
         options?: never;
@@ -8985,6 +9725,73 @@ export interface paths {
          *     > You can also specify a team by `org_id` and `team_id` using the route `PATCH /organizations/{org_id}/team/{team_id}`.
          */
         patch: operations["teams/update-in-org"];
+        trace?: never;
+    };
+    "/orgs/{org}/teams/{team_slug}/copilot/customizations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Copilot customizations for a team
+         * @description Gets the GitHub-managed Copilot customization document for an organization team.
+         *     Returns `404` if the team has no customization document. Enterprise teams are not supported.
+         *
+         *     The authenticated user must be an organization owner or a team maintainer.
+         *     For an organization team managed by an enterprise team or SCIM-backed identity provider group, the authenticated user must be an organization owner.
+         *     Token permissions do not grant access to teams the authenticated user cannot administer.
+         *
+         *     OAuth app tokens and personal access tokens (classic) need the `admin:org` or `read:org` scope to use this endpoint.
+         *     Fine-grained personal access tokens and GitHub App user access tokens need the organization's
+         *     "Copilot agent settings" permission with read access. GitHub App installation access tokens are not supported.
+         *
+         *     Returns `422` if the stored customization document cannot be read.
+         */
+        get: operations["copilot/get-copilot-team-customizations"];
+        /**
+         * Set Copilot customizations for a team
+         * @description Replaces the entire GitHub-managed Copilot customization document for an organization team,
+         *     creating it on the first write. The request body is the customization document itself.
+         *     Include every plugin assignment and marketplace you want to keep. Entries omitted from the request
+         *     are removed from the stored document; this endpoint does not merge changes with existing customizations.
+         *     Reading a document before replacing it does not prevent another edit between requests.
+         *
+         *     The authenticated user must be an organization owner or a team maintainer.
+         *     For an organization team managed by an enterprise team or SCIM-backed identity provider group, the authenticated user must be an organization owner.
+         *     Token permissions do not grant access to teams the authenticated user cannot administer.
+         *
+         *     OAuth app tokens and personal access tokens (classic) need the `admin:org` scope to use this endpoint.
+         *     Fine-grained personal access tokens and GitHub App user access tokens need the organization's
+         *     "Copilot agent settings" permission with write access. GitHub App installation access tokens are not supported.
+         *
+         *     Enterprise teams are not supported.
+         *
+         *     Returns `200` with the submitted document after a successful write, including the first write.
+         *     Documents that fail validation return `422` with the reason. A concurrent edit can return `409`.
+         */
+        put: operations["copilot/set-copilot-team-customizations"];
+        post?: never;
+        /**
+         * Delete Copilot customizations for a team
+         * @description Deletes the GitHub-managed Copilot customization document for an organization team. Enterprise teams are not supported.
+         *     Returns `204` with no response body, including when the team has no customization document.
+         *
+         *     The authenticated user must be an organization owner or a team maintainer.
+         *     For an organization team managed by an enterprise team or SCIM-backed identity provider group, the authenticated user must be an organization owner.
+         *     Token permissions do not grant access to teams the authenticated user cannot administer.
+         *
+         *     OAuth app tokens and personal access tokens (classic) need the `admin:org` scope to use this endpoint.
+         *     Fine-grained personal access tokens and GitHub App user access tokens need the organization's
+         *     "Copilot agent settings" permission with write access. GitHub App installation access tokens are not supported.
+         *
+         *     A concurrent edit can return `409`.
+         */
+        delete: operations["copilot/delete-copilot-team-customizations"];
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/orgs/{org}/teams/{team_slug}/invitations": {
@@ -9263,6 +10070,8 @@ export interface paths {
         /**
          * Get a repository
          * @description The `parent` and `source` objects are present when the repository is a fork. `parent` is the repository this repository was forked from, `source` is the ultimate source for the network.
+         *
+         *     When present and non-empty, `temp_clone_token` is a temporary credential for read-only Git access to this repository. It expires five minutes after generation and cannot be used to push changes. Treat this value as sensitive and avoid recording it in logs.
          *
          *     > [!NOTE]
          *     > - In order to see the `security_and_analysis` block for a repository you must have admin permissions for the repository or be an owner or security manager for the organization that owns the repository. For more information, see "[Managing security managers in your organization](https://docs.github.com/organizations/managing-peoples-access-to-your-organization-with-roles/managing-security-managers-in-your-organization)."
@@ -13716,6 +14525,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/repos/{owner}/{repo}/copilot/code-review/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Copilot code review settings for a repository
+         * @description Gets the Copilot code review settings for a repository. These settings tune how Copilot code review
+         *     reviews pull requests in the repository. They do not enable Copilot code review.
+         *
+         *     `review_effort.configured` is `null` when the repository inherits its review effort from the organization,
+         *     the enterprise, or GitHub's default. `review_effort.effective` is the review effort that reviews use when the
+         *     requester and the pull request do not choose one. Only review efforts available for the repository are reported;
+         *     when reviews would use an unavailable effort, `review_effort.effective` is the review effort they would use without it.
+         *
+         *     Repository administrators can use this endpoint.
+         *     OAuth app tokens and personal access tokens (classic) need the `repo` scope to use this endpoint.
+         */
+        get: operations["copilot/get-repository-code-review-settings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update Copilot code review settings for a repository
+         * @description Updates the Copilot code review settings for a repository. These settings tune how Copilot code review
+         *     reviews pull requests in the repository. They do not enable Copilot code review, and they can be stored
+         *     while an enterprise or organization policy disables Copilot code review.
+         *
+         *     Omitted settings are not changed. Set `review_effort` to `inherit` to clear the repository's review effort
+         *     so it inherits the effort from the organization, the enterprise, or GitHub's default. The whole request is
+         *     validated before any change is made, so invalid input does not change any setting. Changes use the same
+         *     audit logging and telemetry as the repository settings page.
+         *
+         *     Repository administrators can use this endpoint.
+         *     OAuth app tokens and personal access tokens (classic) need the `repo` scope to use this endpoint.
+         */
+        patch: operations["copilot/update-repository-code-review-settings"];
+        trace?: never;
+    };
     "/repos/{owner}/{repo}/dependabot/alerts": {
         parameters: {
             query?: never;
@@ -13760,6 +14612,54 @@ export interface paths {
          *     OAuth app tokens and personal access tokens (classic) need the `security_events` scope to use this endpoint. If this endpoint is only used with public repositories, the token can use the `public_repo` scope instead.
          */
         patch: operations["dependabot/update-alert"];
+        trace?: never;
+    };
+    "/repos/{owner}/{repo}/dependabot/runner-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get repository Dependabot runner settings
+         * @description Gets the runner Dependabot uses for this repository: standard GitHub-hosted
+         *     runners, or labeled runners with their labels and optional runner group. The
+         *     response matches the repository's code security settings page.
+         *
+         *     Labeled runners take effect only for private and internal repositories with
+         *     GitHub Actions enabled. Otherwise, the response shows `standard`.
+         *
+         *     Repository administrators and users who can manage security products for the
+         *     repository can use this endpoint. OAuth app tokens and personal access tokens
+         *     (classic) require the `repo` scope for both public and private repositories.
+         *     GitHub App tokens and fine-grained personal access tokens require repository
+         *     Administration read permission. Workflow `GITHUB_TOKEN` access is not supported.
+         */
+        get: operations["dependabot/get-repository-runner-settings"];
+        /**
+         * Set repository Dependabot runner settings
+         * @description Sets the runner Dependabot uses for this repository. This is the same setting
+         *     as on the repository's code security settings page.
+         *
+         *     `labeled` turns on labeled runners with exactly one runner label and an optional
+         *     runner group. `standard` turns them off and clears the label and group.
+         *
+         *     Labeled runners are only available for private and internal repositories with
+         *     GitHub Actions enabled. The response returns the settings after the change.
+         *
+         *     Repository administrators and users who can manage security products for the
+         *     repository can use this endpoint, subject to enterprise policy. OAuth app tokens
+         *     and personal access tokens (classic) require the `repo` scope. GitHub App tokens
+         *     and fine-grained personal access tokens require repository Administration write
+         *     permission. Workflow `GITHUB_TOKEN` access is not supported.
+         */
+        put: operations["dependabot/set-repository-runner-settings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/repos/{owner}/{repo}/dependabot/secrets": {
@@ -15546,7 +16446,7 @@ export interface paths {
         };
         /**
          * List issue types for a repository
-         * @description Lists issue types available for a repository (inherited from its organization owner, with any per-repository overrides applied).
+         * @description Lists enabled issue types inherited from the repository owner.
          *     OAuth app tokens and personal access tokens (classic) need the `repo` scope to use this endpoint.
          *     Fine-grained access tokens require the "Metadata" repository permission (read).
          */
@@ -15838,6 +16738,93 @@ export interface paths {
         patch: operations["issues/update"];
         trace?: never;
     };
+    "/repos/{owner}/{repo}/issues/{issue_number}/artifacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List issue artifacts
+         * @description Lists artifacts attached to an issue. Results are ordered by artifact number.
+         *
+         *     This endpoint can be used without authentication for public repositories.
+         *     Unauthenticated requests are subject to the standard unauthenticated rate limit.
+         *
+         *     The `type` parameter filters the response to artifacts of one type.
+         *     Results can be requested by page. The page defaults to `1`; the page size
+         *     defaults to `30` and can be set from `1` to `100`.
+         *
+         *     The response is a bare array and does not include pagination metadata such as
+         *     a `Link` header, a total count, or the service's `has_next_page` signal.
+         */
+        get: operations["issues/list-issue-artifacts"];
+        put?: never;
+        /**
+         * Create an issue artifact
+         * @description Creates an artifact attached to an issue.
+         *
+         *     The artifact type defaults to `generic` when omitted. Creating an artifact
+         *     requires permission to update the issue.
+         *
+         *     The request can return `403` if the repository is read-only or locked, or a
+         *     GitHub App installation has only `issues: read` permission.
+         *
+         *     To create an HTML artifact, set `type` to `embedded_html` and provide the HTML source
+         *     in `body`. Open the returned `html_url` to inspect the source, then select
+         *     **Preview** to view the rendered artifact. Select **Show source** to return
+         *     to the HTML source.
+         */
+        post: operations["issues/create-issue-artifact"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/repos/{owner}/{repo}/issues/{issue_number}/artifacts/{artifact_number}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get an issue artifact
+         * @description Returns an artifact attached to an issue by its per-issue artifact number,
+         *     along with its version history ordered from newest to oldest.
+         *
+         *     This endpoint can be used without authentication for public repositories.
+         *     Unauthenticated requests are subject to the standard unauthenticated rate limit.
+         */
+        get: operations["issues/get-issue-artifact"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete an issue artifact
+         * @description Permanently deletes an artifact attached to an issue.
+         *
+         *     Deleting an artifact requires permission to update the issue.
+         *
+         *     The request can return `403` if the repository is read-only or locked, or a
+         *     GitHub App installation has only `issues: read` permission.
+         */
+        delete: operations["issues/delete-issue-artifact"];
+        options?: never;
+        head?: never;
+        /**
+         * Update an issue artifact
+         * @description Updates the name, body, or both for an artifact attached to an issue.
+         *
+         *     Updating an artifact requires permission to update the issue.
+         *
+         *     The request can return `403` if the repository is read-only or locked, or a
+         *     GitHub App installation has only `issues: read` permission.
+         */
+        patch: operations["issues/update-issue-artifact"];
+        trace?: never;
+    };
     "/repos/{owner}/{repo}/issues/{issue_number}/assignees": {
         parameters: {
             query?: never;
@@ -16064,7 +17051,7 @@ export interface paths {
         get: operations["issues/list-issue-field-values-for-issue"];
         /**
          * Set issue field values for an issue
-         * @description Set custom field values for an issue, replacing any existing values. You can set values for organization-level issue fields that have been defined for the repository's organization.
+         * @description Set custom field values for an issue, replacing any existing values. You can set values for issue fields that have been defined for the repository's owner.
          *
          *     This endpoint supports the following field data types:
          *     - **`text`**: String values for text fields
@@ -16082,7 +17069,7 @@ export interface paths {
         put: operations["issues/set-issue-field-values"];
         /**
          * Add issue field values to an issue
-         * @description Add custom field values to an issue. You can set values for organization-level issue fields that have been defined for the repository's organization.
+         * @description Add custom field values to an issue. You can set values for issue fields that have been defined for the repository's owner.
          *     Adding an empty array will clear all existing field values for the issue.
          *
          *     This endpoint supports the following field data types:
@@ -17014,6 +18001,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/repos/{owner}/{repo}/planning-statuses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List planning statuses for a repository
+         * @description Lists the selectable planning statuses available.
+         *     Planning statuses are returned in deterministic display order:
+         *     Backlog, Todo, In progress, In review, Done, Not planned, and Duplicate.
+         *     Clients should expect new keys to be added.
+         *     Returns `404 Not Found` when issue statuses aren't available in the repository.
+         *
+         *     > [!NOTE]
+         *     > Issue statuses are in public preview and subject to change.
+         *
+         *     You need read access to the repository's issues to use this endpoint.
+         *
+         *     OAuth app tokens and personal access tokens (classic) need the `repo` scope
+         *     to use this endpoint with a private repository.
+         *
+         *     Fine-grained access tokens require the "Issues" repository permission (read).
+         */
+        get: operations["repos/list-planning-statuses"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/repos/{owner}/{repo}/private-vulnerability-reporting": {
         parameters: {
             query?: never;
@@ -17411,6 +18432,43 @@ export interface paths {
         get: operations["pulls/list-commits"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/repos/{owner}/{repo}/pulls/{pull_number}/copilot-code-review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request a Copilot code review for a pull request
+         * @description Requests a Copilot code review for a pull request. Every call expresses intent to start a
+         *     new review: if no Copilot review has been requested yet, an initial request is created; if
+         *     the most recent Copilot review has already completed (including if it was later dismissed or
+         *     superseded), a new request is created automatically to continue the review lifecycle. If a
+         *     Copilot code review request is already pending for the pull request, no new request is
+         *     created and the response is `409`.
+         *
+         *     If the actor or repository is not eligible for Copilot code review, the actor has no quota
+         *     remaining, or the licensing organization is unavailable, no request is created and the
+         *     response is `422` with a stable `failure_reason`. A `review_effort` is accepted only when that
+         *     effort level is available for the repository and actor; an unrecognized or unavailable
+         *     `review_effort` returns `422` with `failure_reason` `INVALID_REVIEW_EFFORT`. If
+         *     the actor, repository owner, or requesting application owner has been flagged, the response
+         *     is `403` with `failure_reason` `ACTOR_FLAGGED`. If the per-actor or per-owner request rate
+         *     limit is exceeded, the response is `429` with `failure_reason` `RATE_LIMITED`. If Copilot
+         *     code review cannot be serviced right now, the response is `503`.
+         *
+         *     Existing human and team review requests on the pull request are left unchanged.
+         */
+        post: operations["pulls/request-copilot-code-review"];
         delete?: never;
         options?: never;
         head?: never;
@@ -18075,7 +19133,7 @@ export interface paths {
         /**
          * Delete a release reaction
          * @description > [!NOTE]
-         *     > You can also specify a repository by `repository_id` using the route `DELETE delete /repositories/:repository_id/releases/:release_id/reactions/:reaction_id`.
+         *     > You can also specify a repository by `repository_id` using the route `DELETE /repositories/:repository_id/releases/:release_id/reactions/:reaction_id`.
          *
          *     Delete a reaction to a [release](https://docs.github.com/rest/releases/releases#get-a-release).
          */
@@ -18299,6 +19357,9 @@ export interface paths {
          *     The authenticated user must be an administrator for the repository or for the organization that owns the repository to use this endpoint.
          *
          *     OAuth app tokens and personal access tokens (classic) need the `repo` or `security_events` scope to use this endpoint. If this endpoint is only used with public repositories, the token can use the `public_repo` scope instead.
+         *
+         *     > [!NOTE]
+         *     > If [delegated alert dismissal](https://docs.github.com/code-security/how-tos/manage-security-alerts/manage-secret-scanning-alerts/enable-delegated-dismissal) is enabled, resolving or reopening an alert also requires write access to the "Secret scanning alert dismissal requests" permission. Granting the permission to the app alone is not sufficient if the token's permissions exclude it.
          */
         patch: operations["secret-scanning/update-alert"];
         trace?: never;
@@ -18522,11 +19583,78 @@ export interface paths {
          * @description Update a repository security advisory using its GitHub Security Advisory (GHSA) identifier.
          *
          *     In order to update any security advisory, the authenticated user must be a security manager or administrator of that repository,
-         *     or a collaborator on the repository security advisory.
+         *     or a collaborator on the repository security advisory. Users with a custom repository role that includes permission to create, edit, and manage security advisories can also update it.
+         *
+         *     To change the `state`, the authenticated user must be a security manager or administrator of that repository, or have a custom repository role with the relevant permissions. To accept, close, or reopen, the role must include permission to accept private vulnerability reports and close or reopen security advisories. To publish, the role must include permission to publish security advisories. Both paths also require permission to view or manage security advisories (Read or Write). Users with these custom-role permissions but without permission to create, edit, and manage security advisories can update the `state` field and no other fields.
          *
          *     OAuth app tokens and personal access tokens (classic) need the `repo` or `repository_advisories:write` scope to use this endpoint.
          */
         patch: operations["security-advisories/update-repository-advisory"];
+        trace?: never;
+    };
+    "/repos/{owner}/{repo}/security-advisories/{ghsa_id}/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List repository security advisory comments
+         * @description Lists comments on a repository security advisory.
+         *
+         *     Accessing internal comments requires write access to the advisory.
+         *
+         *     Callers with read-only access to the advisory receive only eligible post-publication comments. For unpublished advisories, these callers receive an empty list.
+         */
+        get: operations["security-advisories/list-repository-advisory-comments"];
+        put?: never;
+        /**
+         * Create a repository advisory comment
+         * @description Creates a comment on a repository security advisory.
+         *
+         *     In order to create a comment, the authenticated user must be an advisory collaborator, security manager, or repository administrator.
+         */
+        post: operations["security-advisories/create-repository-advisory-comment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/repos/{owner}/{repo}/security-advisories/{ghsa_id}/comments/{comment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a repository advisory comment
+         * @description Get a comment on a repository security advisory using the comment's ID.
+         *
+         *     Advisory collaborators can view all non-confidential comments on advisories they have access to.
+         *     Other users can only view comments that are not considered internal.
+         *
+         *     GitHub Apps and fine-grained personal access tokens with the `repository_advisories: read` permission can view all non-confidential comments, including internal comments.
+         *
+         *     OAuth app tokens and personal access tokens (classic) need the `repo` or `repository_advisories:read` scope to get a comment on a security advisory in a private repository, or any unpublished security advisory that the authenticated user has access to.
+         */
+        get: operations["security-advisories/get-repository-advisory-comment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update a repository advisory comment
+         * @description Update the body of a comment on a repository security advisory using the comment's ID.
+         *
+         *     In order to update a comment, the authenticated user must be the author of the comment, or a security manager or administrator of the repository.
+         *
+         *     OAuth app tokens and personal access tokens (classic) need the `repo` or `repository_advisories:write` scope to use this endpoint.
+         */
+        patch: operations["security-advisories/update-repository-advisory-comment"];
         trace?: never;
     };
     "/repos/{owner}/{repo}/security-advisories/{ghsa_id}/cve": {
@@ -18544,7 +19672,7 @@ export interface paths {
          *
          *     You may request a CVE for public repositories, but cannot do so for private repositories.
          *
-         *     In order to request a CVE for a repository security advisory, the authenticated user must be a security manager or administrator of that repository.
+         *     In order to request a CVE for a repository security advisory, the authenticated user must be a security manager or administrator of that repository, or have a custom repository role that includes permission to publish security advisories together with permission to view or manage security advisories.
          *
          *     OAuth app tokens and personal access tokens (classic) need the `repo` or `repository_advisories:write` scope to use this endpoint.
          */
@@ -18566,7 +19694,11 @@ export interface paths {
         put?: never;
         /**
          * Create a temporary private fork
-         * @description Create a temporary private fork to collaborate on fixing a security vulnerability in your repository.
+         * @description Create a temporary private fork to collaborate on fixing a security vulnerability in a repository.
+         *
+         *     Repository administrators, organization owners, and security managers can create a temporary private fork. The original reporter of a privately reported vulnerability can also create one while they remain a collaborator on the security advisory.
+         *
+         *     Users with a custom repository role that includes permission to create, edit, and manage security advisories can also create a temporary private fork. If they aren't already a collaborator on the security advisory, they are added as one so they can access the fork.
          *
          *     > [!NOTE]
          *     > Forking a repository happens asynchronously. You may have to wait up to 5 minutes before you can access the fork.
@@ -19732,6 +20864,8 @@ export interface paths {
          * @description OAuth app tokens and personal access tokens (classic) need the `read:user` scope, or the broader `user` scope, for this endpoint to return the private user response. The private user response includes additional fields such as `private_gists`, `total_private_repos`, `owned_private_repos`, `disk_usage`, `collaborators`, and `two_factor_authentication`. Tokens without these scopes receive the public user response.
          *
          *     The private and public user response types are unrelated to the [private profile](https://docs.github.com/account-and-profile/concepts/personal-profile#private-profiles) setting. A token without scopes still authenticates as the token's owner, so values subject to private profile visibility, such as `followers` and `following`, may differ from an unauthenticated response.
+         *
+         *     For enterprise-managed users, if their email is unverified, this endpoint will return a placeholder email in the format `email+shortcode@domain.com` instead of their actual email. This placeholder email [may cause issues with some third-party apps](https://github.blog/changelog/2024-08-01-enterprise-managed-user-accounts-now-require-email-verification/). Once the user has [verified their email address](https://docs.github.com/account-and-profile/how-tos/email-preferences/verifying-your-email-address), the endpoint will return their real email.
          */
         get: operations["users/get-authenticated"];
         put?: never;
@@ -20207,6 +21341,8 @@ export interface paths {
          *     to the public.
          *
          *     OAuth app tokens and personal access tokens (classic) need the `user:email` scope to use this endpoint.
+         *
+         *     For enterprise-managed users, if their email is unverified, this endpoint will return a placeholder email in the format `email+shortcode@domain.com` instead of their actual email. This placeholder email [may cause issues with some third-party apps](https://github.blog/changelog/2024-08-01-enterprise-managed-user-accounts-now-require-email-verification/). Once the user has [verified their email address](https://docs.github.com/account-and-profile/how-tos/email-preferences/verifying-your-email-address), the endpoint will return their real email.
          */
         get: operations["users/list-emails-for-authenticated-user"];
         put?: never;
@@ -20445,6 +21581,118 @@ export interface paths {
          * @description Removes any interaction restrictions from your public repositories.
          */
         delete: operations["interactions/remove-restrictions-for-authenticated-user"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/user/issue-fields": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List issue fields
+         * @description Lists all issue fields for the authenticated user. OAuth app tokens and personal access tokens (classic) need the `read:user` scope to use this endpoint.
+         */
+        get: operations["users/list-issue-fields-for-authenticated-user"];
+        put?: never;
+        /**
+         * Create an issue field
+         * @description Creates a new issue field for the authenticated user's personal account.
+         *
+         *     OAuth app tokens and personal access tokens (classic) need the `user` scope to use this endpoint.
+         */
+        post: operations["users/create-issue-field-for-authenticated-user"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/user/issue-fields/{issue_field_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete an issue field
+         * @description Deletes an issue field for the authenticated user.
+         *
+         *     The authenticated user must own the issue field. OAuth app tokens and personal access tokens (classic)
+         *     need the `user` scope to use this endpoint.
+         */
+        delete: operations["users/delete-issue-field-for-authenticated-user"];
+        options?: never;
+        head?: never;
+        /**
+         * Update an issue field
+         * @description Updates an issue field for the authenticated user.
+         *
+         *     The authenticated user must own the issue field. OAuth app tokens and personal access tokens (classic)
+         *     need the `user` scope to use this endpoint.
+         */
+        patch: operations["users/update-issue-field-for-authenticated-user"];
+        trace?: never;
+    };
+    "/user/issue-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List issue types
+         * @description Lists all issue types for the authenticated user. OAuth app tokens and personal access tokens (classic) need the `read:user` scope to use this endpoint.
+         */
+        get: operations["users/list-issue-types-for-authenticated-user"];
+        put?: never;
+        /**
+         * Create an issue type
+         * @description Creates a new issue type for the authenticated user's personal account.
+         *
+         *     OAuth app tokens and personal access tokens (classic) need the `user` scope to use this endpoint.
+         */
+        post: operations["users/create-issue-type-for-authenticated-user"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/user/issue-types/{issue_type_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update an issue type
+         * @description Updates an issue type for the authenticated user.
+         *
+         *     The authenticated user must own the issue type. OAuth app tokens and personal access tokens (classic)
+         *     need the `user` scope to use this endpoint.
+         */
+        put: operations["users/update-issue-type-for-authenticated-user"];
+        post?: never;
+        /**
+         * Delete an issue type
+         * @description Deletes an issue type for the authenticated user.
+         *
+         *     The authenticated user must own the issue type. OAuth app tokens and personal access tokens (classic)
+         *     need the `user` scope to use this endpoint.
+         */
+        delete: operations["users/delete-issue-type-for-authenticated-user"];
         options?: never;
         head?: never;
         patch?: never;
@@ -23378,6 +24626,11 @@ export interface components {
              */
             organization_copilot_agent_settings?: "read" | "write";
             /**
+             * @description The level of permission to grant the access token to make Copilot requests billed to the organization where the app is installed. This property is in public preview and is subject to change.
+             * @enum {string}
+             */
+            organization_copilot_requests?: "read";
+            /**
              * @description The level of permission to grant the access token for managing external custom properties for repositories in an organization.
              * @enum {string}
              */
@@ -23920,6 +25173,11 @@ export interface components {
              * @example true
              */
             allow_rebase_merge: boolean;
+            /**
+             * @description When present and non-empty, a temporary credential for read-only Git access to this repository.
+             *     It expires five minutes after generation and cannot be used to push changes.
+             *     Treat this value as sensitive and avoid recording it in logs.
+             */
             temp_clone_token?: string;
             /**
              * @description Whether to allow squash merges for pull requests.
@@ -24241,6 +25499,11 @@ export interface components {
              */
             dependabot_alerts?: "enabled" | "disabled" | "not_set";
             /**
+             * @description The enablement status of reachability analysis for Dependabot. Only returned for organizations and enterprises with access to reachability analysis.
+             * @enum {string}
+             */
+            dependabot_reachability?: "enabled" | "disabled" | "not_set";
+            /**
              * @description The enablement status of Dependabot security updates
              * @enum {string}
              */
@@ -24326,6 +25589,11 @@ export interface components {
              * @enum {string}
              */
             secret_scanning_generic_secrets?: "enabled" | "disabled" | "not_set";
+            /**
+             * @description The enablement status of generic secrets push protection
+             * @enum {string}
+             */
+            secret_scanning_generic_secrets_push_protection?: "enabled" | "disabled" | "not_set";
             /**
              * @description The enablement status of secret scanning delegated alert dismissal
              * @enum {string}
@@ -24667,6 +25935,17 @@ export interface components {
              */
             report_end_day: string;
         };
+        /**
+         * Enterprise Copilot Code Review Policy
+         * @description The configured enterprise policy, rather than a user's effective Copilot code review access.
+         */
+        "enterprise-copilot-code-review-policy": {
+            /**
+             * @description The configured policy. Null means the enterprise has not configured a policy.
+             * @enum {string|null}
+             */
+            policy_state: "enabled_for_all_organizations" | "disabled_for_all_organizations" | "configured_by_organization_admins" | null;
+        };
         /** @description The security alert number. */
         "alert-number": number;
         /** @description Details for the vulnerable package. */
@@ -24843,6 +26122,18 @@ export interface components {
                 /** @description The full path to the dependency manifest file, relative to the root of the repository. */
                 readonly manifest_path?: string;
                 /**
+                 * @description The dependency version or version constraint last recorded for the dependency associated with this alert.
+                 *     For dependencies detected from a lockfile, this can be the resolved version.
+                 *     For manifest-only dependencies, it can be the declared version constraint. Returns `null` when unavailable.
+                 *
+                 *     An empty string can indicate an unconstrained dependency. The stored value is limited to 64 bytes;
+                 *     longer requirements may have been truncated and may no longer form a complete, valid version constraint.
+                 *
+                 *     When multiple vulnerable versions of a dependency correspond to the same alert, this field contains one
+                 *     recorded version or constraint and may not represent all vulnerable versions.
+                 */
+                readonly version_requirement?: string | null;
+                /**
                  * @description The execution scope of the vulnerable dependency.
                  * @enum {string|null}
                  */
@@ -24876,6 +26167,28 @@ export interface components {
             dismissal_request?: components["schemas"]["dependabot-alert-dismissal-request-simple"];
             /** @description The users assigned to this alert. */
             readonly assignees?: components["schemas"]["simple-user"][];
+            /**
+             * @description The reachability result for the vulnerability that triggered the alert, indicating whether a
+             *     vulnerable function is reachable from the repository's own code.
+             */
+            readonly reachability?: {
+                /**
+                 * @description The reachability verdict for the alert.
+                 *
+                 *     - `reachable`: a path from the repository's code reaches a vulnerable function.
+                 *     - `unreachable`: no path from the repository's code reaches a vulnerable function.
+                 *     - `potentially_reachable`: reachability could not be determined with confidence; review manually.
+                 *     - `unavailable`: no verdict has been computed for the alert yet.
+                 *     - `disabled`: reachability analysis is not enabled for the repository.
+                 * @enum {string}
+                 */
+                readonly verdict: "reachable" | "unreachable" | "potentially_reachable" | "unavailable" | "disabled";
+                /**
+                 * @description The reason for the reachability verdict. This field is omitted when reachability analysis is disabled or no result has been computed.
+                 * @enum {string}
+                 */
+                readonly reason?: "unknown" | "unavailable_unsupported_ecosystem" | "unavailable_analysis_timed_out" | "potentially_reachable_invalid_manifest_path" | "potentially_reachable_missing_vulnerable_function_annotation" | "potentially_reachable_dependency_not_found" | "potentially_reachable_dependency_analysis_incomplete" | "potentially_reachable_repository_analysis_incomplete" | "potentially_reachable_call_found_outside_manifest_scope" | "potentially_reachable_unclassified_analysis_state" | "reachable_vulnerable_function_called" | "unreachable_vulnerable_function_not_called" | "potentially_reachable_unresolved_dynamic_call";
+            };
             repository: components["schemas"]["simple-repository"];
         };
         /**
@@ -25720,6 +27033,25 @@ export interface components {
              * @example open
              */
             state: string;
+            /** @description The status of the issue, or `null` if it has none. Issue statuses are in public preview and subject to change. */
+            status?: {
+                /**
+                 * Format: int64
+                 * @description The stable identifier of the planning status.
+                 * @example 4
+                 */
+                id: number;
+                /**
+                 * @description The display name of the planning status, which may change in the future.
+                 * @example In progress
+                 */
+                name: string;
+                /**
+                 * @description A stable identifier for the category, such as `backlog`, `planned`, `started`, `completed`, `not_planned` or `duplicate`. Clients should expect new keys to be added.
+                 * @example started
+                 */
+                category: string;
+            } | null;
             /**
              * @description The reason for the current state
              * @example not_planned
@@ -26575,6 +27907,16 @@ export interface components {
              */
             web?: string[];
             /**
+             * @description Public destination IP ranges in CIDR notation for shared GitHub-managed ingress infrastructure.
+             *     These ranges may serve multiple GitHub services and are not outbound source ranges.
+             *     Use them alongside the relevant product-specific network requirements.
+             *     Omitted when no ranges are available.
+             * @example [
+             *       "192.0.2.1/32"
+             *     ]
+             */
+            shared_ingress?: string[];
+            /**
              * @example [
              *       "192.0.2.1"
              *     ]
@@ -26924,6 +28266,11 @@ export interface components {
             };
             /** @example admin */
             role_name?: string;
+            /**
+             * @description When present and non-empty, a temporary credential for read-only Git access to this repository.
+             *     It expires five minutes after generation and cannot be used to push changes.
+             *     Treat this value as sensitive and avoid recording it in logs.
+             */
             temp_clone_token?: string;
             delete_branch_on_merge?: boolean;
             subscribers_count?: number;
@@ -27204,6 +28551,16 @@ export interface components {
                  * @example example-repository-name
                  */
                 budget_entity_name?: string;
+                /**
+                 * @description The user login when the budget is scoped to a single user (`user` scope).
+                 * @example octocat
+                 */
+                user?: string;
+                /**
+                 * @description The consumed amount for the specified user within the budget. Only included for `user`-scoped budgets.
+                 * @example 42.5
+                 */
+                consumed_amount?: number;
                 /**
                  * @description The budget amount in whole dollars. For license-based products, this represents the number of licenses.
                  * @example 100
@@ -28800,6 +30157,12 @@ export interface components {
              * @enum {string}
              */
             pr_scan: "enabled" | "disabled";
+            /**
+             * @description Whether the full repository AI Scan is enabled for the organization. The organization setting respects enterprise policy, and repositories inherit it: when disabled, repositories cannot enable the full repository AI Scan; when enabled, repositories can still opt out.
+             * @example enabled
+             * @enum {string}
+             */
+            repository_scan?: "enabled" | "disabled";
         };
         /**
          * Code scanning AI Scan organization settings update
@@ -28807,11 +30170,17 @@ export interface components {
          */
         "code-scanning-ai-scan-org-enablement-update": {
             /**
-             * @description Whether AI Scan is enabled for the organization. Organization respects enterprise policy. Disabled organizations prevent repositories from enabling AI Scan. Enabled organizations enable AI Scan for their repositories, but individual repositories can opt out.
+             * @description Whether AI Scan on pull requests is enabled for the organization. Organization respects enterprise policy. Disabled organizations prevent repositories from enabling AI Scan. Enabled organizations enable AI Scan for their repositories, but individual repositories can opt out.
              * @example enabled
              * @enum {string}
              */
             pr_scan?: "enabled" | "disabled";
+            /**
+             * @description Whether the full repository AI Scan is enabled for the organization. Organization respects enterprise policy. Disabled organizations prevent repositories from enabling the full repository AI Scan. Enabled organizations enable it for their repositories, but individual repositories can opt out.
+             * @example enabled
+             * @enum {string}
+             */
+            repository_scan?: "enabled" | "disabled";
         };
         /** @description The name of the tool used to generate the code scanning analysis. */
         "code-scanning-analysis-tool-name": string;
@@ -29443,7 +30812,7 @@ export interface components {
              * @description The Copilot plan of the organization, or the parent enterprise, when applicable.
              * @enum {string}
              */
-            plan_type?: "business" | "enterprise";
+            plan_type?: "business" | "enterprise" | "access";
         } & {
             [key: string]: unknown;
         };
@@ -29570,7 +30939,53 @@ export interface components {
              * @description The Copilot plan of the organization, or the parent enterprise, when applicable.
              * @enum {string}
              */
-            plan_type?: "business" | "enterprise" | "unknown";
+            plan_type?: "business" | "enterprise" | "unknown" | "access";
+        };
+        /**
+         * Organization Copilot Code Review Runner Configuration
+         * @description The effective runner configuration that Copilot code review uses for the organization.
+         */
+        "organization-copilot-code-review-runner": {
+            /**
+             * @description The type of runner. `standard` uses GitHub-hosted runners. `labeled` uses runners that match the configured labels or runner group.
+             * @enum {string}
+             */
+            runner_type: "standard" | "labeled";
+            /** @description The runner labels used for a labeled runner. */
+            runner_labels: string[];
+            /** @description The runner group used for a labeled runner, or null when none is set. */
+            runner_group_name: string | null;
+            /** @description Whether repositories can use their own runner configuration. */
+            allow_repository_customization: boolean;
+            /**
+             * @description Which configuration the values come from. `code_review` means the organization has saved a Copilot code review runner configuration. `coding_agent` means it has not, and the values are inherited from the organization's Copilot coding agent runner configuration.
+             * @enum {string}
+             */
+            configured_by: "code_review" | "coding_agent";
+        };
+        /**
+         * Organization Copilot Code Review Settings
+         * @description The organization's Copilot code review settings.
+         */
+        "organization-copilot-code-review-settings": {
+            /** @description The default review effort for repositories in the organization that do not choose their own. For more information, see [Review effort level](https://docs.github.com/copilot/concepts/agent-capabilities/agent-powered-workflows-and-operations/code-review#review-effort-level). */
+            default_review_effort: {
+                /** @description The review effort stored for the organization. Null means the organization inherits the default, or has stored a value that is not currently available. */
+                configured: string | null;
+                /** @description The review effort that repositories without their own setting use. When that effort is not currently available for the organization, this reports the fallback effort instead. */
+                effective: string;
+                /** @description The review effort the organization inherits when it does not configure one. This is the enterprise default when one applies, otherwise GitHub's default. */
+                github_default: string;
+                /** @description Whether organization administrators can update the setting. */
+                editable: boolean;
+                /**
+                 * @description Whether the enterprise or the organization controls the setting.
+                 * @enum {string}
+                 */
+                managed_by: "enterprise" | "organization";
+            };
+            /** @description The review efforts that can currently be set for this organization, in display order. */
+            available_review_efforts: string[];
         };
         /**
          * Copilot Organization Content Exclusion Details
@@ -29578,6 +30993,29 @@ export interface components {
          */
         "copilot-organization-content-exclusion-details": {
             [key: string]: string[];
+        };
+        /**
+         * Organization Copilot Code Review Policy
+         * @description The organization's configured and effective Copilot code review policy.
+         */
+        "organization-copilot-code-review-policy": {
+            /**
+             * @description The policy stored for the organization. Null means the organization has not configured a policy.
+             * @enum {string|null}
+             */
+            configured_state: "enabled" | "disabled" | null;
+            /**
+             * @description The policy that applies to the organization after enterprise policy is considered.
+             * @enum {string}
+             */
+            effective_state: "enabled" | "disabled";
+            /** @description Whether organization administrators can update the policy. */
+            editable: boolean;
+            /**
+             * @description Whether the enterprise or the organization controls the policy.
+             * @enum {string}
+             */
+            managed_by: "enterprise" | "organization";
         };
         /**
          * Dependabot Secret for an Organization
@@ -29817,6 +31255,11 @@ export interface components {
             };
             /** @example admin */
             role_name?: string;
+            /**
+             * @description When present and non-empty, a temporary credential for read-only Git access to this repository.
+             *     It expires five minutes after generation and cannot be used to push changes.
+             *     Treat this value as sensitive and avoid recording it in logs.
+             */
             temp_clone_token?: string;
             delete_branch_on_merge?: boolean;
             subscribers_count?: number;
@@ -30079,7 +31522,7 @@ export interface components {
         };
         /**
          * Issue Field
-         * @description A custom attribute defined at the organization level for attaching structured data to issues.
+         * @description A custom attribute defined by a repository owner for attaching structured data to issues.
          */
         "issue-field": {
             /** @description The unique identifier of the issue field. */
@@ -30096,10 +31539,10 @@ export interface components {
              */
             data_type: "text" | "date" | "single_select" | "multi_select" | "number";
             /**
-             * @description The visibility of the issue field. Can be `organization_members_only` (visible only within the organization) or `all` (visible to all users who can see issues).
+             * @description The visibility of the issue field. Organization-owned fields return `organization_members_only` for restricted visibility (visible to organization members and to collaborators on the repository the field is read through), or `all` (visible to all users who can see issues). For create and update requests, use `restricted` instead of the deprecated `organization_members_only` input. Existing REST API versions continue to return `organization_members_only` for restricted organization-owned fields, even when a request uses `restricted`. Any change to this response spelling will be introduced in a future REST API version.
              * @enum {string}
              */
-            visibility?: "organization_members_only" | "all";
+            visibility?: "organization_members_only" | "all" | "restricted";
             /** @description Available options for single select and multi select fields. */
             options?: {
                 /** @description The unique identifier of the option. */
@@ -30148,10 +31591,10 @@ export interface components {
              */
             data_type: "text" | "date" | "single_select" | "multi_select" | "number";
             /**
-             * @description The visibility of the issue field. Can be `organization_members_only` (visible only within the organization) or `all` (visible to all users who can see issues). Only used when the visibility settings feature is enabled. Defaults to `organization_members_only`.
+             * @description The visibility of the issue field. Can be `restricted` (visible to organization members and to collaborators on the repository the field is read through) or `all` (visible to all users who can see issues). `organization_members_only` is deprecated. Use `restricted` instead. Removal will be announced for a future REST API version; existing REST API versions will continue to support this value. Only used when the visibility settings feature is enabled. Defaults to `organization_members_only`.
              * @enum {string}
              */
-            visibility?: "organization_members_only" | "all";
+            visibility?: "organization_members_only" | "all" | "restricted";
             /** @description Options for select fields. Required when data_type is 'single_select' or 'multi_select'. */
             options?: {
                 /** @description Name of the option. */
@@ -30173,10 +31616,10 @@ export interface components {
             /** @description Description of the issue field. */
             description?: string | null;
             /**
-             * @description The visibility of the issue field. Can be `organization_members_only` (visible only within the organization) or `all` (visible to all users who can see issues). Only used when the visibility settings feature is enabled.
+             * @description The visibility of the issue field. Can be `restricted` (visible to organization members and to collaborators on the repository the field is read through) or `all` (visible to all users who can see issues). `organization_members_only` is deprecated. Use `restricted` instead. Removal will be announced for a future REST API version; existing REST API versions will continue to support this value. Only used when the visibility settings feature is enabled.
              * @enum {string}
              */
-            visibility?: "organization_members_only" | "all";
+            visibility?: "organization_members_only" | "all" | "restricted";
             /** @description Options for select fields. Only applicable when updating single_select or multi_select fields. When provided, this array **replaces** the entire existing set of options rather than adding to or updating individual options. To retain or update an existing option, include it in the array with its `id`. Options sent without an `id` are treated as new options and may cause existing options to be deleted and recreated. */
             options?: {
                 /** @description The id of an existing option to retain or update. Omit this when creating a new option. */
@@ -30194,23 +31637,10 @@ export interface components {
                 priority: number;
             }[];
         };
-        "organization-create-issue-type": {
+        "issue-type-request": {
             /** @description Name of the issue type. */
             name: string;
-            /** @description Whether or not the issue type is enabled at the organization level. */
-            is_enabled: boolean;
-            /** @description Description of the issue type. */
-            description?: string | null;
-            /**
-             * @description Color for the issue type.
-             * @enum {string|null}
-             */
-            color?: "gray" | "blue" | "green" | "yellow" | "orange" | "red" | "pink" | "purple" | null;
-        };
-        "organization-update-issue-type": {
-            /** @description Name of the issue type. */
-            name: string;
-            /** @description Whether or not the issue type is enabled at the organization level. */
+            /** @description Whether or not the issue type is enabled. */
             is_enabled: boolean;
             /** @description Description of the issue type. */
             description?: string | null;
@@ -30331,7 +31761,7 @@ export interface components {
              * @description The system role from which this role inherits permissions.
              * @enum {string|null}
              */
-            base_role?: "read" | "triage" | "write" | "maintain" | "admin" | null;
+            base_role?: "read" | "triage" | "moderate" | "write" | "maintain" | "admin" | null;
             /**
              * @description Source answers the question, "where did this role come from?"
              * @enum {string|null}
@@ -30718,7 +32148,7 @@ export interface components {
              * @description The authentication type for the private registry.
              * @enum {string}
              */
-            auth_type?: "token" | "username_password" | "oidc_azure" | "oidc_aws" | "oidc_jfrog" | "oidc_cloudsmith" | "oidc_gcp";
+            auth_type?: "token" | "username_password" | "oidc_azure" | "oidc_aws" | "oidc_jfrog" | "oidc_cloudsmith" | "oidc_gcp" | "anonymous";
             /**
              * Format: uri
              * @description The URL of the private registry.
@@ -30793,7 +32223,7 @@ export interface components {
              * @description The authentication type for the private registry.
              * @enum {string}
              */
-            auth_type?: "token" | "username_password" | "oidc_azure" | "oidc_aws" | "oidc_jfrog" | "oidc_cloudsmith" | "oidc_gcp";
+            auth_type?: "token" | "username_password" | "oidc_azure" | "oidc_aws" | "oidc_jfrog" | "oidc_cloudsmith" | "oidc_gcp" | "anonymous";
             /**
              * Format: uri
              * @description The URL of the private registry.
@@ -31522,6 +32952,51 @@ export interface components {
              * @enum {string|null}
              */
             values_editable_by?: "org_actors" | "org_and_repo_actors" | null;
+            /**
+             * @description A regular expression (RE2 syntax) that values of the property must match.
+             *     Only present for properties with a `value_type` of `string` that define a regular expression.
+             * @example ^[a-z0-9-]+$
+             */
+            regex?: string | null;
+            /** @description Whether setting properties values is mandatory */
+            require_explicit_values?: boolean;
+        };
+        /**
+         * Custom Property Batch Item Payload
+         * @description Payload for a single custom property definition when creating or updating custom properties in a batch
+         */
+        "custom-property-batch-item-payload": {
+            /** @description The name of the property */
+            property_name: string;
+            /**
+             * @description The type of the value for the property
+             * @example single_select
+             * @enum {string}
+             */
+            value_type: "string" | "single_select" | "multi_select" | "true_false" | "url";
+            /** @description Whether the property is required. */
+            required?: boolean;
+            /** @description Default value of the property */
+            default_value?: ((string | null) | string[]) | null;
+            /** @description Short description of the property */
+            description?: string | null;
+            /**
+             * @description An ordered list of the allowed values of the property.
+             *     The property can have up to 200 allowed values.
+             */
+            allowed_values?: string[] | null;
+            /**
+             * @description Who can edit the values of the property
+             * @example org_actors
+             * @enum {string|null}
+             */
+            values_editable_by?: "org_actors" | "org_and_repo_actors" | null;
+            /**
+             * @description A regular expression (RE2 syntax) that values of the property must match.
+             *     Only supported for properties with a `value_type` of `string`.
+             * @example ^[a-z0-9-]+$
+             */
+            regex?: string | null;
             /** @description Whether setting properties values is mandatory */
             require_explicit_values?: boolean;
         };
@@ -31553,6 +33028,12 @@ export interface components {
              * @enum {string|null}
              */
             values_editable_by?: "org_actors" | "org_and_repo_actors" | null;
+            /**
+             * @description A regular expression (RE2 syntax) that values of the property must match.
+             *     Only supported for properties with a `value_type` of `string`.
+             * @example ^[a-z0-9-]+$
+             */
+            regex?: string | null;
             /** @description Whether setting properties values is mandatory */
             require_explicit_values?: boolean;
         };
@@ -31853,6 +33334,11 @@ export interface components {
              * @example true
              */
             allow_rebase_merge: boolean;
+            /**
+             * @description When present and non-empty, a temporary credential for read-only Git access to this repository.
+             *     It expires five minutes after generation and cannot be used to push changes.
+             *     Treat this value as sensitive and avoid recording it in logs.
+             */
             temp_clone_token?: string;
             /**
              * @description Whether to allow squash merges for pull requests.
@@ -32206,6 +33692,11 @@ export interface components {
             /** @example true */
             allow_rebase_merge?: boolean;
             template_repository?: components["schemas"]["nullable-repository"];
+            /**
+             * @description When present and non-empty, a temporary credential for read-only Git access to this repository.
+             *     It expires five minutes after generation and cannot be used to push changes.
+             *     Treat this value as sensitive and avoid recording it in logs.
+             */
             temp_clone_token?: string | null;
             /** @example true */
             allow_squash_merge?: boolean;
@@ -32483,18 +33974,15 @@ export interface components {
                 dismissal_restriction?: components["schemas"]["repository-rule-params-dismissal-restriction"];
                 /** @description Require an approving review in pull requests that modify files that have a designated code owner. */
                 require_code_owner_review: boolean;
+                /** @description When Copilot opens a pull request without a human collaborator, require one more approving review if a non-zero approval count is required. */
+                require_extra_approval_for_unattributed_changes?: boolean;
                 /** @description Whether the most recent reviewable push must be approved by someone other than the person who pushed it. */
                 require_last_push_approval: boolean;
                 /** @description The number of approving reviews that are required before a pull request can be merged. */
                 required_approving_review_count: number;
                 /** @description All conversations on code must be resolved before a pull request can be merged. */
                 required_review_thread_resolution: boolean;
-                /**
-                 * @description > [!NOTE]
-                 *     > `required_reviewers` is in beta and subject to change.
-                 *
-                 *     A collection of reviewers and associated file patterns. Each reviewer has a list of file patterns which determine the files that reviewer is required to review.
-                 */
+                /** @description A collection of reviewers and associated file patterns. Each reviewer has a list of file patterns which determine the files that reviewer is required to review. */
                 required_reviewers?: components["schemas"]["repository-rule-params-required-reviewer-configuration"][];
             };
         };
@@ -32770,6 +34258,8 @@ export interface components {
             /** @enum {string} */
             type: "file_path_restriction";
             parameters?: {
+                /** @description Files matching these patterns are allowed even when they also match a restricted path. */
+                ignored_file_paths?: string[];
                 /** @description The file paths that are restricted from being pushed to the commit graph. */
                 restricted_file_paths: string[];
             };
@@ -32806,6 +34296,8 @@ export interface components {
             /** @enum {string} */
             type: "max_file_size";
             parameters?: {
+                /** @description Files matching these patterns may exceed the maximum size. */
+                ignored_file_paths?: string[];
                 /** @description The maximum file size allowed in megabytes. This limit does not apply to Git Large File Storage (Git LFS). */
                 max_file_size: number;
             };
@@ -32968,6 +34460,11 @@ export interface components {
                     } | null;
                 } | null;
             };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            rule_type: "pull_request";
         };
         /**
          * Required status checks rule suite metadata
@@ -32994,6 +34491,11 @@ export interface components {
                     name?: string;
                 } | null;
             }[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            rule_type: "required_status_checks";
         };
         /**
          * Rule Suite
@@ -33053,6 +34555,8 @@ export interface components {
                 result?: "pass" | "fail";
                 /** @description The type of rule. */
                 rule_type?: string;
+                /** @description Additional metadata about the rule evaluation. */
+                metadata?: (components["schemas"]["rule-suite-pull-request"] | components["schemas"]["rule-suite-required-status-checks"]) | null;
                 /** @description The detailed failure message for the rule. Null if the rule passed. */
                 details?: string | null;
             }[];
@@ -33310,8 +34814,24 @@ export interface components {
              */
             html_url?: string;
         };
-        /** @description Details on the location where the token was initially detected. This can be a commit, wiki commit, issue, discussion, pull request. */
-        "nullable-secret-scanning-first-detected-location": (components["schemas"]["secret-scanning-location-commit"] | components["schemas"]["secret-scanning-location-wiki-commit"] | components["schemas"]["secret-scanning-location-issue-title"] | components["schemas"]["secret-scanning-location-issue-body"] | components["schemas"]["secret-scanning-location-issue-comment"] | components["schemas"]["secret-scanning-location-discussion-title"] | components["schemas"]["secret-scanning-location-discussion-body"] | components["schemas"]["secret-scanning-location-discussion-comment"] | components["schemas"]["secret-scanning-location-pull-request-title"] | components["schemas"]["secret-scanning-location-pull-request-body"] | components["schemas"]["secret-scanning-location-pull-request-comment"] | components["schemas"]["secret-scanning-location-pull-request-review"] | components["schemas"]["secret-scanning-location-pull-request-review-comment"]) | null;
+        /** @description Represents an 'actions_log' secret scanning location type. The path identifies the workflow definition, while line and column positions identify the secret in the raw job log, not in the workflow file. */
+        "secret-scanning-location-actions-log": {
+            /**
+             * @description The workflow definition path. Dynamically generated workflows can have a synthetic path.
+             * @example .github/workflows/build.yml
+             */
+            path: string;
+            /** @description Line number at which the secret starts in the raw job log. */
+            start_line: number;
+            /** @description Line number at which the secret ends in the raw job log. */
+            end_line: number;
+            /** @description The one-based column at which the secret starts within the start line of the raw job log. */
+            start_column: number;
+            /** @description The one-based column at which the secret ends within the end line of the raw job log. */
+            end_column: number;
+        };
+        /** @description Details on the location where the token was initially detected. This can be a commit, wiki commit, issue, discussion, pull request, or Actions job log. */
+        "nullable-secret-scanning-first-detected-location": (components["schemas"]["secret-scanning-location-commit"] | components["schemas"]["secret-scanning-location-wiki-commit"] | components["schemas"]["secret-scanning-location-issue-title"] | components["schemas"]["secret-scanning-location-issue-body"] | components["schemas"]["secret-scanning-location-issue-comment"] | components["schemas"]["secret-scanning-location-discussion-title"] | components["schemas"]["secret-scanning-location-discussion-body"] | components["schemas"]["secret-scanning-location-discussion-comment"] | components["schemas"]["secret-scanning-location-pull-request-title"] | components["schemas"]["secret-scanning-location-pull-request-body"] | components["schemas"]["secret-scanning-location-pull-request-comment"] | components["schemas"]["secret-scanning-location-pull-request-review"] | components["schemas"]["secret-scanning-location-pull-request-review-comment"] | components["schemas"]["secret-scanning-location-actions-log"]) | null;
         "organization-secret-scanning-alert": {
             number?: components["schemas"]["alert-number"];
             created_at?: components["schemas"]["alert-created-at"];
@@ -33392,7 +34912,7 @@ export interface components {
          * Secret Scanning Custom Pattern
          * @description A custom pattern for secret scanning.
          */
-        "secret-scanning-custom-pattern": {
+        "secret-scanning-custom-pattern-with-dry-run": {
             /** @description The ID of the custom pattern. */
             id: number;
             /** @description The name of the custom pattern. */
@@ -33455,6 +34975,46 @@ export interface components {
             must_not_match?: string[];
         };
         /**
+         * Secret Scanning Custom Pattern
+         * @description A custom pattern for secret scanning.
+         */
+        "secret-scanning-custom-pattern": {
+            /** @description The ID of the custom pattern. */
+            id: number;
+            /** @description The name of the custom pattern. */
+            name: string;
+            /** @description The regular expression of the custom pattern. */
+            pattern: string;
+            /** @description A URL-friendly identifier for the custom pattern, derived from its name. */
+            slug: string;
+            /**
+             * @description The state of the custom pattern.
+             * @enum {string}
+             */
+            state: "published" | "unpublished";
+            /** @description Whether push protection is enabled for this custom pattern. */
+            push_protection_enabled: boolean;
+            /** @description The start delimiter regex for the custom pattern. */
+            start_delimiter?: string | null;
+            /** @description The end delimiter regex for the custom pattern. */
+            end_delimiter?: string | null;
+            /** @description List of regexes that the secret must match. */
+            must_match?: string[] | null;
+            /** @description List of regexes that the secret must not match. */
+            must_not_match?: string[] | null;
+            custom_pattern_version?: components["schemas"]["secret-scanning-row-version"];
+            /**
+             * Format: date-time
+             * @description The date and time the custom pattern was created in ISO 8601 format.
+             */
+            created_at?: string;
+            /**
+             * Format: date-time
+             * @description The date and time the custom pattern was last updated in ISO 8601 format.
+             */
+            updated_at?: string;
+        };
+        /**
          * Secret Scanning Custom Pattern Validation Error
          * @description A validation error for a custom pattern in a batch operation.
          */
@@ -33463,7 +35023,7 @@ export interface components {
              * @description A machine-readable code describing the error.
              * @enum {string}
              */
-            code?: "invalid" | "unprocessable" | "start_delimiter" | "end_delimiter" | "name" | "must_match" | "must_not_match" | "custom_pattern_version_mismatch";
+            code?: "invalid" | "unprocessable" | "start_delimiter" | "end_delimiter" | "name" | "must_match" | "must_not_match" | "custom_pattern_version_mismatch" | "invalid_state" | "dry_run_in_progress";
             /** @description A human-readable description of the error. */
             message?: string;
         };
@@ -34345,6 +35905,11 @@ export interface components {
              * @example true
              */
             allow_rebase_merge: boolean;
+            /**
+             * @description When present and non-empty, a temporary credential for read-only Git access to this repository.
+             *     It expires five minutes after generation and cannot be used to push changes.
+             *     Treat this value as sensitive and avoid recording it in logs.
+             */
             temp_clone_token?: string;
             /**
              * @description Whether to allow squash merges for pull requests.
@@ -36371,18 +37936,87 @@ export interface components {
         /** @description AI Scan enablement for a repository. */
         "code-scanning-ai-scan-enablement": {
             /**
-             * @description Whether AI Scan is enabled for the repository.
+             * @description Whether AI Scan on pull requests is enabled for the repository.
              * @enum {string}
              */
             pr_scan: "enabled" | "disabled";
+            /**
+             * @description Whether the full repository AI Scan is enabled for the repository.
+             * @enum {string}
+             */
+            repository_scan?: "enabled" | "disabled";
         };
         /** @description AI Scan enablement update for a repository. */
         "code-scanning-ai-scan-enablement-update": {
             /**
-             * @description Whether to enable or disable AI Scan for the repository.
+             * @description Whether to enable or disable AI Scan on pull requests for the repository.
              * @enum {string}
              */
             pr_scan?: "enabled" | "disabled";
+            /**
+             * @description Whether to enable or disable the full repository AI Scan for the repository.
+             * @enum {string}
+             */
+            repository_scan?: "enabled" | "disabled";
+        };
+        /**
+         * Pull Requests on Alerts
+         * @description A pull request linked to a code scanning alert.
+         */
+        "pull-requests-on-alerts": {
+            /** @description The number of the linked pull request. */
+            number: number;
+            /**
+             * Format: int64
+             * @description The ID of the linked pull request.
+             */
+            id: number;
+            repository: components["schemas"]["simple-repository"];
+            /** @description The title of the linked pull request. */
+            title: string;
+            /**
+             * @description The state of the referenced pull request.
+             * @enum {string}
+             */
+            state: "open" | "closed" | "merged";
+            /**
+             * Format: date-time
+             * @description The time the linked pull request was merged. Null if it has not been merged.
+             */
+            merged_at: string | null;
+            /**
+             * Format: uri
+             * @description The URL of the linked pull request on GitHub.
+             */
+            html_url: string;
+            /**
+             * Format: uri
+             * @description The REST API URL for the linked pull request.
+             */
+            url: string;
+            /** @description Whether the linked pull request is a draft. */
+            draft: boolean;
+        };
+        /** @description A GitHub issue linked to a code scanning alert. The issue may belong to a different repository. */
+        "code-scanning-alert-linked-issue": {
+            /** @description The issue number. */
+            number: number;
+            /** @description The title of the issue. */
+            title: string;
+            /** @description The state of the issue. */
+            state: string;
+            /**
+             * Format: uri
+             * @description The REST API URL of the issue.
+             */
+            url: string;
+            /**
+             * Format: uri
+             * @description The URL to view the issue on GitHub.
+             */
+            html_url: string;
+            repository: components["schemas"]["simple-repository"];
+            issue_type: components["schemas"]["issue-type"];
         };
         "code-scanning-alert-items": {
             number: components["schemas"]["alert-number"];
@@ -36402,6 +38036,10 @@ export interface components {
             most_recent_instance: components["schemas"]["code-scanning-alert-instance"];
             dismissal_approved_by?: components["schemas"]["nullable-simple-user"];
             assignees?: components["schemas"]["simple-user"][];
+            /** @description Pull requests linked to this alert. */
+            linked_pull_requests?: components["schemas"]["pull-requests-on-alerts"][];
+            /** @description Issues linked to this alert. */
+            linked_issues?: components["schemas"]["code-scanning-alert-linked-issue"][];
         };
         "code-scanning-alert-rule": {
             /** @description A unique identifier for the rule used to detect the alert. */
@@ -36449,6 +38087,8 @@ export interface components {
             assignees?: components["schemas"]["simple-user"][];
             /** @description Pull requests linked to this alert. */
             linked_pull_requests?: components["schemas"]["pull-request-simple"][];
+            /** @description Issues linked to this alert. */
+            linked_issues?: components["schemas"]["code-scanning-alert-linked-issue"][];
         };
         /**
          * @description Sets the state of the code scanning alert. You must provide `dismissed_reason` when you set the state to `dismissed`.
@@ -37067,7 +38707,7 @@ export interface components {
              * @example read
              * @enum {string}
              */
-            permissions: "read" | "write" | "admin" | "triage" | "triage_plus" | "maintain";
+            permissions: "read" | "write" | "admin" | "triage" | "moderate" | "maintain";
             /**
              * Format: date-time
              * @example 2016-06-13T14:52:50-05:00
@@ -37675,6 +39315,32 @@ export interface components {
             name?: string;
             user_view_type?: string;
         };
+        /**
+         * Repository Copilot Code Review Settings
+         * @description The repository's Copilot code review settings. These settings tune reviews; they do not enable Copilot code review.
+         */
+        "repository-copilot-code-review-settings": {
+            /** @description The review effort for the repository. For more information, see [Review effort level](https://docs.github.com/copilot/concepts/agent-capabilities/agent-powered-workflows-and-operations/code-review#review-effort-level). */
+            review_effort: {
+                /** @description The review effort stored for the repository. Null means the repository inherits the default, or has stored a value that is not currently available. */
+                configured: string | null;
+                /** @description The review effort reviews use when the requester and the pull request do not choose one. When that effort is not currently available for the repository, this reports the effort reviews would use without it. */
+                effective: string;
+            };
+            /** @description The review efforts that can currently be set for this repository, in display order. */
+            available_review_efforts: string[];
+            /**
+             * @description Which review comment severities Copilot code review leaves out. `no_filter` keeps every comment, `low` leaves out low-severity comments, and `low_and_medium` leaves out low- and medium-severity comments.
+             * @enum {string}
+             */
+            severity_filter: "no_filter" | "low" | "low_and_medium";
+            /** @description Whether reviews use the repository's custom instructions. */
+            custom_instructions_enabled: boolean;
+            /** @description Whether reviews can use MCP servers. */
+            mcp_enabled: boolean;
+            /** @description Whether reviews can use public repository search. */
+            cross_repo_context_enabled: boolean;
+        };
         /** @description A Dependabot alert. */
         "dependabot-alert": {
             number: components["schemas"]["alert-number"];
@@ -37688,6 +39354,18 @@ export interface components {
                 package?: components["schemas"]["dependabot-alert-package"];
                 /** @description The full path to the dependency manifest file, relative to the root of the repository. */
                 readonly manifest_path?: string;
+                /**
+                 * @description The dependency version or version constraint last recorded for the dependency associated with this alert.
+                 *     For dependencies detected from a lockfile, this can be the resolved version.
+                 *     For manifest-only dependencies, it can be the declared version constraint. Returns `null` when unavailable.
+                 *
+                 *     An empty string can indicate an unconstrained dependency. The stored value is limited to 64 bytes;
+                 *     longer requirements may have been truncated and may no longer form a complete, valid version constraint.
+                 *
+                 *     When multiple vulnerable versions of a dependency correspond to the same alert, this field contains one
+                 *     recorded version or constraint and may not represent all vulnerable versions.
+                 */
+                readonly version_requirement?: string | null;
                 /**
                  * @description The execution scope of the vulnerable dependency.
                  * @enum {string|null}
@@ -37722,6 +39400,58 @@ export interface components {
             dismissal_request?: components["schemas"]["dependabot-alert-dismissal-request-simple"];
             /** @description The users assigned to this alert. */
             readonly assignees?: components["schemas"]["simple-user"][];
+            /**
+             * @description The reachability result for the vulnerability that triggered the alert, indicating whether a
+             *     vulnerable function is reachable from the repository's own code.
+             */
+            readonly reachability?: {
+                /**
+                 * @description The reachability verdict for the alert.
+                 *
+                 *     - `reachable`: a path from the repository's code reaches a vulnerable function.
+                 *     - `unreachable`: no path from the repository's code reaches a vulnerable function.
+                 *     - `potentially_reachable`: reachability could not be determined with confidence; review manually.
+                 *     - `unavailable`: no verdict has been computed for the alert yet.
+                 *     - `disabled`: reachability analysis is not enabled for the repository.
+                 * @enum {string}
+                 */
+                readonly verdict: "reachable" | "unreachable" | "potentially_reachable" | "unavailable" | "disabled";
+                /**
+                 * @description The reason for the reachability verdict. This field is omitted when reachability analysis is disabled or no result has been computed.
+                 * @enum {string}
+                 */
+                readonly reason?: "unknown" | "unavailable_unsupported_ecosystem" | "unavailable_analysis_timed_out" | "potentially_reachable_invalid_manifest_path" | "potentially_reachable_missing_vulnerable_function_annotation" | "potentially_reachable_dependency_not_found" | "potentially_reachable_dependency_analysis_incomplete" | "potentially_reachable_repository_analysis_incomplete" | "potentially_reachable_call_found_outside_manifest_scope" | "potentially_reachable_unclassified_analysis_state" | "reachable_vulnerable_function_called" | "unreachable_vulnerable_function_not_called" | "potentially_reachable_unresolved_dynamic_call";
+            };
+        };
+        /**
+         * Dependabot runner settings
+         * @description The runner Dependabot uses for this repository, as shown in the repository settings.
+         */
+        "dependabot-runner-settings": {
+            /**
+             * @description `labeled` when Dependabot runs on labeled runners. Otherwise `standard`.
+             * @enum {string}
+             */
+            runner_type: "standard" | "labeled";
+            /** @description Runner labels Dependabot uses. Empty for `standard`. */
+            runner_labels: string[];
+            /** @description Runner group Dependabot uses, or `null` for no group. */
+            runner_group: string | null;
+        };
+        /**
+         * Dependabot runner settings update
+         * @description The runner Dependabot uses for this repository. `standard` accepts only `runner_type`.
+         */
+        "dependabot-runner-settings-update": {
+            /**
+             * @description `labeled` for labeled runners, `standard` for standard GitHub-hosted runners.
+             * @enum {string}
+             */
+            runner_type: "standard" | "labeled";
+            /** @description Required for `labeled`. Exactly one non-blank runner label. Not allowed for `standard`. */
+            runner_labels?: string[];
+            /** @description Optional for `labeled`. Omitted, `null` or blank means no group. Not allowed for `standard`. */
+            runner_group?: string | null;
         };
         /**
          * Dependabot Secret
@@ -38692,6 +40422,25 @@ export interface components {
              * @example open
              */
             state: string;
+            /** @description The status of the issue, or `null` if it has none. Issue statuses are in public preview and subject to change. */
+            status?: {
+                /**
+                 * Format: int64
+                 * @description The stable identifier of the planning status.
+                 * @example 4
+                 */
+                id: number;
+                /**
+                 * @description The display name of the planning status, which may change in the future.
+                 * @example In progress
+                 */
+                name: string;
+                /**
+                 * @description A stable identifier for the category, such as `backlog`, `planned`, `started`, `completed`, `not_planned` or `duplicate`. Clients should expect new keys to be added.
+                 * @example started
+                 */
+                category: string;
+            } | null;
             /**
              * @description The reason for the current state
              * @example not_planned
@@ -38925,6 +40674,98 @@ export interface components {
             author_association?: components["schemas"]["author-association"];
             lock_reason?: string | null;
             performed_via_github_app?: components["schemas"]["nullable-integration"];
+        };
+        /**
+         * Issue artifact
+         * @description Issue artifacts are named, typed pieces of content attached to an issue.
+         *     They give people and agents a durable place to preserve context and
+         *     supporting material alongside the work. Each artifact has a number unique
+         *     within the issue.
+         */
+        "issue-artifact": {
+            /**
+             * Format: int64
+             * @description The globally unique identifier of the artifact.
+             * @example 42
+             */
+            id: number;
+            /**
+             * Format: uri
+             * @description The canonical browser URL for the artifact in its issue context.
+             * @example https://github.com/octocat/Hello-World/issues/1347/artifacts/1
+             */
+            html_url?: string;
+            /**
+             * @description The artifact number within the issue.
+             * @example 1
+             */
+            number: number;
+            /**
+             * @description The artifact type. The types supported for external creation and filtering are:
+             *
+             *     - `generic` is a general-purpose Markdown document.
+             *     - `link` represents a named link.
+             *     - `plan` is a Markdown plan.
+             *     - `embedded_html` is a self-contained HTML document. Its `body` contains the HTML source.
+             * @example plan
+             */
+            type: string;
+            /**
+             * @description The human-readable name of the artifact.
+             * @example Implementation plan
+             */
+            name: string;
+            /**
+             * @description The artifact content. For `embedded_html` artifacts, this is the HTML source.
+             * @example ## Plan
+             *
+             *     Build the feature in two phases.
+             */
+            body: string;
+            /**
+             * @description The artifact content rendered as HTML, or `null` if rendering times out or is skipped
+             *     to protect the response's time budget. The raw content remains available in `body`.
+             * @example <h2>Plan</h2>
+             *     <p>Build the feature in two phases.</p>
+             */
+            body_html: string | null;
+            /**
+             * @description A short, generated summary of the artifact.
+             * @example Build the feature in two phases.
+             */
+            description: string;
+            /** @description The user or integration that created the artifact. */
+            creator: {
+                /** @example octocat */
+                login: string;
+                /**
+                 * Format: int64
+                 * @example 1
+                 */
+                id: number;
+            } | null;
+            /** @description The user or integration that most recently updated the artifact. */
+            updated_by_actor: {
+                /** @example monalisa */
+                login: string;
+                /**
+                 * Format: int64
+                 * @example 2
+                 */
+                id: number;
+            } | null;
+            /**
+             * Format: date-time
+             * @description The time the artifact was created.
+             * @example 2026-09-21T15:00:00Z
+             */
+            created_at: string | null;
+            /**
+             * Format: date-time
+             * @description The time the artifact was last updated.
+             * @example 2026-09-21T15:30:00Z
+             */
+            updated_at: string | null;
         };
         /**
          * Labeled Issue Event
@@ -39670,6 +41511,47 @@ export interface components {
          */
         "pull-request-review-comment": {
             /**
+             * @description Whether this comment was produced by Copilot code review. Not returned for issue timeline events.
+             * @example false
+             */
+            is_copilot_code_review?: boolean;
+            /**
+             * @description The Copilot code review severity of this comment, or null if unavailable.
+             * @example null
+             * @enum {string|null}
+             */
+            copilot_code_review_severity?: "low" | "medium" | "high" | null;
+            /**
+             * @description Sources reported as contributing to this comment; may be incomplete. Not returned for issue timeline events.
+             * @example [
+             *       {
+             *         "kind": "SKILL",
+             *         "name": "code-review",
+             *         "path": ".github/skills/code-review/SKILL.md"
+             *       },
+             *       {
+             *         "kind": "MCP",
+             *         "name": "github"
+             *       },
+             *       {
+             *         "kind": "CUSTOM_INSTRUCTIONS",
+             *         "name": "custom instructions",
+             *         "path": ".github/copilot-instructions.md"
+             *       }
+             *     ]
+             */
+            copilot_code_review_sources?: {
+                /**
+                 * @description The kind of contributing source.
+                 * @enum {string}
+                 */
+                kind: "SKILL" | "MCP" | "CUSTOM_INSTRUCTIONS";
+                /** @description The reported source name, or "custom instructions" for CUSTOM_INSTRUCTIONS. Copilot Dreaming's reviewer agent and checks skill are reported as one SKILL source named "Copilot dreaming". */
+                name: string;
+                /** @description The validated repository-relative source path, if available. Commit OIDs are not exposed. */
+                path?: string;
+            }[];
+            /**
              * @description URL for the pull request review comment
              * @example https://api.github.com/repos/octocat/Hello-World/pulls/comments/1
              */
@@ -40224,7 +42106,7 @@ export interface components {
             /**
              * Format: uri
              * @description The URI to the deployed GitHub Pages.
-             * @example hello-world.github.io
+             * @example github.github.io
              */
             page_url: string;
             /**
@@ -40307,6 +42189,28 @@ export interface components {
                 is_https_eligible?: boolean | null;
                 caa_error?: string | null;
             } | null;
+        };
+        /**
+         * Planning status
+         * @description A planning status and its lifecycle category.
+         */
+        "planning-status": {
+            /**
+             * Format: int64
+             * @description The stable identifier of the planning status.
+             * @example 4
+             */
+            id: number;
+            /**
+             * @description The display name of the planning status, which may change in the future.
+             * @example In progress
+             */
+            name: string;
+            /**
+             * @description A stable identifier for the category, such as `backlog`, `planned`, `started`, `completed`, `not_planned` or `duplicate`. Clients should expect new keys to be added.
+             * @example started
+             */
+            category: string;
         };
         /**
          * Pull Request
@@ -40488,6 +42392,35 @@ export interface components {
             changed_files: number;
         };
         /**
+         * Copilot Code Review Request
+         * @description A request for Copilot to review a pull request.
+         */
+        "copilot-code-review-request": {
+            /**
+             * @description The global node ID of the review request.
+             * @example RRR_kwDOAA
+             */
+            node_id: string;
+            /**
+             * @description The current state of the review request.
+             * @example PENDING
+             * @enum {string}
+             */
+            state: "PENDING";
+        };
+        /**
+         * Copilot Code Review Request Denied
+         * @description A Copilot code review request was denied, conflicted with an existing request, or could not be serviced. The `failure_reason` field is present for stable, machine-readable denials -- overlapping with the reasons returned by the `failureReason` field on the `requestCopilotCodeReview` GraphQL mutation, plus a few additional reasons this REST endpoint reports explicitly rather than as an opaque error -- and is absent for generic validation failures.
+         */
+        "copilot-code-review-request-denied": components["schemas"]["basic-error"] & {
+            /**
+             * @description The stable reason the request was denied, conflicted with an existing request, or could not be serviced.
+             * @example REQUEST_CONFLICT
+             * @enum {string}
+             */
+            failure_reason?: "ACTOR_INELIGIBLE" | "REPOSITORY_INELIGIBLE" | "APP_NOT_INSTALLED" | "NO_QUOTA_REMAINING" | "LICENSED_ORGANIZATION_UNAVAILABLE" | "INVALID_REVIEW_EFFORT" | "REQUEST_FAILED" | "REQUEST_CONFLICT" | "REVIEWER_UNAVAILABLE" | "REQUEST_UNAVAILABLE" | "ACTOR_FLAGGED" | "RATE_LIMITED";
+        };
+        /**
          * Pull Request Merge Result
          * @description Pull Request Merge Result
          */
@@ -40556,6 +42489,16 @@ export interface components {
             /** @example CHANGES_REQUESTED */
             state: string;
             /**
+             * @description Whether this review was produced by Copilot code review. Bot authorship alone does not establish provenance.
+             * @example false
+             */
+            is_copilot_code_review?: boolean;
+            /**
+             * @description The persisted effective effort used to produce this Copilot code review, or null if unavailable. For more information, see [Review effort level](https://docs.github.com/copilot/concepts/agent-capabilities/agent-powered-workflows-and-operations/code-review#review-effort-level).
+             * @example null
+             */
+            copilot_code_review_effort?: string | null;
+            /**
              * Format: uri
              * @example https://github.com/octocat/Hello-World/pull/12#pullrequestreview-80
              */
@@ -40589,6 +42532,47 @@ export interface components {
          * @description Legacy Review Comment
          */
         "review-comment": {
+            /**
+             * @description Whether this comment was produced by Copilot code review.
+             * @example false
+             */
+            is_copilot_code_review?: boolean;
+            /**
+             * @description The Copilot code review severity of this comment, or null if unavailable.
+             * @example null
+             * @enum {string|null}
+             */
+            copilot_code_review_severity?: "low" | "medium" | "high" | null;
+            /**
+             * @description Sources reported as contributing to this comment; may be incomplete.
+             * @example [
+             *       {
+             *         "kind": "SKILL",
+             *         "name": "code-review",
+             *         "path": ".github/skills/code-review/SKILL.md"
+             *       },
+             *       {
+             *         "kind": "MCP",
+             *         "name": "github"
+             *       },
+             *       {
+             *         "kind": "CUSTOM_INSTRUCTIONS",
+             *         "name": "custom instructions",
+             *         "path": ".github/copilot-instructions.md"
+             *       }
+             *     ]
+             */
+            copilot_code_review_sources?: {
+                /**
+                 * @description The kind of contributing source.
+                 * @enum {string}
+                 */
+                kind: "SKILL" | "MCP" | "CUSTOM_INSTRUCTIONS";
+                /** @description The reported source name, or "custom instructions" for CUSTOM_INSTRUCTIONS. Copilot Dreaming's reviewer agent and checks skill are reported as one SKILL source named "Copilot dreaming". */
+                name: string;
+                /** @description The validated repository-relative source path, if available. Commit OIDs are not exposed. */
+                path?: string;
+            }[];
             /**
              * Format: uri
              * @example https://api.github.com/repos/octocat/Hello-World/pulls/comments/1
@@ -40887,8 +42871,8 @@ export interface components {
              * @example commit
              * @enum {string}
              */
-            type?: "commit" | "wiki_commit" | "issue_title" | "issue_body" | "issue_comment" | "discussion_title" | "discussion_body" | "discussion_comment" | "pull_request_title" | "pull_request_body" | "pull_request_comment" | "pull_request_review" | "pull_request_review_comment";
-            details?: components["schemas"]["secret-scanning-location-commit"] | components["schemas"]["secret-scanning-location-wiki-commit"] | components["schemas"]["secret-scanning-location-issue-title"] | components["schemas"]["secret-scanning-location-issue-body"] | components["schemas"]["secret-scanning-location-issue-comment"] | components["schemas"]["secret-scanning-location-discussion-title"] | components["schemas"]["secret-scanning-location-discussion-body"] | components["schemas"]["secret-scanning-location-discussion-comment"] | components["schemas"]["secret-scanning-location-pull-request-title"] | components["schemas"]["secret-scanning-location-pull-request-body"] | components["schemas"]["secret-scanning-location-pull-request-comment"] | components["schemas"]["secret-scanning-location-pull-request-review"] | components["schemas"]["secret-scanning-location-pull-request-review-comment"];
+            type?: "commit" | "wiki_commit" | "issue_title" | "issue_body" | "issue_comment" | "discussion_title" | "discussion_body" | "discussion_comment" | "pull_request_title" | "pull_request_body" | "pull_request_comment" | "pull_request_review" | "pull_request_review_comment" | "actions_log";
+            details?: components["schemas"]["secret-scanning-location-commit"] | components["schemas"]["secret-scanning-location-wiki-commit"] | components["schemas"]["secret-scanning-location-issue-title"] | components["schemas"]["secret-scanning-location-issue-body"] | components["schemas"]["secret-scanning-location-issue-comment"] | components["schemas"]["secret-scanning-location-discussion-title"] | components["schemas"]["secret-scanning-location-discussion-body"] | components["schemas"]["secret-scanning-location-discussion-comment"] | components["schemas"]["secret-scanning-location-pull-request-title"] | components["schemas"]["secret-scanning-location-pull-request-body"] | components["schemas"]["secret-scanning-location-pull-request-comment"] | components["schemas"]["secret-scanning-location-pull-request-review"] | components["schemas"]["secret-scanning-location-pull-request-review-comment"] | components["schemas"]["secret-scanning-location-actions-log"];
         };
         /**
          * @description The reason for bypassing push protection.
@@ -41035,7 +43019,7 @@ export interface components {
             /** @description The CVSS vector that calculates the severity of the advisory. You must choose between setting this field or `severity`. */
             cvss_vector_string?: string | null;
             /**
-             * @description Whether to create a temporary private fork of the repository to collaborate on a fix.
+             * @description Whether to create a temporary private fork of the repository to collaborate on a fix. The fork is created only if you are permitted to create one; otherwise, this parameter is ignored and the report is still created.
              * @default false
              */
             start_private_fork: boolean;
@@ -41086,6 +43070,46 @@ export interface components {
             collaborating_users?: string[] | null;
             /** @description A list of team slugs which have been granted write access to the advisory. */
             collaborating_teams?: string[] | null;
+        };
+        /**
+         * Repository Advisory Comment
+         * @description A comment on a repository security advisory.
+         */
+        "repository-advisory-comment": {
+            /**
+             * Format: int64
+             * @description Unique identifier of the advisory comment.
+             * @example 42
+             */
+            id: number;
+            node_id: string;
+            /**
+             * Format: uri
+             * @description API URL for the advisory comment.
+             * @example https://api.github.com/repos/octocat/Hello-World/security-advisories/GHSA-abcd-1234-5679/comments/1
+             */
+            url: string;
+            /**
+             * Format: uri
+             * @description Web URL for the advisory comment.
+             */
+            html_url: string;
+            /** @description Contents of the advisory comment. */
+            body: string;
+            user: components["schemas"]["nullable-simple-user"];
+            /**
+             * Format: date-time
+             * @example 2011-04-14T16:00:49Z
+             */
+            created_at: string;
+            /**
+             * Format: date-time
+             * @example 2011-04-14T16:00:49Z
+             */
+            updated_at: string;
+            /** Format: uri */
+            advisory_url: string;
+            author_association: components["schemas"]["author-association"];
         };
         /** Pull Request Stack Minimal */
         "pull-request-stack-minimal": {
@@ -41425,6 +43449,25 @@ export interface components {
          * @description Issue Search Result Item
          */
         "issue-search-result-item": {
+            /** @description The status of the issue, or `null` if it has none. Issue statuses are in public preview and subject to change. */
+            status?: {
+                /**
+                 * Format: int64
+                 * @description The stable identifier of the planning status.
+                 * @example 4
+                 */
+                id: number;
+                /**
+                 * @description The display name of the planning status, which may change in the future.
+                 * @example In progress
+                 */
+                name: string;
+                /**
+                 * @description A stable identifier for the category, such as `backlog`, `planned`, `started`, `completed`, `not_planned` or `duplicate`. Clients should expect new keys to be added.
+                 * @example started
+                 */
+                category: string;
+            } | null;
             /** Format: uri */
             url: string;
             /** Format: uri */
@@ -41463,6 +43506,11 @@ export interface components {
                 archived_by?: components["schemas"]["simple-user"] | null;
             }[];
             sub_issues_summary?: components["schemas"]["sub-issues-summary"];
+            /**
+             * Format: uri
+             * @description URL to get the parent issue of this issue, if it is a sub-issue
+             */
+            parent_issue_url?: string | null;
             issue_dependencies_summary?: components["schemas"]["issue-dependencies-summary"];
             issue_field_values?: components["schemas"]["issue-field-value"][];
             state: string;
@@ -41646,6 +43694,11 @@ export interface components {
                 pull: boolean;
             };
             text_matches?: components["schemas"]["search-result-text-matches"];
+            /**
+             * @description When present and non-empty, a temporary credential for read-only Git access to this repository.
+             *     It expires five minutes after generation and cannot be used to push changes.
+             *     Treat this value as sensitive and avoid recording it in logs.
+             */
             temp_clone_token?: string;
             allow_merge_commit?: boolean;
             allow_squash_merge?: boolean;
@@ -42226,6 +44279,123 @@ export interface components {
             /** @example true */
             revoked: boolean;
             raw_key: string | null;
+        };
+        /**
+         * User Issue Field
+         * @description A custom attribute defined by a personal account for attaching structured data to issues.
+         */
+        "user-issue-field": {
+            /** @description The unique identifier of the issue field. */
+            id: number;
+            /** @description The node identifier of the issue field. */
+            node_id: string;
+            /** @description The name of the issue field. */
+            name: string;
+            /** @description The description of the issue field. */
+            description?: string | null;
+            /**
+             * @description The data type of the issue field.
+             * @enum {string}
+             */
+            data_type: "text" | "date" | "single_select" | "multi_select" | "number";
+            /**
+             * @description The visibility of the issue field. Can be `restricted` (visible only to the owner and to collaborators on the repository the field is read through) or `all` (visible to all users who can see issues).
+             * @enum {string}
+             */
+            visibility?: "restricted" | "all";
+            /** @description Available options for single select and multi select fields. */
+            options?: {
+                /** @description The unique identifier of the option. */
+                id: number;
+                /** @description The name of the option. */
+                name: string;
+                /** @description The description of the option. */
+                description?: string | null;
+                /**
+                 * @description The color of the option.
+                 * @enum {string|null}
+                 */
+                color?: "gray" | "blue" | "green" | "yellow" | "orange" | "red" | "pink" | "purple" | null;
+                /** @description The priority of the option for ordering. */
+                priority?: number | null;
+                /**
+                 * Format: date-time
+                 * @description The time the option was created.
+                 */
+                created_at?: string;
+                /**
+                 * Format: date-time
+                 * @description The time the option was last updated.
+                 */
+                updated_at?: string;
+            }[] | null;
+            /**
+             * Format: date-time
+             * @description The time the issue field was created.
+             */
+            created_at?: string;
+            /**
+             * Format: date-time
+             * @description The time the issue field was updated.
+             */
+            updated_at?: string;
+        } | null;
+        "user-create-issue-field": {
+            /** @description Name of the issue field. */
+            name: string;
+            /** @description Description of the issue field. */
+            description?: string | null;
+            /**
+             * @description The data type of the issue field.
+             * @enum {string}
+             */
+            data_type: "text" | "date" | "single_select" | "multi_select" | "number";
+            /**
+             * @description The visibility of the issue field. Can be `restricted` (visible only to the owner and to collaborators on the repository the field is read through) or `all` (visible to all users who can see issues). Defaults to `restricted`.
+             * @enum {string}
+             */
+            visibility?: "restricted" | "all";
+            /** @description Options for select fields. Required when data_type is 'single_select' or 'multi_select'. */
+            options?: {
+                /** @description Name of the option. */
+                name: string;
+                /** @description Description of the option. */
+                description?: string | null;
+                /**
+                 * @description Color for the option.
+                 * @enum {string}
+                 */
+                color: "gray" | "blue" | "green" | "yellow" | "orange" | "red" | "pink" | "purple";
+                /** @description Priority of the option for ordering. */
+                priority: number;
+            }[] | null;
+        };
+        "user-update-issue-field": {
+            /** @description Name of the issue field. */
+            name?: string;
+            /** @description Description of the issue field. */
+            description?: string | null;
+            /**
+             * @description The visibility of the issue field. Can be `restricted` (visible only to the owner and to collaborators on the repository the field is read through) or `all` (visible to all users who can see issues).
+             * @enum {string}
+             */
+            visibility?: "restricted" | "all";
+            /** @description Options for select fields. Only applicable when updating single_select or multi_select fields. When provided, this array **replaces** the entire existing set of options rather than adding to or updating individual options. To retain or update an existing option, include it in the array with its `id`. Options sent without an `id` are treated as new options and may cause existing options to be deleted and recreated. */
+            options?: {
+                /** @description The id of an existing option to retain or update. Omit this when creating a new option. */
+                id?: number;
+                /** @description Name of the option. */
+                name: string;
+                /** @description Description of the option. */
+                description?: string | null;
+                /**
+                 * @description Color for the option.
+                 * @enum {string}
+                 */
+                color: "gray" | "blue" | "green" | "yellow" | "orange" | "red" | "pink" | "purple";
+                /** @description Priority of the option for ordering. */
+                priority: number;
+            }[];
         };
         /**
          * Key
@@ -42975,6 +45145,11 @@ export interface components {
                     pull?: boolean;
                 };
                 allow_rebase_merge?: boolean;
+                /**
+                 * @description When present and non-empty, a temporary credential for read-only Git access to this repository.
+                 *     It expires five minutes after generation and cannot be used to push changes.
+                 *     Treat this value as sensitive and avoid recording it in logs.
+                 */
                 temp_clone_token?: string;
                 allow_squash_merge?: boolean;
                 allow_auto_merge?: boolean;
@@ -43019,6 +45194,11 @@ export interface components {
                 subscribers_count?: number;
                 network_count?: number;
             } | null;
+            /**
+             * @description When present and non-empty, a temporary credential for read-only Git access to this repository.
+             *     It expires five minutes after generation and cannot be used to push changes.
+             *     Treat this value as sensitive and avoid recording it in logs.
+             */
             temp_clone_token?: string;
             /**
              * @description Whether to allow squash merges for pull requests.
@@ -43267,6 +45447,71 @@ export interface components {
         webhooks_deploy_pusher_type: string;
         /** @description The [`git ref`](https://docs.github.com/rest/git/refs#get-a-reference) resource. */
         webhooks_ref_0: string;
+        /**
+         * @description Identifiers for a withdrawn Dependabot alert, captured before deletion so that
+         *     consumers can reconcile external records. This is not a full alert representation.
+         */
+        "dependabot-alert-withdrawn-webhook": {
+            /**
+             * Format: int64
+             * @description The unique identifier of the withdrawn alert.
+             */
+            readonly id: number;
+            /** @description The GraphQL node ID of the withdrawn alert. */
+            readonly node_id: string;
+            number: components["schemas"]["alert-number"];
+            /**
+             * @description The state of the Dependabot alert.
+             * @enum {string}
+             */
+            readonly state: "withdrawn";
+            /** @description Details for the vulnerable dependency. */
+            readonly dependency: {
+                package: components["schemas"]["dependabot-alert-package"];
+                /** @description The full path to the dependency manifest file, relative to the root of the repository. */
+                readonly manifest_path: string | null;
+                /**
+                 * @description The dependency version or version constraint last recorded for the dependency associated with this alert.
+                 *     For dependencies detected from a lockfile, this can be the resolved version.
+                 *     For manifest-only dependencies, it can be the declared version constraint. Returns `null` when unavailable.
+                 *
+                 *     An empty string can indicate an unconstrained dependency. The stored value is limited to 64 bytes;
+                 *     longer requirements may have been truncated and may no longer form a complete, valid version constraint.
+                 *
+                 *     When multiple vulnerable versions of a dependency correspond to the same alert, this field contains one
+                 *     recorded version or constraint and may not represent all vulnerable versions.
+                 */
+                readonly version_requirement?: string | null;
+                /**
+                 * @description The execution scope of the vulnerable dependency.
+                 * @enum {string|null}
+                 */
+                readonly scope: "development" | "runtime" | null;
+                /**
+                 * @description The vulnerable dependency's relationship to your project.
+                 *
+                 *     > [!NOTE]
+                 *     > We are rolling out support for dependency relationship across ecosystems. This value will be "unknown" for all dependencies in unsupported ecosystems.
+                 * @enum {string|null}
+                 */
+                readonly relationship?: "unknown" | "direct" | "transitive" | "inconclusive" | null;
+            };
+            /** @description Identifiers of the advisory that produced the withdrawn alert. */
+            readonly security_advisory: {
+                /** @description The unique GitHub identifier assigned to the advisory. */
+                readonly ghsa_id: string;
+                /** @description The CVE identifier assigned to the advisory, if any. */
+                readonly cve_id: string | null;
+            };
+            url: components["schemas"]["alert-url"];
+            html_url: components["schemas"]["alert-html-url"];
+            created_at: components["schemas"]["alert-created-at"];
+            /**
+             * Format: date-time
+             * @description The time that the alert was withdrawn in ISO 8601 format: `YYYY-MM-DDTHH:MM:SSZ`. This is not the advisory's withdrawal time.
+             */
+            readonly withdrawn_at: string;
+        };
         /** @description The [`deploy key`](https://docs.github.com/rest/deploy-keys/deploy-keys#get-a-deploy-key) resource. */
         webhooks_deploy_key: {
             added_by?: string | null;
@@ -43879,21 +46124,7 @@ export interface components {
             html_url: string;
             /** Format: int64 */
             id: number;
-            labels?: {
-                /** @description 6-character hex code, without the leading #, identifying the color */
-                color: string;
-                default: boolean;
-                description: string | null;
-                id: number;
-                /** @description The name of the label. */
-                name: string;
-                node_id: string;
-                /**
-                 * Format: uri
-                 * @description URL for the label
-                 */
-                url: string;
-            }[];
+            labels?: components["schemas"]["webhooks_label"][];
             /** Format: uri-template */
             labels_url: string;
             locked?: boolean;
@@ -44137,6 +46368,28 @@ export interface components {
             issue_dependencies_summary?: components["schemas"]["issue-dependencies-summary"];
             issue_field_values?: components["schemas"]["issue-field-value"][];
             /**
+             * Planning status
+             * @description The status of the issue, or `null` if it has none. Issue statuses are in public preview and subject to change.
+             */
+            status?: {
+                /**
+                 * Format: int64
+                 * @description The stable identifier of the planning status.
+                 * @example 4
+                 */
+                id: number;
+                /**
+                 * @description The display name of the planning status, which may change in the future.
+                 * @example In progress
+                 */
+                name: string;
+                /**
+                 * @description A stable identifier for the category, such as `backlog`, `planned`, `started`, `completed`, `not_planned` or `duplicate`. Clients should expect new keys to be added.
+                 * @example started
+                 */
+                category: string;
+            } | null;
+            /**
              * @description State of the issue; either 'open' or 'closed'
              * @enum {string}
              */
@@ -44370,21 +46623,7 @@ export interface components {
             html_url: string;
             /** Format: int64 */
             id: number;
-            labels?: {
-                /** @description 6-character hex code, without the leading #, identifying the color */
-                color: string;
-                default: boolean;
-                description: string | null;
-                id: number;
-                /** @description The name of the label. */
-                name: string;
-                node_id: string;
-                /**
-                 * Format: uri
-                 * @description URL for the label
-                 */
-                url: string;
-            }[];
+            labels?: components["schemas"]["webhooks_label"][];
             /** Format: uri-template */
             labels_url: string;
             locked?: boolean;
@@ -44627,6 +46866,28 @@ export interface components {
             sub_issues_summary?: components["schemas"]["sub-issues-summary"];
             issue_dependencies_summary?: components["schemas"]["issue-dependencies-summary"];
             issue_field_values?: components["schemas"]["issue-field-value"][];
+            /**
+             * Planning status
+             * @description The status of the issue, or `null` if it has none. Issue statuses are in public preview and subject to change.
+             */
+            status?: {
+                /**
+                 * Format: int64
+                 * @description The stable identifier of the planning status.
+                 * @example 4
+                 */
+                id: number;
+                /**
+                 * @description The display name of the planning status, which may change in the future.
+                 * @example In progress
+                 */
+                name: string;
+                /**
+                 * @description A stable identifier for the category, such as `backlog`, `planned`, `started`, `completed`, `not_planned` or `duplicate`. Clients should expect new keys to be added.
+                 * @example started
+                 */
+                category: string;
+            } | null;
             /**
              * @description State of the issue; either 'open' or 'closed'
              * @enum {string}
@@ -45291,6 +47552,11 @@ export interface components {
                     pull?: boolean;
                 };
                 allow_rebase_merge?: boolean;
+                /**
+                 * @description When present and non-empty, a temporary credential for read-only Git access to this repository.
+                 *     It expires five minutes after generation and cannot be used to push changes.
+                 *     Treat this value as sensitive and avoid recording it in logs.
+                 */
                 temp_clone_token?: string;
                 allow_squash_merge?: boolean;
                 allow_auto_merge?: boolean;
@@ -45335,6 +47601,11 @@ export interface components {
                 subscribers_count?: number;
                 network_count?: number;
             } | null;
+            /**
+             * @description When present and non-empty, a temporary credential for read-only Git access to this repository.
+             *     It expires five minutes after generation and cannot be used to push changes.
+             *     Treat this value as sensitive and avoid recording it in logs.
+             */
             temp_clone_token?: string;
             /**
              * @description Whether to allow squash merges for pull requests.
@@ -50165,6 +52436,17 @@ export interface components {
             /** @enum {string} */
             action: "reopened";
             alert: components["schemas"]["dependabot-alert"];
+            installation?: components["schemas"]["simple-installation"];
+            organization?: components["schemas"]["organization-simple-webhooks"];
+            enterprise?: components["schemas"]["enterprise-webhooks"];
+            repository: components["schemas"]["repository-webhooks"];
+            sender: components["schemas"]["simple-user"];
+        };
+        /** Dependabot alert withdrawn event */
+        "webhook-dependabot-alert-withdrawn": {
+            /** @enum {string} */
+            action: "withdrawn";
+            alert: components["schemas"]["dependabot-alert-withdrawn-webhook"];
             installation?: components["schemas"]["simple-installation"];
             organization?: components["schemas"]["organization-simple-webhooks"];
             enterprise?: components["schemas"]["enterprise-webhooks"];
@@ -56178,21 +58460,7 @@ export interface components {
                 html_url: string;
                 /** Format: int64 */
                 id: number;
-                labels?: {
-                    /** @description 6-character hex code, without the leading #, identifying the color */
-                    color: string;
-                    default: boolean;
-                    description: string | null;
-                    id: number;
-                    /** @description The name of the label. */
-                    name: string;
-                    node_id: string;
-                    /**
-                     * Format: uri
-                     * @description URL for the label
-                     */
-                    url: string;
-                }[];
+                labels?: components["schemas"]["webhooks_label"][];
                 /** Format: uri-template */
                 labels_url: string;
                 locked?: boolean;
@@ -56436,6 +58704,28 @@ export interface components {
                 issue_dependencies_summary?: components["schemas"]["issue-dependencies-summary"];
                 issue_field_values?: components["schemas"]["issue-field-value"][];
                 /**
+                 * Planning status
+                 * @description The status of the issue, or `null` if it has none. Issue statuses are in public preview and subject to change.
+                 */
+                status?: {
+                    /**
+                     * Format: int64
+                     * @description The stable identifier of the planning status.
+                     * @example 4
+                     */
+                    id: number;
+                    /**
+                     * @description The display name of the planning status, which may change in the future.
+                     * @example In progress
+                     */
+                    name: string;
+                    /**
+                     * @description A stable identifier for the category, such as `backlog`, `planned`, `started`, `completed`, `not_planned` or `duplicate`. Clients should expect new keys to be added.
+                     * @example started
+                     */
+                    category: string;
+                } | null;
+                /**
                  * @description State of the issue; either 'open' or 'closed'
                  * @enum {string}
                  */
@@ -56505,7 +58795,7 @@ export interface components {
                 events_url?: string;
                 html_url?: string;
                 id?: number;
-                labels?: (Record<string, never> | null)[];
+                labels?: (components["schemas"]["webhooks_label"] | null)[];
                 labels_url?: string;
                 locked?: boolean;
                 milestone?: Record<string, never> | null;
@@ -56925,6 +59215,28 @@ export interface components {
                 sub_issues_summary?: components["schemas"]["sub-issues-summary"];
                 issue_dependencies_summary?: components["schemas"]["issue-dependencies-summary"];
                 issue_field_values?: components["schemas"]["issue-field-value"][];
+                /**
+                 * Planning status
+                 * @description The status of the issue, or `null` if it has none. Issue statuses are in public preview and subject to change.
+                 */
+                status?: {
+                    /**
+                     * Format: int64
+                     * @description The stable identifier of the planning status.
+                     * @example 4
+                     */
+                    id: number;
+                    /**
+                     * @description The display name of the planning status, which may change in the future.
+                     * @example In progress
+                     */
+                    name: string;
+                    /**
+                     * @description A stable identifier for the category, such as `backlog`, `planned`, `started`, `completed`, `not_planned` or `duplicate`. Clients should expect new keys to be added.
+                     * @example started
+                     */
+                    category: string;
+                } | null;
                 /**
                  * @description State of the issue; either 'open' or 'closed'
                  * @enum {string}
@@ -57353,6 +59665,28 @@ export interface components {
                 issue_dependencies_summary?: components["schemas"]["issue-dependencies-summary"];
                 issue_field_values?: components["schemas"]["issue-field-value"][];
                 /**
+                 * Planning status
+                 * @description The status of the issue, or `null` if it has none. Issue statuses are in public preview and subject to change.
+                 */
+                status?: {
+                    /**
+                     * Format: int64
+                     * @description The stable identifier of the planning status.
+                     * @example 4
+                     */
+                    id: number;
+                    /**
+                     * @description The display name of the planning status, which may change in the future.
+                     * @example In progress
+                     */
+                    name: string;
+                    /**
+                     * @description A stable identifier for the category, such as `backlog`, `planned`, `started`, `completed`, `not_planned` or `duplicate`. Clients should expect new keys to be added.
+                     * @example started
+                     */
+                    category: string;
+                } | null;
+                /**
                  * @description State of the issue; either 'open' or 'closed'
                  * @enum {string}
                  */
@@ -57535,21 +59869,7 @@ export interface components {
                 html_url: string;
                 /** Format: int64 */
                 id: number;
-                labels?: {
-                    /** @description 6-character hex code, without the leading #, identifying the color */
-                    color: string;
-                    default: boolean;
-                    description: string | null;
-                    id: number;
-                    /** @description The name of the label. */
-                    name: string;
-                    node_id: string;
-                    /**
-                     * Format: uri
-                     * @description URL for the label
-                     */
-                    url: string;
-                }[];
+                labels?: components["schemas"]["webhooks_label"][];
                 /** Format: uri-template */
                 labels_url: string;
                 locked?: boolean;
@@ -57792,6 +60112,28 @@ export interface components {
                 sub_issues_summary?: components["schemas"]["sub-issues-summary"];
                 issue_dependencies_summary?: components["schemas"]["issue-dependencies-summary"];
                 issue_field_values?: components["schemas"]["issue-field-value"][];
+                /**
+                 * Planning status
+                 * @description The status of the issue, or `null` if it has none. Issue statuses are in public preview and subject to change.
+                 */
+                status?: {
+                    /**
+                     * Format: int64
+                     * @description The stable identifier of the planning status.
+                     * @example 4
+                     */
+                    id: number;
+                    /**
+                     * @description The display name of the planning status, which may change in the future.
+                     * @example In progress
+                     */
+                    name: string;
+                    /**
+                     * @description A stable identifier for the category, such as `backlog`, `planned`, `started`, `completed`, `not_planned` or `duplicate`. Clients should expect new keys to be added.
+                     * @example started
+                     */
+                    category: string;
+                } | null;
                 /**
                  * @description State of the issue; either 'open' or 'closed'
                  * @enum {string}
@@ -58356,6 +60698,28 @@ export interface components {
                 issue_dependencies_summary?: components["schemas"]["issue-dependencies-summary"];
                 issue_field_values?: components["schemas"]["issue-field-value"][];
                 /**
+                 * Planning status
+                 * @description The status of the issue, or `null` if it has none. Issue statuses are in public preview and subject to change.
+                 */
+                status?: {
+                    /**
+                     * Format: int64
+                     * @description The stable identifier of the planning status.
+                     * @example 4
+                     */
+                    id: number;
+                    /**
+                     * @description The display name of the planning status, which may change in the future.
+                     * @example In progress
+                     */
+                    name: string;
+                    /**
+                     * @description A stable identifier for the category, such as `backlog`, `planned`, `started`, `completed`, `not_planned` or `duplicate`. Clients should expect new keys to be added.
+                     * @example started
+                     */
+                    category: string;
+                } | null;
+                /**
                  * @description State of the issue; either 'open' or 'closed'
                  * @enum {string}
                  */
@@ -58787,6 +61151,28 @@ export interface components {
                 issue_dependencies_summary?: components["schemas"]["issue-dependencies-summary"];
                 issue_field_values?: components["schemas"]["issue-field-value"][];
                 /**
+                 * Planning status
+                 * @description The status of the issue, or `null` if it has none. Issue statuses are in public preview and subject to change.
+                 */
+                status?: {
+                    /**
+                     * Format: int64
+                     * @description The stable identifier of the planning status.
+                     * @example 4
+                     */
+                    id: number;
+                    /**
+                     * @description The display name of the planning status, which may change in the future.
+                     * @example In progress
+                     */
+                    name: string;
+                    /**
+                     * @description A stable identifier for the category, such as `backlog`, `planned`, `started`, `completed`, `not_planned` or `duplicate`. Clients should expect new keys to be added.
+                     * @example started
+                     */
+                    category: string;
+                } | null;
+                /**
                  * @description State of the issue; either 'open' or 'closed'
                  * @enum {string}
                  */
@@ -59213,6 +61599,28 @@ export interface components {
                 sub_issues_summary?: components["schemas"]["sub-issues-summary"];
                 issue_dependencies_summary?: components["schemas"]["issue-dependencies-summary"];
                 issue_field_values?: components["schemas"]["issue-field-value"][];
+                /**
+                 * Planning status
+                 * @description The status of the issue, or `null` if it has none. Issue statuses are in public preview and subject to change.
+                 */
+                status?: {
+                    /**
+                     * Format: int64
+                     * @description The stable identifier of the planning status.
+                     * @example 4
+                     */
+                    id: number;
+                    /**
+                     * @description The display name of the planning status, which may change in the future.
+                     * @example In progress
+                     */
+                    name: string;
+                    /**
+                     * @description A stable identifier for the category, such as `backlog`, `planned`, `started`, `completed`, `not_planned` or `duplicate`. Clients should expect new keys to be added.
+                     * @example started
+                     */
+                    category: string;
+                } | null;
                 /**
                  * @description State of the issue; either 'open' or 'closed'
                  * @enum {string}
@@ -59641,6 +62049,28 @@ export interface components {
                     sub_issues_summary?: components["schemas"]["sub-issues-summary"];
                     issue_dependencies_summary?: components["schemas"]["issue-dependencies-summary"];
                     issue_field_values?: components["schemas"]["issue-field-value"][];
+                    /**
+                     * Planning status
+                     * @description The status of the issue, or `null` if it has none. Issue statuses are in public preview and subject to change.
+                     */
+                    status?: {
+                        /**
+                         * Format: int64
+                         * @description The stable identifier of the planning status.
+                         * @example 4
+                         */
+                        id: number;
+                        /**
+                         * @description The display name of the planning status, which may change in the future.
+                         * @example In progress
+                         */
+                        name: string;
+                        /**
+                         * @description A stable identifier for the category, such as `backlog`, `planned`, `started`, `completed`, `not_planned` or `duplicate`. Clients should expect new keys to be added.
+                         * @example started
+                         */
+                        category: string;
+                    } | null;
                     /**
                      * @description State of the issue; either 'open' or 'closed'
                      * @enum {string}
@@ -60321,6 +62751,28 @@ export interface components {
                 issue_dependencies_summary?: components["schemas"]["issue-dependencies-summary"];
                 issue_field_values?: components["schemas"]["issue-field-value"][];
                 /**
+                 * Planning status
+                 * @description The status of the issue, or `null` if it has none. Issue statuses are in public preview and subject to change.
+                 */
+                status?: {
+                    /**
+                     * Format: int64
+                     * @description The stable identifier of the planning status.
+                     * @example 4
+                     */
+                    id: number;
+                    /**
+                     * @description The display name of the planning status, which may change in the future.
+                     * @example In progress
+                     */
+                    name: string;
+                    /**
+                     * @description A stable identifier for the category, such as `backlog`, `planned`, `started`, `completed`, `not_planned` or `duplicate`. Clients should expect new keys to be added.
+                     * @example started
+                     */
+                    category: string;
+                } | null;
+                /**
                  * @description State of the issue; either 'open' or 'closed'
                  * @enum {string}
                  */
@@ -60503,6 +62955,13 @@ export interface components {
                 /** Format: int64 */
                 id: number;
                 labels?: ({
+                    /**
+                     * Format: date-time
+                     * @description Timestamp indicating when the label was archived, or `null` if it has not been archived.
+                     */
+                    archived_at?: string | null;
+                    /** @description The user who archived the label, or `null` if it has not been archived. */
+                    archived_by?: components["schemas"]["simple-user"] | null;
                     /** @description 6-character hex code, without the leading #, identifying the color */
                     color: string;
                     default: boolean;
@@ -60760,6 +63219,28 @@ export interface components {
                 issue_dependencies_summary?: components["schemas"]["issue-dependencies-summary"];
                 issue_field_values?: components["schemas"]["issue-field-value"][];
                 /**
+                 * Planning status
+                 * @description The status of the issue, or `null` if it has none. Issue statuses are in public preview and subject to change.
+                 */
+                status?: {
+                    /**
+                     * Format: int64
+                     * @description The stable identifier of the planning status.
+                     * @example 4
+                     */
+                    id: number;
+                    /**
+                     * @description The display name of the planning status, which may change in the future.
+                     * @example In progress
+                     */
+                    name: string;
+                    /**
+                     * @description A stable identifier for the category, such as `backlog`, `planned`, `started`, `completed`, `not_planned` or `duplicate`. Clients should expect new keys to be added.
+                     * @example started
+                     */
+                    category: string;
+                } | null;
+                /**
                  * @description State of the issue; either 'open' or 'closed'
                  * @enum {string}
                  */
@@ -60820,6 +63301,77 @@ export interface components {
             organization?: components["schemas"]["organization-simple-webhooks"];
             repository: components["schemas"]["repository-webhooks"];
             sender: components["schemas"]["simple-user"];
+        };
+        /** issues status_changed event */
+        "webhook-issues-status-changed": {
+            /** @enum {string} */
+            action: "status_changed";
+            /** @description The changes to the issue. `state` and `state_reason` are only included when the status change also closed or reopened the issue, or changed the reason it was closed. */
+            changes: {
+                status: {
+                    /**
+                     * Planning status
+                     * @description The status the issue had before the change, or `null` if it had none.
+                     */
+                    from: {
+                        /**
+                         * Format: int64
+                         * @description The stable identifier of the planning status.
+                         * @example 4
+                         */
+                        id: number;
+                        /**
+                         * @description The display name of the planning status, which may change in the future.
+                         * @example In progress
+                         */
+                        name: string;
+                        /**
+                         * @description A stable identifier for the category, such as `backlog`, `planned`, `started`, `completed`, `not_planned` or `duplicate`. Clients should expect new keys to be added.
+                         * @example started
+                         */
+                        category: string;
+                    } | null;
+                };
+                state?: {
+                    /**
+                     * @description The state of the issue before the change.
+                     * @enum {string}
+                     */
+                    from: "open" | "closed";
+                };
+                state_reason?: {
+                    /** @description The reason for the state of the issue before the change. */
+                    from: string | null;
+                };
+            };
+            enterprise?: components["schemas"]["enterprise-webhooks"];
+            installation?: components["schemas"]["simple-installation"];
+            issue: components["schemas"]["webhooks_issue"];
+            organization?: components["schemas"]["organization-simple-webhooks"];
+            repository: components["schemas"]["repository-webhooks"];
+            sender: components["schemas"]["simple-user"];
+            /**
+             * Planning status
+             * @description The status the issue changed to.
+             */
+            status: {
+                /**
+                 * Format: int64
+                 * @description The stable identifier of the planning status.
+                 * @example 4
+                 */
+                id: number;
+                /**
+                 * @description The display name of the planning status, which may change in the future.
+                 * @example In progress
+                 */
+                name: string;
+                /**
+                 * @description A stable identifier for the category, such as `backlog`, `planned`, `started`, `completed`, `not_planned` or `duplicate`. Clients should expect new keys to be added.
+                 * @example started
+                 */
+                category: string;
+            };
         };
         /** issues transferred event */
         "webhook-issues-transferred": {
@@ -61187,6 +63739,28 @@ export interface components {
                     sub_issues_summary?: components["schemas"]["sub-issues-summary"];
                     issue_dependencies_summary?: components["schemas"]["issue-dependencies-summary"];
                     issue_field_values?: components["schemas"]["issue-field-value"][];
+                    /**
+                     * Planning status
+                     * @description The status of the issue, or `null` if it has none. Issue statuses are in public preview and subject to change.
+                     */
+                    status?: {
+                        /**
+                         * Format: int64
+                         * @description The stable identifier of the planning status.
+                         * @example 4
+                         */
+                        id: number;
+                        /**
+                         * @description The display name of the planning status, which may change in the future.
+                         * @example In progress
+                         */
+                        name: string;
+                        /**
+                         * @description A stable identifier for the category, such as `backlog`, `planned`, `started`, `completed`, `not_planned` or `duplicate`. Clients should expect new keys to be added.
+                         * @example started
+                         */
+                        category: string;
+                    } | null;
                     /**
                      * @description State of the issue; either 'open' or 'closed'
                      * @enum {string}
@@ -61920,6 +64494,28 @@ export interface components {
                 sub_issues_summary?: components["schemas"]["sub-issues-summary"];
                 issue_dependencies_summary?: components["schemas"]["issue-dependencies-summary"];
                 issue_field_values?: components["schemas"]["issue-field-value"][];
+                /**
+                 * Planning status
+                 * @description The status of the issue, or `null` if it has none. Issue statuses are in public preview and subject to change.
+                 */
+                status?: {
+                    /**
+                     * Format: int64
+                     * @description The stable identifier of the planning status.
+                     * @example 4
+                     */
+                    id: number;
+                    /**
+                     * @description The display name of the planning status, which may change in the future.
+                     * @example In progress
+                     */
+                    name: string;
+                    /**
+                     * @description A stable identifier for the category, such as `backlog`, `planned`, `started`, `completed`, `not_planned` or `duplicate`. Clients should expect new keys to be added.
+                     * @example started
+                     */
+                    category: string;
+                } | null;
                 /**
                  * @description State of the issue; either 'open' or 'closed'
                  * @enum {string}
@@ -98746,6 +101342,28 @@ export interface components {
                 "application/json": components["schemas"]["basic-error"];
             };
         };
+        /** @description Requires authentication */
+        requires_authentication: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["basic-error"];
+            };
+        };
+        /** @description Service unavailable */
+        service_unavailable: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    code?: string;
+                    message?: string;
+                    documentation_url?: string;
+                };
+            };
+        };
         /** @description Bad Request */
         bad_request: {
             headers: {
@@ -98781,15 +101399,6 @@ export interface components {
             };
             content?: never;
         };
-        /** @description Requires authentication */
-        requires_authentication: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                "application/json": components["schemas"]["basic-error"];
-            };
-        };
         /** @description Forbidden */
         forbidden: {
             headers: {
@@ -98817,15 +101426,6 @@ export interface components {
                 "application/json": components["schemas"]["basic-error"];
             };
         };
-        /** @description Conflict */
-        conflict: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                "application/json": components["schemas"]["basic-error"];
-            };
-        };
         /** @description A header with no content is returned. */
         no_content: {
             headers: {
@@ -98833,17 +101433,13 @@ export interface components {
             };
             content?: never;
         };
-        /** @description Service unavailable */
-        service_unavailable: {
+        /** @description Conflict */
+        conflict: {
             headers: {
                 [name: string]: unknown;
             };
             content: {
-                "application/json": {
-                    code?: string;
-                    message?: string;
-                    documentation_url?: string;
-                };
+                "application/json": components["schemas"]["basic-error"];
             };
         };
         /** @description Forbidden Gist */
@@ -99503,6 +102099,11 @@ export interface components {
          *     for organizations.
          */
         "rule-suite-id": number;
+        /**
+         * @description When set to `true`, the response will include additional metadata for pull request and required status check rule evaluation.
+         *     Results are capped at 50 entries.
+         */
+        "include-metadata": boolean;
         /** @description Set to `open` or `resolved` to only list secret scanning alerts in a specific state. */
         "secret-scanning-alert-state": "open" | "resolved";
         /** @description A comma-separated list of secret types to return. All default secret patterns are returned. To return generic patterns, pass the token name(s) in the parameter. See "[Supported secret scanning patterns](https://docs.github.com/code-security/secret-scanning/introduction/supported-secret-scanning-patterns#supported-secrets)" for a complete list of secret types. */
@@ -99568,7 +102169,7 @@ export interface components {
         "network-configuration-id": string;
         /** @description Unique identifier of the hosted compute network settings. */
         "network-settings-id": string;
-        /** @description Filter team results by their type. For more information, see "[What kind of team should I use?](https://docs.github.com/enterprise-cloud@latest/admin/concepts/enterprise-fundamentals/teams-in-an-enterprise#what-kind-of-team-should-i-use)" */
+        /** @description Filter team results by their type. For more information, see "[What kind of team should I use?](https://docs.github.com/admin/concepts/enterprise-fundamentals/teams-in-an-enterprise#what-kind-of-team-should-i-use)" */
         "team-type": "all" | "enterprise" | "organization";
         /** @description The security feature to enable or disable. */
         "security-product": "dependency_graph" | "dependabot_alerts" | "dependabot_security_updates" | "advanced_security" | "code_scanning_default_setup" | "secret_scanning" | "secret_scanning_push_protection";
@@ -99597,7 +102198,7 @@ export interface components {
         "concurrency-group-name": string;
         /** @description The unique identifier of the job. */
         "job-id": number;
-        /** @description The zero-based position number of the step in the job. */
+        /** @description The number assigned to the step, as shown in the `number` field of the workflow job's `steps` array. */
         "step-number": number;
         /** @description Returns someone's workflow runs. Use the login for the user who created the `push` associated with the check suite or workflow run. */
         actor: string;
@@ -99888,6 +102489,6983 @@ export interface operations {
                 };
             };
             404: components["responses"]["not_found"];
+        };
+    };
+    "agent-automations/list-automations": {
+        parameters: {
+            query?: {
+                /** @description The page number of the results to fetch. */
+                page?: number;
+                /** @description The number of results per page (max 100). */
+                per_page?: number;
+                /** @description Filter automations by type. `personal` returns automations owned by their creator, `shared` returns automations owned by the repository. Omit to return both. */
+                type?: "personal" | "shared";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Automations retrieved successfully */
+            200: {
+                headers: {
+                    /**
+                     * @description Pagination links
+                     * @example <https://api.github.com/agents/automations?page=2&per_page=1&type=personal>; rel="next", <https://api.github.com/agents/automations?page=1&per_page=1&type=personal>; rel="first"
+                     */
+                    Link?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description The tools available to the automation. Omitted when no tools are configured. */
+                        tools?: string[];
+                        /** @description The unique identifier of the automation. */
+                        id: string;
+                        /** @description Repository identity for an automation in cross-repository list responses. */
+                        repository: {
+                            /**
+                             * Format: int64
+                             * @description The unique identifier of the repository.
+                             */
+                            id: number;
+                            /** @description The repository owner login. */
+                            owner: string;
+                            /** @description The repository name. */
+                            name: string;
+                        };
+                        /** @description The name of the automation. */
+                        name: string;
+                        /** @description Whether the automation is currently enabled. */
+                        enabled?: boolean;
+                        /**
+                         * @description The type of automation. `personal` keeps it private to its creator and its runs act as that user. `shared` makes it belong to the repository, visible to anyone with read access to the repository, and its runs act as the Copilot app rather than as a person.
+                         * @enum {string}
+                         */
+                        readonly type?: "personal" | "shared";
+                        /**
+                         * @description When true, event-triggered runs require the event actor to have repo write permission, even when the org's allow_read_access_triggers policy is enabled. Does not apply to interval-scheduled runs, which always run as the automation owner.
+                         * @default false
+                         */
+                        require_actor_write_permission: boolean;
+                        /** @description The model override for sessions triggered by this automation. Absent when the platform selects the model. */
+                        model?: string;
+                        /** @description The reasoning effort override for sessions triggered by this automation. Absent when the model's default is used. */
+                        reasoning_effort?: string;
+                        /** @description Trigger configuration for the automation. */
+                        triggers?: {
+                            interval?: {
+                                /** @description One or more schedules on which the Automation runs. */
+                                cadence: ("hourly" | "daily" | "weekly")[];
+                                /**
+                                 * @description UTC hour anchor (0 through 23) for daily and weekly schedules. Omitted daily and weekly values default to `0` (midnight UTC).
+                                 * @example 0
+                                 */
+                                hour_utc?: number;
+                                /**
+                                 * @description UTC weekday anchor for weekly schedules, where `0` is Sunday and `6` is Saturday. Omitted weekly values default to Monday (`1`).
+                                 * @example 0
+                                 */
+                                day_of_week?: number;
+                                /**
+                                 * @description UTC minute anchor for daily and weekly schedules. Omitted daily and weekly values default to `0`. Must be omitted whenever `cadence` includes `hourly`.
+                                 * @default 0
+                                 * @enum {integer}
+                                 */
+                                minute_utc: 0 | 15 | 30 | 45;
+                                /**
+                                 * @description Has no effect: scheduled runs can change any resource in the repository, and an organization or repository policy requiring trigger-scoped writes does not apply to them.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            issue_opened?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            issue_labeled?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Label names matched case-insensitively against the label added by the event. Omit or use an empty array to match every added label. */
+                                labels?: string[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            workflow_run?: {
+                                /** @description Workflow names matched against the name in each workflow YAML file. */
+                                workflows: string[];
+                                /** @description Workflow conclusions to match. The current trigger supports failure. */
+                                conclusions: "failure"[];
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            pull_request_opened?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Gitignore-style changed-file path globs. */
+                                paths?: string[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            pull_request_synchronize?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Gitignore-style changed-file path globs. */
+                                paths?: string[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            pull_request_merged?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Gitignore-style changed-file path globs. */
+                                paths?: string[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            issue_comment?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description A case-insensitive substring matched against the event body. */
+                                body_substring?: string;
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            pull_request_comment?: {
+                                /** @description Pull request conversation and inline review comment types to match. */
+                                comment_types: ("timeline_comment" | "review_comment")[];
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Gitignore-style changed-file path globs. */
+                                paths?: string[];
+                                /** @description A case-insensitive substring matched against the event body. */
+                                body_substring?: string;
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            discussion_opened?: {
+                                /** @description Discussion category names matched case-insensitively. */
+                                categories?: string[];
+                                /** @description A case-insensitive substring matched against the event body. */
+                                body_substring?: string;
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            discussion_updated?: {
+                                /** @description Discussion category names matched case-insensitively. */
+                                categories?: string[];
+                                /** @description A case-insensitive substring matched against the event body. */
+                                body_substring?: string;
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            discussion_comment?: {
+                                /** @description Top-level discussion comments and replies to match. Omit to match both. */
+                                comment_types?: ("comment" | "reply")[];
+                                /** @description Discussion category names matched case-insensitively. */
+                                categories?: string[];
+                                /** @description A case-insensitive substring matched against the event body. */
+                                body_substring?: string;
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            issue_assigned?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Affected assignee logins matched case-insensitively. */
+                                assignees?: string[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            pull_request_assigned?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Gitignore-style changed-file path globs. */
+                                paths?: string[];
+                                /** @description Affected assignee logins matched case-insensitively. */
+                                assignees?: string[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            sub_issue_added?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            pull_request_ready_for_review?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Gitignore-style changed-file path globs. */
+                                paths?: string[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            pull_request_labeled?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Gitignore-style changed-file path globs. */
+                                paths?: string[];
+                                /** @description Label names matched case-insensitively against the label added by the event. Omit or use an empty array to match every added label. */
+                                labels?: string[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            pull_request_merge_conflict?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Gitignore-style changed-file path globs. */
+                                paths?: string[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            pull_request_review_submitted?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Gitignore-style changed-file path globs. */
+                                paths?: string[];
+                                /** @description Submitted review states to match. */
+                                states: ("approved" | "changes_requested" | "commented")[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            pull_request_review_requested?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Gitignore-style changed-file path globs. */
+                                paths?: string[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            issue_closed?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            issue_reopened?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            pull_request_closed?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Gitignore-style changed-file path globs. */
+                                paths?: string[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            pull_request_reopened?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Gitignore-style changed-file path globs. */
+                                paths?: string[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            pull_request_converted_to_draft?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Gitignore-style changed-file path globs. */
+                                paths?: string[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            pull_request_review_dismissed?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Gitignore-style changed-file path globs. */
+                                paths?: string[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            pull_request_review_thread_resolved?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Gitignore-style changed-file path globs. */
+                                paths?: string[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            pull_request_review_thread_unresolved?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Gitignore-style changed-file path globs. */
+                                paths?: string[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            automation_completed?: {
+                                /** @description Upstream Automation IDs in the same repository. */
+                                automation_ids: string[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            automation_failed?: {
+                                /** @description Upstream Automation IDs in the same repository. An Automation cannot list itself, and a user-owned Automation can only be listed by its creator's user-owned Automations. */
+                                automation_ids: string[];
+                                /** @description Failure reasons to match. Omit to match only reported failures. */
+                                reasons?: ("reported" | "crashed" | "timed_out")[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            /** @description Runs on the default branch when a security alert of this kind is created in the repository. These are system events without an issue, pull request, or human actor, and cannot be run manually. */
+                            code_scanning_alert?: {
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            /** @description Runs on the default branch when a security alert of this kind is created in the repository. These are system events without an issue, pull request, or human actor, and cannot be run manually. */
+                            secret_scanning_alert?: {
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            /** @description Runs on the default branch when a security alert of this kind is created in the repository. These are system events without an issue, pull request, or human actor, and cannot be run manually. */
+                            dependabot_alert?: {
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                        };
+                        /**
+                         * Format: date-time
+                         * @description When the automation was created.
+                         */
+                        created_at: string;
+                        /**
+                         * Format: date-time
+                         * @description When the automation was last updated.
+                         */
+                        updated_at: string;
+                        /** @description A GitHub user */
+                        created_by: {
+                            /**
+                             * Format: int64
+                             * @description The unique identifier of the user
+                             */
+                            id?: number;
+                        };
+                    }[];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+        };
+    };
+    "agent-automations/list-repo-automations": {
+        parameters: {
+            query?: {
+                /** @description The page number of the results to fetch. */
+                page?: number;
+                /** @description The number of results per page (max 100). */
+                per_page?: number;
+                /** @description Filter automations by type. `personal` returns automations owned by their creator, `shared` returns automations owned by the repository. Omit to return both. */
+                type?: "personal" | "shared";
+            };
+            header?: never;
+            path: {
+                /** @description The account owner of the repository. The name is not case sensitive. */
+                owner: string;
+                /** @description The name of the repository. The name is not case sensitive. */
+                repo: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Automations retrieved successfully */
+            200: {
+                headers: {
+                    /**
+                     * @description Pagination links
+                     * @example <https://api.github.com/agents/repos/octo-org/octo-repo/automations?page=2&per_page=2>; rel="next", <https://api.github.com/agents/repos/octo-org/octo-repo/automations?page=1&per_page=2>; rel="first"
+                     */
+                    Link?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description List of automations in the repository */
+                        automations: {
+                            /** @description The tools available to the automation. Omitted when no tools are configured. */
+                            tools?: string[];
+                            /** @description The unique identifier of the automation. */
+                            id: string;
+                            /** @description The name of the automation. */
+                            name: string;
+                            /** @description Whether the automation is currently enabled. */
+                            enabled?: boolean;
+                            /**
+                             * @description The type of automation. `personal` keeps it private to its creator and its runs act as that user. `shared` makes it belong to the repository, visible to anyone with read access to the repository, and its runs act as the Copilot app rather than as a person.
+                             * @enum {string}
+                             */
+                            readonly type?: "personal" | "shared";
+                            /**
+                             * @description When true, event-triggered runs require the event actor to have repo write permission, even when the org's allow_read_access_triggers policy is enabled. Does not apply to interval-scheduled runs, which always run as the automation owner.
+                             * @default false
+                             */
+                            require_actor_write_permission: boolean;
+                            /** @description The model override for sessions triggered by this automation. Absent when the platform selects the model. */
+                            model?: string;
+                            /** @description The reasoning effort override for sessions triggered by this automation. Absent when the model's default is used. */
+                            reasoning_effort?: string;
+                            /** @description Trigger configuration for the automation. */
+                            triggers?: {
+                                interval?: {
+                                    /** @description One or more schedules on which the Automation runs. */
+                                    cadence: ("hourly" | "daily" | "weekly")[];
+                                    /**
+                                     * @description UTC hour anchor (0 through 23) for daily and weekly schedules. Omitted daily and weekly values default to `0` (midnight UTC).
+                                     * @example 0
+                                     */
+                                    hour_utc?: number;
+                                    /**
+                                     * @description UTC weekday anchor for weekly schedules, where `0` is Sunday and `6` is Saturday. Omitted weekly values default to Monday (`1`).
+                                     * @example 0
+                                     */
+                                    day_of_week?: number;
+                                    /**
+                                     * @description UTC minute anchor for daily and weekly schedules. Omitted daily and weekly values default to `0`. Must be omitted whenever `cadence` includes `hourly`.
+                                     * @default 0
+                                     * @enum {integer}
+                                     */
+                                    minute_utc: 0 | 15 | 30 | 45;
+                                    /**
+                                     * @description Has no effect: scheduled runs can change any resource in the repository, and an organization or repository policy requiring trigger-scoped writes does not apply to them.
+                                     * @enum {string}
+                                     */
+                                    write_scope?: "trigger" | "repository";
+                                    /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                    allow_copilot_triggers?: boolean;
+                                };
+                                issue_opened?: {
+                                    /** @description A GitHub issue or pull request search query. */
+                                    query?: string;
+                                    /**
+                                     * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                     * @enum {string}
+                                     */
+                                    write_scope?: "trigger" | "repository";
+                                    /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                    allow_copilot_triggers?: boolean;
+                                };
+                                issue_labeled?: {
+                                    /** @description A GitHub issue or pull request search query. */
+                                    query?: string;
+                                    /** @description Label names matched case-insensitively against the label added by the event. Omit or use an empty array to match every added label. */
+                                    labels?: string[];
+                                    /**
+                                     * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                     * @enum {string}
+                                     */
+                                    write_scope?: "trigger" | "repository";
+                                    /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                    allow_copilot_triggers?: boolean;
+                                };
+                                workflow_run?: {
+                                    /** @description Workflow names matched against the name in each workflow YAML file. */
+                                    workflows: string[];
+                                    /** @description Workflow conclusions to match. The current trigger supports failure. */
+                                    conclusions: "failure"[];
+                                    /** @description A GitHub issue or pull request search query. */
+                                    query?: string;
+                                    /**
+                                     * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                     * @enum {string}
+                                     */
+                                    write_scope?: "trigger" | "repository";
+                                    /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                    allow_copilot_triggers?: boolean;
+                                };
+                                pull_request_opened?: {
+                                    /** @description A GitHub issue or pull request search query. */
+                                    query?: string;
+                                    /** @description Gitignore-style changed-file path globs. */
+                                    paths?: string[];
+                                    /**
+                                     * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                     * @enum {string}
+                                     */
+                                    write_scope?: "trigger" | "repository";
+                                    /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                    allow_copilot_triggers?: boolean;
+                                };
+                                pull_request_synchronize?: {
+                                    /** @description A GitHub issue or pull request search query. */
+                                    query?: string;
+                                    /** @description Gitignore-style changed-file path globs. */
+                                    paths?: string[];
+                                    /**
+                                     * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                     * @enum {string}
+                                     */
+                                    write_scope?: "trigger" | "repository";
+                                    /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                    allow_copilot_triggers?: boolean;
+                                };
+                                pull_request_merged?: {
+                                    /** @description A GitHub issue or pull request search query. */
+                                    query?: string;
+                                    /** @description Gitignore-style changed-file path globs. */
+                                    paths?: string[];
+                                    /**
+                                     * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                     * @enum {string}
+                                     */
+                                    write_scope?: "trigger" | "repository";
+                                    /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                    allow_copilot_triggers?: boolean;
+                                };
+                                issue_comment?: {
+                                    /** @description A GitHub issue or pull request search query. */
+                                    query?: string;
+                                    /** @description A case-insensitive substring matched against the event body. */
+                                    body_substring?: string;
+                                    /**
+                                     * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                     * @enum {string}
+                                     */
+                                    write_scope?: "trigger" | "repository";
+                                    /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                    allow_copilot_triggers?: boolean;
+                                };
+                                pull_request_comment?: {
+                                    /** @description Pull request conversation and inline review comment types to match. */
+                                    comment_types: ("timeline_comment" | "review_comment")[];
+                                    /** @description A GitHub issue or pull request search query. */
+                                    query?: string;
+                                    /** @description Gitignore-style changed-file path globs. */
+                                    paths?: string[];
+                                    /** @description A case-insensitive substring matched against the event body. */
+                                    body_substring?: string;
+                                    /**
+                                     * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                     * @enum {string}
+                                     */
+                                    write_scope?: "trigger" | "repository";
+                                    /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                    allow_copilot_triggers?: boolean;
+                                };
+                                discussion_opened?: {
+                                    /** @description Discussion category names matched case-insensitively. */
+                                    categories?: string[];
+                                    /** @description A case-insensitive substring matched against the event body. */
+                                    body_substring?: string;
+                                    /**
+                                     * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                     * @enum {string}
+                                     */
+                                    write_scope?: "trigger" | "repository";
+                                    /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                    allow_copilot_triggers?: boolean;
+                                };
+                                discussion_updated?: {
+                                    /** @description Discussion category names matched case-insensitively. */
+                                    categories?: string[];
+                                    /** @description A case-insensitive substring matched against the event body. */
+                                    body_substring?: string;
+                                    /**
+                                     * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                     * @enum {string}
+                                     */
+                                    write_scope?: "trigger" | "repository";
+                                    /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                    allow_copilot_triggers?: boolean;
+                                };
+                                discussion_comment?: {
+                                    /** @description Top-level discussion comments and replies to match. Omit to match both. */
+                                    comment_types?: ("comment" | "reply")[];
+                                    /** @description Discussion category names matched case-insensitively. */
+                                    categories?: string[];
+                                    /** @description A case-insensitive substring matched against the event body. */
+                                    body_substring?: string;
+                                    /**
+                                     * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                     * @enum {string}
+                                     */
+                                    write_scope?: "trigger" | "repository";
+                                    /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                    allow_copilot_triggers?: boolean;
+                                };
+                                issue_assigned?: {
+                                    /** @description A GitHub issue or pull request search query. */
+                                    query?: string;
+                                    /** @description Affected assignee logins matched case-insensitively. */
+                                    assignees?: string[];
+                                    /**
+                                     * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                     * @enum {string}
+                                     */
+                                    write_scope?: "trigger" | "repository";
+                                    /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                    allow_copilot_triggers?: boolean;
+                                };
+                                pull_request_assigned?: {
+                                    /** @description A GitHub issue or pull request search query. */
+                                    query?: string;
+                                    /** @description Gitignore-style changed-file path globs. */
+                                    paths?: string[];
+                                    /** @description Affected assignee logins matched case-insensitively. */
+                                    assignees?: string[];
+                                    /**
+                                     * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                     * @enum {string}
+                                     */
+                                    write_scope?: "trigger" | "repository";
+                                    /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                    allow_copilot_triggers?: boolean;
+                                };
+                                sub_issue_added?: {
+                                    /** @description A GitHub issue or pull request search query. */
+                                    query?: string;
+                                    /**
+                                     * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                     * @enum {string}
+                                     */
+                                    write_scope?: "trigger" | "repository";
+                                    /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                    allow_copilot_triggers?: boolean;
+                                };
+                                pull_request_ready_for_review?: {
+                                    /** @description A GitHub issue or pull request search query. */
+                                    query?: string;
+                                    /** @description Gitignore-style changed-file path globs. */
+                                    paths?: string[];
+                                    /**
+                                     * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                     * @enum {string}
+                                     */
+                                    write_scope?: "trigger" | "repository";
+                                    /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                    allow_copilot_triggers?: boolean;
+                                };
+                                pull_request_labeled?: {
+                                    /** @description A GitHub issue or pull request search query. */
+                                    query?: string;
+                                    /** @description Gitignore-style changed-file path globs. */
+                                    paths?: string[];
+                                    /** @description Label names matched case-insensitively against the label added by the event. Omit or use an empty array to match every added label. */
+                                    labels?: string[];
+                                    /**
+                                     * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                     * @enum {string}
+                                     */
+                                    write_scope?: "trigger" | "repository";
+                                    /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                    allow_copilot_triggers?: boolean;
+                                };
+                                pull_request_merge_conflict?: {
+                                    /** @description A GitHub issue or pull request search query. */
+                                    query?: string;
+                                    /** @description Gitignore-style changed-file path globs. */
+                                    paths?: string[];
+                                    /**
+                                     * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                     * @enum {string}
+                                     */
+                                    write_scope?: "trigger" | "repository";
+                                    /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                    allow_copilot_triggers?: boolean;
+                                };
+                                pull_request_review_submitted?: {
+                                    /** @description A GitHub issue or pull request search query. */
+                                    query?: string;
+                                    /** @description Gitignore-style changed-file path globs. */
+                                    paths?: string[];
+                                    /** @description Submitted review states to match. */
+                                    states: ("approved" | "changes_requested" | "commented")[];
+                                    /**
+                                     * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                     * @enum {string}
+                                     */
+                                    write_scope?: "trigger" | "repository";
+                                    /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                    allow_copilot_triggers?: boolean;
+                                };
+                                pull_request_review_requested?: {
+                                    /** @description A GitHub issue or pull request search query. */
+                                    query?: string;
+                                    /** @description Gitignore-style changed-file path globs. */
+                                    paths?: string[];
+                                    /**
+                                     * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                     * @enum {string}
+                                     */
+                                    write_scope?: "trigger" | "repository";
+                                    /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                    allow_copilot_triggers?: boolean;
+                                };
+                                issue_closed?: {
+                                    /** @description A GitHub issue or pull request search query. */
+                                    query?: string;
+                                    /**
+                                     * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                     * @enum {string}
+                                     */
+                                    write_scope?: "trigger" | "repository";
+                                    /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                    allow_copilot_triggers?: boolean;
+                                };
+                                issue_reopened?: {
+                                    /** @description A GitHub issue or pull request search query. */
+                                    query?: string;
+                                    /**
+                                     * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                     * @enum {string}
+                                     */
+                                    write_scope?: "trigger" | "repository";
+                                    /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                    allow_copilot_triggers?: boolean;
+                                };
+                                pull_request_closed?: {
+                                    /** @description A GitHub issue or pull request search query. */
+                                    query?: string;
+                                    /** @description Gitignore-style changed-file path globs. */
+                                    paths?: string[];
+                                    /**
+                                     * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                     * @enum {string}
+                                     */
+                                    write_scope?: "trigger" | "repository";
+                                    /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                    allow_copilot_triggers?: boolean;
+                                };
+                                pull_request_reopened?: {
+                                    /** @description A GitHub issue or pull request search query. */
+                                    query?: string;
+                                    /** @description Gitignore-style changed-file path globs. */
+                                    paths?: string[];
+                                    /**
+                                     * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                     * @enum {string}
+                                     */
+                                    write_scope?: "trigger" | "repository";
+                                    /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                    allow_copilot_triggers?: boolean;
+                                };
+                                pull_request_converted_to_draft?: {
+                                    /** @description A GitHub issue or pull request search query. */
+                                    query?: string;
+                                    /** @description Gitignore-style changed-file path globs. */
+                                    paths?: string[];
+                                    /**
+                                     * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                     * @enum {string}
+                                     */
+                                    write_scope?: "trigger" | "repository";
+                                    /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                    allow_copilot_triggers?: boolean;
+                                };
+                                pull_request_review_dismissed?: {
+                                    /** @description A GitHub issue or pull request search query. */
+                                    query?: string;
+                                    /** @description Gitignore-style changed-file path globs. */
+                                    paths?: string[];
+                                    /**
+                                     * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                     * @enum {string}
+                                     */
+                                    write_scope?: "trigger" | "repository";
+                                    /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                    allow_copilot_triggers?: boolean;
+                                };
+                                pull_request_review_thread_resolved?: {
+                                    /** @description A GitHub issue or pull request search query. */
+                                    query?: string;
+                                    /** @description Gitignore-style changed-file path globs. */
+                                    paths?: string[];
+                                    /**
+                                     * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                     * @enum {string}
+                                     */
+                                    write_scope?: "trigger" | "repository";
+                                    /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                    allow_copilot_triggers?: boolean;
+                                };
+                                pull_request_review_thread_unresolved?: {
+                                    /** @description A GitHub issue or pull request search query. */
+                                    query?: string;
+                                    /** @description Gitignore-style changed-file path globs. */
+                                    paths?: string[];
+                                    /**
+                                     * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                     * @enum {string}
+                                     */
+                                    write_scope?: "trigger" | "repository";
+                                    /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                    allow_copilot_triggers?: boolean;
+                                };
+                                automation_completed?: {
+                                    /** @description Upstream Automation IDs in the same repository. */
+                                    automation_ids: string[];
+                                    /**
+                                     * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                     * @enum {string}
+                                     */
+                                    write_scope?: "trigger" | "repository";
+                                    /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                    allow_copilot_triggers?: boolean;
+                                };
+                                automation_failed?: {
+                                    /** @description Upstream Automation IDs in the same repository. An Automation cannot list itself, and a user-owned Automation can only be listed by its creator's user-owned Automations. */
+                                    automation_ids: string[];
+                                    /** @description Failure reasons to match. Omit to match only reported failures. */
+                                    reasons?: ("reported" | "crashed" | "timed_out")[];
+                                    /**
+                                     * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                     * @enum {string}
+                                     */
+                                    write_scope?: "trigger" | "repository";
+                                    /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                    allow_copilot_triggers?: boolean;
+                                };
+                                /** @description Runs on the default branch when a security alert of this kind is created in the repository. These are system events without an issue, pull request, or human actor, and cannot be run manually. */
+                                code_scanning_alert?: {
+                                    /**
+                                     * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                     * @enum {string}
+                                     */
+                                    write_scope?: "trigger" | "repository";
+                                    /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                    allow_copilot_triggers?: boolean;
+                                };
+                                /** @description Runs on the default branch when a security alert of this kind is created in the repository. These are system events without an issue, pull request, or human actor, and cannot be run manually. */
+                                secret_scanning_alert?: {
+                                    /**
+                                     * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                     * @enum {string}
+                                     */
+                                    write_scope?: "trigger" | "repository";
+                                    /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                    allow_copilot_triggers?: boolean;
+                                };
+                                /** @description Runs on the default branch when a security alert of this kind is created in the repository. These are system events without an issue, pull request, or human actor, and cannot be run manually. */
+                                dependabot_alert?: {
+                                    /**
+                                     * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                     * @enum {string}
+                                     */
+                                    write_scope?: "trigger" | "repository";
+                                    /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                    allow_copilot_triggers?: boolean;
+                                };
+                            };
+                            /**
+                             * Format: date-time
+                             * @description When the automation was created.
+                             */
+                            created_at: string;
+                            /**
+                             * Format: date-time
+                             * @description When the automation was last updated.
+                             */
+                            updated_at: string;
+                            /** @description A GitHub user */
+                            created_by: {
+                                /**
+                                 * Format: int64
+                                 * @description The unique identifier of the user
+                                 */
+                                id?: number;
+                            };
+                        }[];
+                        /**
+                         * Format: int32
+                         * @description Total count of caller-visible automations matching the supplied filters (across all pages)
+                         */
+                        total_count: number;
+                    };
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+        };
+    };
+    "agent-automations/create-repo-automation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The account owner of the repository. The name is not case sensitive. */
+                owner: string;
+                /** @description The name of the repository. The name is not case sensitive. */
+                repo: string;
+            };
+            cookie?: never;
+        };
+        /** @description The automation configuration to create. */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description The name of the automation. */
+                    name: string;
+                    /** @description Trigger configuration for the automation. */
+                    triggers?: {
+                        interval?: {
+                            /** @description One or more schedules on which the Automation runs. */
+                            cadence: ("hourly" | "daily" | "weekly")[];
+                            /**
+                             * @description UTC hour anchor (0 through 23) for daily and weekly schedules. Omitted daily and weekly values default to `0` (midnight UTC).
+                             * @example 0
+                             */
+                            hour_utc?: number;
+                            /**
+                             * @description UTC weekday anchor for weekly schedules, where `0` is Sunday and `6` is Saturday. Omitted weekly values default to Monday (`1`).
+                             * @example 0
+                             */
+                            day_of_week?: number;
+                            /**
+                             * @description UTC minute anchor for daily and weekly schedules. Omitted daily and weekly values default to `0`. Must be omitted whenever `cadence` includes `hourly`.
+                             * @default 0
+                             * @enum {integer}
+                             */
+                            minute_utc?: 0 | 15 | 30 | 45;
+                            /**
+                             * @description Has no effect: scheduled runs can change any resource in the repository, and an organization or repository policy requiring trigger-scoped writes does not apply to them.
+                             * @enum {string}
+                             */
+                            write_scope?: "trigger" | "repository";
+                            /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                            allow_copilot_triggers?: boolean;
+                        };
+                        issue_opened?: {
+                            /** @description A GitHub issue or pull request search query. */
+                            query?: string;
+                            /**
+                             * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                             * @enum {string}
+                             */
+                            write_scope?: "trigger" | "repository";
+                            /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                            allow_copilot_triggers?: boolean;
+                        };
+                        issue_labeled?: {
+                            /** @description A GitHub issue or pull request search query. */
+                            query?: string;
+                            /** @description Label names matched case-insensitively against the label added by the event. Omit or use an empty array to match every added label. */
+                            labels?: string[];
+                            /**
+                             * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                             * @enum {string}
+                             */
+                            write_scope?: "trigger" | "repository";
+                            /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                            allow_copilot_triggers?: boolean;
+                        };
+                        workflow_run?: {
+                            /** @description Workflow names matched against the name in each workflow YAML file. */
+                            workflows: string[];
+                            /** @description Workflow conclusions to match. The current trigger supports failure. */
+                            conclusions: "failure"[];
+                            /** @description A GitHub issue or pull request search query. */
+                            query?: string;
+                            /**
+                             * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                             * @enum {string}
+                             */
+                            write_scope?: "trigger" | "repository";
+                            /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                            allow_copilot_triggers?: boolean;
+                        };
+                        pull_request_opened?: {
+                            /** @description A GitHub issue or pull request search query. */
+                            query?: string;
+                            /** @description Gitignore-style changed-file path globs. */
+                            paths?: string[];
+                            /**
+                             * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                             * @enum {string}
+                             */
+                            write_scope?: "trigger" | "repository";
+                            /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                            allow_copilot_triggers?: boolean;
+                        };
+                        pull_request_synchronize?: {
+                            /** @description A GitHub issue or pull request search query. */
+                            query?: string;
+                            /** @description Gitignore-style changed-file path globs. */
+                            paths?: string[];
+                            /**
+                             * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                             * @enum {string}
+                             */
+                            write_scope?: "trigger" | "repository";
+                            /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                            allow_copilot_triggers?: boolean;
+                        };
+                        pull_request_merged?: {
+                            /** @description A GitHub issue or pull request search query. */
+                            query?: string;
+                            /** @description Gitignore-style changed-file path globs. */
+                            paths?: string[];
+                            /**
+                             * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                             * @enum {string}
+                             */
+                            write_scope?: "trigger" | "repository";
+                            /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                            allow_copilot_triggers?: boolean;
+                        };
+                        issue_comment?: {
+                            /** @description A GitHub issue or pull request search query. */
+                            query?: string;
+                            /** @description A case-insensitive substring matched against the event body. */
+                            body_substring?: string;
+                            /**
+                             * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                             * @enum {string}
+                             */
+                            write_scope?: "trigger" | "repository";
+                            /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                            allow_copilot_triggers?: boolean;
+                        };
+                        pull_request_comment?: {
+                            /** @description Pull request conversation and inline review comment types to match. */
+                            comment_types: ("timeline_comment" | "review_comment")[];
+                            /** @description A GitHub issue or pull request search query. */
+                            query?: string;
+                            /** @description Gitignore-style changed-file path globs. */
+                            paths?: string[];
+                            /** @description A case-insensitive substring matched against the event body. */
+                            body_substring?: string;
+                            /**
+                             * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                             * @enum {string}
+                             */
+                            write_scope?: "trigger" | "repository";
+                            /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                            allow_copilot_triggers?: boolean;
+                        };
+                        discussion_opened?: {
+                            /** @description Discussion category names matched case-insensitively. */
+                            categories?: string[];
+                            /** @description A case-insensitive substring matched against the event body. */
+                            body_substring?: string;
+                            /**
+                             * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                             * @enum {string}
+                             */
+                            write_scope?: "trigger" | "repository";
+                            /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                            allow_copilot_triggers?: boolean;
+                        };
+                        discussion_updated?: {
+                            /** @description Discussion category names matched case-insensitively. */
+                            categories?: string[];
+                            /** @description A case-insensitive substring matched against the event body. */
+                            body_substring?: string;
+                            /**
+                             * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                             * @enum {string}
+                             */
+                            write_scope?: "trigger" | "repository";
+                            /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                            allow_copilot_triggers?: boolean;
+                        };
+                        discussion_comment?: {
+                            /** @description Top-level discussion comments and replies to match. Omit to match both. */
+                            comment_types?: ("comment" | "reply")[];
+                            /** @description Discussion category names matched case-insensitively. */
+                            categories?: string[];
+                            /** @description A case-insensitive substring matched against the event body. */
+                            body_substring?: string;
+                            /**
+                             * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                             * @enum {string}
+                             */
+                            write_scope?: "trigger" | "repository";
+                            /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                            allow_copilot_triggers?: boolean;
+                        };
+                        issue_assigned?: {
+                            /** @description A GitHub issue or pull request search query. */
+                            query?: string;
+                            /** @description Affected assignee logins matched case-insensitively. */
+                            assignees?: string[];
+                            /**
+                             * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                             * @enum {string}
+                             */
+                            write_scope?: "trigger" | "repository";
+                            /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                            allow_copilot_triggers?: boolean;
+                        };
+                        pull_request_assigned?: {
+                            /** @description A GitHub issue or pull request search query. */
+                            query?: string;
+                            /** @description Gitignore-style changed-file path globs. */
+                            paths?: string[];
+                            /** @description Affected assignee logins matched case-insensitively. */
+                            assignees?: string[];
+                            /**
+                             * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                             * @enum {string}
+                             */
+                            write_scope?: "trigger" | "repository";
+                            /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                            allow_copilot_triggers?: boolean;
+                        };
+                        sub_issue_added?: {
+                            /** @description A GitHub issue or pull request search query. */
+                            query?: string;
+                            /**
+                             * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                             * @enum {string}
+                             */
+                            write_scope?: "trigger" | "repository";
+                            /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                            allow_copilot_triggers?: boolean;
+                        };
+                        pull_request_ready_for_review?: {
+                            /** @description A GitHub issue or pull request search query. */
+                            query?: string;
+                            /** @description Gitignore-style changed-file path globs. */
+                            paths?: string[];
+                            /**
+                             * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                             * @enum {string}
+                             */
+                            write_scope?: "trigger" | "repository";
+                            /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                            allow_copilot_triggers?: boolean;
+                        };
+                        pull_request_labeled?: {
+                            /** @description A GitHub issue or pull request search query. */
+                            query?: string;
+                            /** @description Gitignore-style changed-file path globs. */
+                            paths?: string[];
+                            /** @description Label names matched case-insensitively against the label added by the event. Omit or use an empty array to match every added label. */
+                            labels?: string[];
+                            /**
+                             * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                             * @enum {string}
+                             */
+                            write_scope?: "trigger" | "repository";
+                            /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                            allow_copilot_triggers?: boolean;
+                        };
+                        pull_request_merge_conflict?: {
+                            /** @description A GitHub issue or pull request search query. */
+                            query?: string;
+                            /** @description Gitignore-style changed-file path globs. */
+                            paths?: string[];
+                            /**
+                             * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                             * @enum {string}
+                             */
+                            write_scope?: "trigger" | "repository";
+                            /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                            allow_copilot_triggers?: boolean;
+                        };
+                        pull_request_review_submitted?: {
+                            /** @description A GitHub issue or pull request search query. */
+                            query?: string;
+                            /** @description Gitignore-style changed-file path globs. */
+                            paths?: string[];
+                            /** @description Submitted review states to match. */
+                            states: ("approved" | "changes_requested" | "commented")[];
+                            /**
+                             * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                             * @enum {string}
+                             */
+                            write_scope?: "trigger" | "repository";
+                            /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                            allow_copilot_triggers?: boolean;
+                        };
+                        pull_request_review_requested?: {
+                            /** @description A GitHub issue or pull request search query. */
+                            query?: string;
+                            /** @description Gitignore-style changed-file path globs. */
+                            paths?: string[];
+                            /**
+                             * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                             * @enum {string}
+                             */
+                            write_scope?: "trigger" | "repository";
+                            /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                            allow_copilot_triggers?: boolean;
+                        };
+                        issue_closed?: {
+                            /** @description A GitHub issue or pull request search query. */
+                            query?: string;
+                            /**
+                             * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                             * @enum {string}
+                             */
+                            write_scope?: "trigger" | "repository";
+                            /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                            allow_copilot_triggers?: boolean;
+                        };
+                        issue_reopened?: {
+                            /** @description A GitHub issue or pull request search query. */
+                            query?: string;
+                            /**
+                             * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                             * @enum {string}
+                             */
+                            write_scope?: "trigger" | "repository";
+                            /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                            allow_copilot_triggers?: boolean;
+                        };
+                        pull_request_closed?: {
+                            /** @description A GitHub issue or pull request search query. */
+                            query?: string;
+                            /** @description Gitignore-style changed-file path globs. */
+                            paths?: string[];
+                            /**
+                             * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                             * @enum {string}
+                             */
+                            write_scope?: "trigger" | "repository";
+                            /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                            allow_copilot_triggers?: boolean;
+                        };
+                        pull_request_reopened?: {
+                            /** @description A GitHub issue or pull request search query. */
+                            query?: string;
+                            /** @description Gitignore-style changed-file path globs. */
+                            paths?: string[];
+                            /**
+                             * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                             * @enum {string}
+                             */
+                            write_scope?: "trigger" | "repository";
+                            /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                            allow_copilot_triggers?: boolean;
+                        };
+                        pull_request_converted_to_draft?: {
+                            /** @description A GitHub issue or pull request search query. */
+                            query?: string;
+                            /** @description Gitignore-style changed-file path globs. */
+                            paths?: string[];
+                            /**
+                             * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                             * @enum {string}
+                             */
+                            write_scope?: "trigger" | "repository";
+                            /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                            allow_copilot_triggers?: boolean;
+                        };
+                        pull_request_review_dismissed?: {
+                            /** @description A GitHub issue or pull request search query. */
+                            query?: string;
+                            /** @description Gitignore-style changed-file path globs. */
+                            paths?: string[];
+                            /**
+                             * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                             * @enum {string}
+                             */
+                            write_scope?: "trigger" | "repository";
+                            /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                            allow_copilot_triggers?: boolean;
+                        };
+                        pull_request_review_thread_resolved?: {
+                            /** @description A GitHub issue or pull request search query. */
+                            query?: string;
+                            /** @description Gitignore-style changed-file path globs. */
+                            paths?: string[];
+                            /**
+                             * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                             * @enum {string}
+                             */
+                            write_scope?: "trigger" | "repository";
+                            /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                            allow_copilot_triggers?: boolean;
+                        };
+                        pull_request_review_thread_unresolved?: {
+                            /** @description A GitHub issue or pull request search query. */
+                            query?: string;
+                            /** @description Gitignore-style changed-file path globs. */
+                            paths?: string[];
+                            /**
+                             * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                             * @enum {string}
+                             */
+                            write_scope?: "trigger" | "repository";
+                            /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                            allow_copilot_triggers?: boolean;
+                        };
+                        automation_completed?: {
+                            /** @description Upstream Automation IDs in the same repository. */
+                            automation_ids: string[];
+                            /**
+                             * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                             * @enum {string}
+                             */
+                            write_scope?: "trigger" | "repository";
+                            /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                            allow_copilot_triggers?: boolean;
+                        };
+                        automation_failed?: {
+                            /** @description Upstream Automation IDs in the same repository. An Automation cannot list itself, and a user-owned Automation can only be listed by its creator's user-owned Automations. */
+                            automation_ids: string[];
+                            /** @description Failure reasons to match. Omit to match only reported failures. */
+                            reasons?: ("reported" | "crashed" | "timed_out")[];
+                            /**
+                             * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                             * @enum {string}
+                             */
+                            write_scope?: "trigger" | "repository";
+                            /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                            allow_copilot_triggers?: boolean;
+                        };
+                        /** @description Runs on the default branch when a security alert of this kind is created in the repository. These are system events without an issue, pull request, or human actor, and cannot be run manually. */
+                        code_scanning_alert?: {
+                            /**
+                             * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                             * @enum {string}
+                             */
+                            write_scope?: "trigger" | "repository";
+                            /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                            allow_copilot_triggers?: boolean;
+                        };
+                        /** @description Runs on the default branch when a security alert of this kind is created in the repository. These are system events without an issue, pull request, or human actor, and cannot be run manually. */
+                        secret_scanning_alert?: {
+                            /**
+                             * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                             * @enum {string}
+                             */
+                            write_scope?: "trigger" | "repository";
+                            /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                            allow_copilot_triggers?: boolean;
+                        };
+                        /** @description Runs on the default branch when a security alert of this kind is created in the repository. These are system events without an issue, pull request, or human actor, and cannot be run manually. */
+                        dependabot_alert?: {
+                            /**
+                             * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                             * @enum {string}
+                             */
+                            write_scope?: "trigger" | "repository";
+                            /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                            allow_copilot_triggers?: boolean;
+                        };
+                    };
+                    /** @description The prompt for the automation. */
+                    prompt: string;
+                    /** @description The model to use for sessions triggered by this automation. Omit or leave empty to let the platform select the model. */
+                    model?: string;
+                    /** @description The reasoning effort to use for sessions triggered by this automation. Omit or leave empty to use the model's default. */
+                    reasoning_effort?: string | ("none" | "low" | "medium" | "high" | "xhigh" | "max");
+                    /** @description The tools available to the automation. */
+                    tools?: string[];
+                    /**
+                     * @description Whether the automation should be created enabled. Defaults to true when omitted.
+                     * @default true
+                     */
+                    enabled?: boolean;
+                    /**
+                     * @description The type of automation, fixed at creation. `personal` keeps it private to its creator and its runs act as that user. `shared` makes it belong to the repository, visible to anyone with read access to the repository and maintainable by anyone with write access to the repository, and its runs act as the Copilot app rather than as a person. `shared` is rejected when repository ownership is not available for the repository. Supported values: `personal`, `shared`. Defaults to `personal`.
+                     * @default personal
+                     * @enum {string}
+                     */
+                    type?: "personal" | "shared";
+                    /** @description When true, event-triggered runs require the event actor to have repo write permission, even when the org's allow_read_access_triggers policy is enabled. When policy validation is enabled, explicitly setting false returns 422 if effective organization or repository policy disallows read-access triggers. If omitted, defaults to false when policy permits read-access triggers, otherwise true. The actor requirement does not apply to interval-scheduled runs, which always run as the automation owner. */
+                    require_actor_write_permission?: boolean;
+                    /** @description When true, runs of this automation build on the session history of its previous runs, and runs of the same automation are serialized. Not tracked in revision history. Defaults to false. */
+                    continuous_history?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Automation created successfully */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description The unique identifier of the automation. */
+                        id: string;
+                        /** @description The name of the automation. */
+                        name: string;
+                        /** @description Whether the automation is currently enabled. */
+                        enabled?: boolean;
+                        /**
+                         * @description The type of automation. `personal` keeps it private to its creator and its runs act as that user. `shared` makes it belong to the repository, visible to anyone with read access to the repository, and its runs act as the Copilot app rather than as a person.
+                         * @enum {string}
+                         */
+                        readonly type?: "personal" | "shared";
+                        /**
+                         * @description When true, event-triggered runs require the event actor to have repo write permission, even when the org's allow_read_access_triggers policy is enabled. Does not apply to interval-scheduled runs, which always run as the automation owner.
+                         * @default false
+                         */
+                        require_actor_write_permission: boolean;
+                        /**
+                         * @description When true, runs of this automation build on the session history of its previous runs, and runs of the same automation are serialized. Not tracked in revision history.
+                         * @default false
+                         */
+                        continuous_history: boolean;
+                        /** @description Trigger configuration for the automation. */
+                        triggers?: {
+                            interval?: {
+                                /** @description One or more schedules on which the Automation runs. */
+                                cadence: ("hourly" | "daily" | "weekly")[];
+                                /**
+                                 * @description UTC hour anchor (0 through 23) for daily and weekly schedules. Omitted daily and weekly values default to `0` (midnight UTC).
+                                 * @example 0
+                                 */
+                                hour_utc?: number;
+                                /**
+                                 * @description UTC weekday anchor for weekly schedules, where `0` is Sunday and `6` is Saturday. Omitted weekly values default to Monday (`1`).
+                                 * @example 0
+                                 */
+                                day_of_week?: number;
+                                /**
+                                 * @description UTC minute anchor for daily and weekly schedules. Omitted daily and weekly values default to `0`. Must be omitted whenever `cadence` includes `hourly`.
+                                 * @default 0
+                                 * @enum {integer}
+                                 */
+                                minute_utc: 0 | 15 | 30 | 45;
+                                /**
+                                 * @description Has no effect: scheduled runs can change any resource in the repository, and an organization or repository policy requiring trigger-scoped writes does not apply to them.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            issue_opened?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            issue_labeled?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Label names matched case-insensitively against the label added by the event. Omit or use an empty array to match every added label. */
+                                labels?: string[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            workflow_run?: {
+                                /** @description Workflow names matched against the name in each workflow YAML file. */
+                                workflows: string[];
+                                /** @description Workflow conclusions to match. The current trigger supports failure. */
+                                conclusions: "failure"[];
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            pull_request_opened?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Gitignore-style changed-file path globs. */
+                                paths?: string[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            pull_request_synchronize?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Gitignore-style changed-file path globs. */
+                                paths?: string[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            pull_request_merged?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Gitignore-style changed-file path globs. */
+                                paths?: string[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            issue_comment?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description A case-insensitive substring matched against the event body. */
+                                body_substring?: string;
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            pull_request_comment?: {
+                                /** @description Pull request conversation and inline review comment types to match. */
+                                comment_types: ("timeline_comment" | "review_comment")[];
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Gitignore-style changed-file path globs. */
+                                paths?: string[];
+                                /** @description A case-insensitive substring matched against the event body. */
+                                body_substring?: string;
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            discussion_opened?: {
+                                /** @description Discussion category names matched case-insensitively. */
+                                categories?: string[];
+                                /** @description A case-insensitive substring matched against the event body. */
+                                body_substring?: string;
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            discussion_updated?: {
+                                /** @description Discussion category names matched case-insensitively. */
+                                categories?: string[];
+                                /** @description A case-insensitive substring matched against the event body. */
+                                body_substring?: string;
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            discussion_comment?: {
+                                /** @description Top-level discussion comments and replies to match. Omit to match both. */
+                                comment_types?: ("comment" | "reply")[];
+                                /** @description Discussion category names matched case-insensitively. */
+                                categories?: string[];
+                                /** @description A case-insensitive substring matched against the event body. */
+                                body_substring?: string;
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            issue_assigned?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Affected assignee logins matched case-insensitively. */
+                                assignees?: string[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            pull_request_assigned?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Gitignore-style changed-file path globs. */
+                                paths?: string[];
+                                /** @description Affected assignee logins matched case-insensitively. */
+                                assignees?: string[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            sub_issue_added?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            pull_request_ready_for_review?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Gitignore-style changed-file path globs. */
+                                paths?: string[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            pull_request_labeled?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Gitignore-style changed-file path globs. */
+                                paths?: string[];
+                                /** @description Label names matched case-insensitively against the label added by the event. Omit or use an empty array to match every added label. */
+                                labels?: string[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            pull_request_merge_conflict?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Gitignore-style changed-file path globs. */
+                                paths?: string[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            pull_request_review_submitted?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Gitignore-style changed-file path globs. */
+                                paths?: string[];
+                                /** @description Submitted review states to match. */
+                                states: ("approved" | "changes_requested" | "commented")[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            pull_request_review_requested?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Gitignore-style changed-file path globs. */
+                                paths?: string[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            issue_closed?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            issue_reopened?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            pull_request_closed?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Gitignore-style changed-file path globs. */
+                                paths?: string[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            pull_request_reopened?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Gitignore-style changed-file path globs. */
+                                paths?: string[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            pull_request_converted_to_draft?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Gitignore-style changed-file path globs. */
+                                paths?: string[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            pull_request_review_dismissed?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Gitignore-style changed-file path globs. */
+                                paths?: string[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            pull_request_review_thread_resolved?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Gitignore-style changed-file path globs. */
+                                paths?: string[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            pull_request_review_thread_unresolved?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Gitignore-style changed-file path globs. */
+                                paths?: string[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            automation_completed?: {
+                                /** @description Upstream Automation IDs in the same repository. */
+                                automation_ids: string[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            automation_failed?: {
+                                /** @description Upstream Automation IDs in the same repository. An Automation cannot list itself, and a user-owned Automation can only be listed by its creator's user-owned Automations. */
+                                automation_ids: string[];
+                                /** @description Failure reasons to match. Omit to match only reported failures. */
+                                reasons?: ("reported" | "crashed" | "timed_out")[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            /** @description Runs on the default branch when a security alert of this kind is created in the repository. These are system events without an issue, pull request, or human actor, and cannot be run manually. */
+                            code_scanning_alert?: {
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            /** @description Runs on the default branch when a security alert of this kind is created in the repository. These are system events without an issue, pull request, or human actor, and cannot be run manually. */
+                            secret_scanning_alert?: {
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            /** @description Runs on the default branch when a security alert of this kind is created in the repository. These are system events without an issue, pull request, or human actor, and cannot be run manually. */
+                            dependabot_alert?: {
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                        };
+                        /** @description The prompt for the automation. */
+                        prompt: string;
+                        /** @description The tools available to the automation. */
+                        tools?: string[];
+                        /** @description The model override for sessions triggered by this automation. Absent when the platform selects the model. */
+                        model?: string;
+                        /** @description The reasoning effort override for sessions triggered by this automation. Absent when the model's default is used. */
+                        reasoning_effort?: string;
+                        /**
+                         * Format: date-time
+                         * @description When the automation was created.
+                         */
+                        created_at: string;
+                        /**
+                         * Format: date-time
+                         * @description When the automation was last updated.
+                         */
+                        updated_at: string;
+                        /** @description A GitHub user */
+                        created_by: {
+                            /**
+                             * Format: int64
+                             * @description The unique identifier of the user
+                             */
+                            id?: number;
+                        };
+                    };
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description Insufficient permissions */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description Validation Failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+        };
+    };
+    "agent-automations/list-available-repo-automation-tools": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The account owner of the repository. The name is not case sensitive. */
+                owner: string;
+                /** @description The name of the repository. The name is not case sensitive. */
+                repo: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Repository automation tool catalog retrieved successfully */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Caller-filtered built-in automation tool groups. */
+                        tool_groups: {
+                            /** @description The unique identifier of the group. */
+                            id: string;
+                            /** @description The human-readable name of the group. */
+                            title: string;
+                            /** @description The tools currently available in this group. */
+                            tools: {
+                                /** @description The unique identifier of the tool accepted when creating or updating an automation. */
+                                id: string;
+                                /** @description The human-readable name of the tool. */
+                                title: string;
+                                /** @description A short description of what the tool does. */
+                                description: string;
+                                /**
+                                 * @description The tool's behavior level. `read` tools only retrieve data. `write` tools can change data. This is not a GitHub token permission.
+                                 * @enum {string}
+                                 */
+                                scope?: "read" | "write";
+                            }[];
+                        }[];
+                        /** @description Configured repository MCP servers, sorted by name. Empty when repository MCP is disabled or unconfigured. */
+                        mcp_servers: {
+                            /** @description The server name from the repository MCP configuration. */
+                            name: string;
+                            /** @description Explicitly configured tools with server-qualified IDs, in configuration order. Empty when the server's allowlist is ["*"]. */
+                            tools: {
+                                /** @description The tool identifier in `<server-name>/<tool-name>` format, for example `sentry/list_issues`. */
+                                id: string;
+                            }[];
+                            /** @description Whether the effective repository configuration permits selecting all tools on this server using ["*"], including future tools. Mutually exclusive with a non-empty tools list. */
+                            supports_wildcard: boolean;
+                        }[];
+                    };
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description Repository not found, inaccessible, or automations unavailable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+        };
+    };
+    "agent-automations/list-available-repo-automation-triggers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The account owner of the repository. The name is not case sensitive. */
+                owner: string;
+                /** @description The name of the repository. The name is not case sensitive. */
+                repo: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Available automation triggers retrieved successfully */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description The unique identifier of the trigger. */
+                        id: string;
+                        /** @description The human-readable name of the trigger. */
+                        title: string;
+                        /** @description A short description of when the trigger fires. */
+                        description: string;
+                        /** @description The fields that can be specified to configure this trigger. */
+                        fields: {
+                            /** @description The stable identifier of the field. */
+                            id: string;
+                            /** @description The human-readable name of the field. */
+                            label: string;
+                            /** @description Whether the field must be provided. */
+                            required: boolean;
+                            /** @description The human-readable description of the field. */
+                            description?: string;
+                            /** @description A JSON Schema fragment describing the expected structure of the field value. */
+                            schema: {
+                                /** @enum {string} */
+                                type: "string";
+                                /** @description The allowed string values. */
+                                enum?: string[];
+                                /** @description The minimum accepted string length. */
+                                minLength?: number;
+                            } | {
+                                /** @enum {string} */
+                                type: "array";
+                                items: {
+                                    /** @enum {string} */
+                                    type: "string";
+                                    /** @description The allowed string item values. */
+                                    enum?: string[];
+                                    /** @description The minimum accepted string item length. */
+                                    minLength?: number;
+                                };
+                                /** @description The minimum accepted number of array items. */
+                                minItems?: number;
+                                /** @description The maximum accepted number of array items. */
+                                maxItems?: number;
+                                /** @description Whether duplicate array items are rejected. */
+                                uniqueItems?: boolean;
+                            } | {
+                                /** @enum {string} */
+                                type: "integer";
+                                /** @description The allowed integer values. */
+                                enum?: number[];
+                                /** @description The minimum accepted integer value. */
+                                minimum?: number;
+                                /** @description The maximum accepted integer value. */
+                                maximum?: number;
+                            };
+                        }[];
+                    }[];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description Repository not found, inaccessible, or automations unavailable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+        };
+    };
+    "agent-automations/get-repo-automation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The account owner of the repository. The name is not case sensitive. */
+                owner: string;
+                /** @description The name of the repository. The name is not case sensitive. */
+                repo: string;
+                /** @description The unique identifier of the automation. */
+                automation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Automation retrieved successfully */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description The unique identifier of the automation. */
+                        id: string;
+                        /** @description The name of the automation. */
+                        name: string;
+                        /** @description Whether the automation is currently enabled. */
+                        enabled?: boolean;
+                        /**
+                         * @description The type of automation. `personal` keeps it private to its creator and its runs act as that user. `shared` makes it belong to the repository, visible to anyone with read access to the repository, and its runs act as the Copilot app rather than as a person.
+                         * @enum {string}
+                         */
+                        readonly type?: "personal" | "shared";
+                        /**
+                         * @description When true, event-triggered runs require the event actor to have repo write permission, even when the org's allow_read_access_triggers policy is enabled. Does not apply to interval-scheduled runs, which always run as the automation owner.
+                         * @default false
+                         */
+                        require_actor_write_permission: boolean;
+                        /**
+                         * @description When true, runs of this automation build on the session history of its previous runs, and runs of the same automation are serialized. Not tracked in revision history.
+                         * @default false
+                         */
+                        continuous_history: boolean;
+                        /** @description Trigger configuration for the automation. */
+                        triggers?: {
+                            interval?: {
+                                /** @description One or more schedules on which the Automation runs. */
+                                cadence: ("hourly" | "daily" | "weekly")[];
+                                /**
+                                 * @description UTC hour anchor (0 through 23) for daily and weekly schedules. Omitted daily and weekly values default to `0` (midnight UTC).
+                                 * @example 0
+                                 */
+                                hour_utc?: number;
+                                /**
+                                 * @description UTC weekday anchor for weekly schedules, where `0` is Sunday and `6` is Saturday. Omitted weekly values default to Monday (`1`).
+                                 * @example 0
+                                 */
+                                day_of_week?: number;
+                                /**
+                                 * @description UTC minute anchor for daily and weekly schedules. Omitted daily and weekly values default to `0`. Must be omitted whenever `cadence` includes `hourly`.
+                                 * @default 0
+                                 * @enum {integer}
+                                 */
+                                minute_utc: 0 | 15 | 30 | 45;
+                                /**
+                                 * @description Has no effect: scheduled runs can change any resource in the repository, and an organization or repository policy requiring trigger-scoped writes does not apply to them.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            issue_opened?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            issue_labeled?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Label names matched case-insensitively against the label added by the event. Omit or use an empty array to match every added label. */
+                                labels?: string[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            workflow_run?: {
+                                /** @description Workflow names matched against the name in each workflow YAML file. */
+                                workflows: string[];
+                                /** @description Workflow conclusions to match. The current trigger supports failure. */
+                                conclusions: "failure"[];
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            pull_request_opened?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Gitignore-style changed-file path globs. */
+                                paths?: string[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            pull_request_synchronize?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Gitignore-style changed-file path globs. */
+                                paths?: string[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            pull_request_merged?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Gitignore-style changed-file path globs. */
+                                paths?: string[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            issue_comment?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description A case-insensitive substring matched against the event body. */
+                                body_substring?: string;
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            pull_request_comment?: {
+                                /** @description Pull request conversation and inline review comment types to match. */
+                                comment_types: ("timeline_comment" | "review_comment")[];
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Gitignore-style changed-file path globs. */
+                                paths?: string[];
+                                /** @description A case-insensitive substring matched against the event body. */
+                                body_substring?: string;
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            discussion_opened?: {
+                                /** @description Discussion category names matched case-insensitively. */
+                                categories?: string[];
+                                /** @description A case-insensitive substring matched against the event body. */
+                                body_substring?: string;
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            discussion_updated?: {
+                                /** @description Discussion category names matched case-insensitively. */
+                                categories?: string[];
+                                /** @description A case-insensitive substring matched against the event body. */
+                                body_substring?: string;
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            discussion_comment?: {
+                                /** @description Top-level discussion comments and replies to match. Omit to match both. */
+                                comment_types?: ("comment" | "reply")[];
+                                /** @description Discussion category names matched case-insensitively. */
+                                categories?: string[];
+                                /** @description A case-insensitive substring matched against the event body. */
+                                body_substring?: string;
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            issue_assigned?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Affected assignee logins matched case-insensitively. */
+                                assignees?: string[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            pull_request_assigned?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Gitignore-style changed-file path globs. */
+                                paths?: string[];
+                                /** @description Affected assignee logins matched case-insensitively. */
+                                assignees?: string[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            sub_issue_added?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            pull_request_ready_for_review?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Gitignore-style changed-file path globs. */
+                                paths?: string[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            pull_request_labeled?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Gitignore-style changed-file path globs. */
+                                paths?: string[];
+                                /** @description Label names matched case-insensitively against the label added by the event. Omit or use an empty array to match every added label. */
+                                labels?: string[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            pull_request_merge_conflict?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Gitignore-style changed-file path globs. */
+                                paths?: string[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            pull_request_review_submitted?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Gitignore-style changed-file path globs. */
+                                paths?: string[];
+                                /** @description Submitted review states to match. */
+                                states: ("approved" | "changes_requested" | "commented")[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            pull_request_review_requested?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Gitignore-style changed-file path globs. */
+                                paths?: string[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            issue_closed?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            issue_reopened?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            pull_request_closed?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Gitignore-style changed-file path globs. */
+                                paths?: string[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            pull_request_reopened?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Gitignore-style changed-file path globs. */
+                                paths?: string[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            pull_request_converted_to_draft?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Gitignore-style changed-file path globs. */
+                                paths?: string[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            pull_request_review_dismissed?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Gitignore-style changed-file path globs. */
+                                paths?: string[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            pull_request_review_thread_resolved?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Gitignore-style changed-file path globs. */
+                                paths?: string[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            pull_request_review_thread_unresolved?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Gitignore-style changed-file path globs. */
+                                paths?: string[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            automation_completed?: {
+                                /** @description Upstream Automation IDs in the same repository. */
+                                automation_ids: string[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            automation_failed?: {
+                                /** @description Upstream Automation IDs in the same repository. An Automation cannot list itself, and a user-owned Automation can only be listed by its creator's user-owned Automations. */
+                                automation_ids: string[];
+                                /** @description Failure reasons to match. Omit to match only reported failures. */
+                                reasons?: ("reported" | "crashed" | "timed_out")[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            /** @description Runs on the default branch when a security alert of this kind is created in the repository. These are system events without an issue, pull request, or human actor, and cannot be run manually. */
+                            code_scanning_alert?: {
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            /** @description Runs on the default branch when a security alert of this kind is created in the repository. These are system events without an issue, pull request, or human actor, and cannot be run manually. */
+                            secret_scanning_alert?: {
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            /** @description Runs on the default branch when a security alert of this kind is created in the repository. These are system events without an issue, pull request, or human actor, and cannot be run manually. */
+                            dependabot_alert?: {
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                        };
+                        /** @description The prompt for the automation. */
+                        prompt: string;
+                        /** @description The tools available to the automation. */
+                        tools?: string[];
+                        /** @description The model override for sessions triggered by this automation. Absent when the platform selects the model. */
+                        model?: string;
+                        /** @description The reasoning effort override for sessions triggered by this automation. Absent when the model's default is used. */
+                        reasoning_effort?: string;
+                        /**
+                         * Format: date-time
+                         * @description When the automation was created.
+                         */
+                        created_at: string;
+                        /**
+                         * Format: date-time
+                         * @description When the automation was last updated.
+                         */
+                        updated_at: string;
+                        /** @description A GitHub user */
+                        created_by: {
+                            /**
+                             * Format: int64
+                             * @description The unique identifier of the user
+                             */
+                            id?: number;
+                        };
+                    };
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+        };
+    };
+    "agent-automations/delete-repo-automation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The account owner of the repository. The name is not case sensitive. */
+                owner: string;
+                /** @description The name of the repository. The name is not case sensitive. */
+                repo: string;
+                /** @description The unique identifier of the automation. */
+                automation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Automation deleted successfully */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description Automation deletion is temporarily unavailable and can be retried. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+        };
+    };
+    "agent-automations/edit-repo-automation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The account owner of the repository. The name is not case sensitive. */
+                owner: string;
+                /** @description The name of the repository. The name is not case sensitive. */
+                repo: string;
+                /** @description The unique identifier of the automation. */
+                automation_id: string;
+            };
+            cookie?: never;
+        };
+        /** @description The automation fields to update. Omitted fields are left unchanged. */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description The name of the automation. */
+                    name?: string;
+                    /** @description Set to true to enable, false to disable. Omit to leave unchanged. */
+                    enabled?: boolean;
+                    /** @description When true, event-triggered runs require the event actor to have repo write permission, even when the org's allow_read_access_triggers policy is enabled. When policy validation is enabled, explicitly setting false returns 422 if effective organization or repository policy disallows read-access triggers. The actor requirement does not apply to interval-scheduled runs, which always run as the automation owner. Omit to leave unchanged. */
+                    require_actor_write_permission?: boolean;
+                    /** @description When true, runs of this automation build on the session history of its previous runs, and runs of the same automation are serialized. Not tracked in revision history. Omit to leave unchanged. */
+                    continuous_history?: boolean;
+                    /** @description The model to use for sessions triggered by this automation. Omit to leave unchanged. Send an empty string to clear the override and let the platform select the model. */
+                    model?: string;
+                    /** @description The reasoning effort to use for sessions triggered by this automation. Omit to leave unchanged. Send an empty string to clear the override and use the model's default. */
+                    reasoning_effort?: string | ("none" | "low" | "medium" | "high" | "xhigh" | "max");
+                    /** @description Trigger configuration for the automation. */
+                    triggers?: {
+                        interval?: {
+                            /** @description One or more schedules on which the Automation runs. */
+                            cadence: ("hourly" | "daily" | "weekly")[];
+                            /**
+                             * @description UTC hour anchor (0 through 23) for daily and weekly schedules. Omitted daily and weekly values default to `0` (midnight UTC).
+                             * @example 0
+                             */
+                            hour_utc?: number;
+                            /**
+                             * @description UTC weekday anchor for weekly schedules, where `0` is Sunday and `6` is Saturday. Omitted weekly values default to Monday (`1`).
+                             * @example 0
+                             */
+                            day_of_week?: number;
+                            /**
+                             * @description UTC minute anchor for daily and weekly schedules. Omitted daily and weekly values default to `0`. Must be omitted whenever `cadence` includes `hourly`.
+                             * @default 0
+                             * @enum {integer}
+                             */
+                            minute_utc?: 0 | 15 | 30 | 45;
+                            /**
+                             * @description Has no effect: scheduled runs can change any resource in the repository, and an organization or repository policy requiring trigger-scoped writes does not apply to them.
+                             * @enum {string}
+                             */
+                            write_scope?: "trigger" | "repository";
+                            /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                            allow_copilot_triggers?: boolean;
+                        };
+                        issue_opened?: {
+                            /** @description A GitHub issue or pull request search query. */
+                            query?: string;
+                            /**
+                             * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                             * @enum {string}
+                             */
+                            write_scope?: "trigger" | "repository";
+                            /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                            allow_copilot_triggers?: boolean;
+                        };
+                        issue_labeled?: {
+                            /** @description A GitHub issue or pull request search query. */
+                            query?: string;
+                            /** @description Label names matched case-insensitively against the label added by the event. Omit or use an empty array to match every added label. */
+                            labels?: string[];
+                            /**
+                             * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                             * @enum {string}
+                             */
+                            write_scope?: "trigger" | "repository";
+                            /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                            allow_copilot_triggers?: boolean;
+                        };
+                        workflow_run?: {
+                            /** @description Workflow names matched against the name in each workflow YAML file. */
+                            workflows: string[];
+                            /** @description Workflow conclusions to match. The current trigger supports failure. */
+                            conclusions: "failure"[];
+                            /** @description A GitHub issue or pull request search query. */
+                            query?: string;
+                            /**
+                             * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                             * @enum {string}
+                             */
+                            write_scope?: "trigger" | "repository";
+                            /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                            allow_copilot_triggers?: boolean;
+                        };
+                        pull_request_opened?: {
+                            /** @description A GitHub issue or pull request search query. */
+                            query?: string;
+                            /** @description Gitignore-style changed-file path globs. */
+                            paths?: string[];
+                            /**
+                             * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                             * @enum {string}
+                             */
+                            write_scope?: "trigger" | "repository";
+                            /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                            allow_copilot_triggers?: boolean;
+                        };
+                        pull_request_synchronize?: {
+                            /** @description A GitHub issue or pull request search query. */
+                            query?: string;
+                            /** @description Gitignore-style changed-file path globs. */
+                            paths?: string[];
+                            /**
+                             * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                             * @enum {string}
+                             */
+                            write_scope?: "trigger" | "repository";
+                            /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                            allow_copilot_triggers?: boolean;
+                        };
+                        pull_request_merged?: {
+                            /** @description A GitHub issue or pull request search query. */
+                            query?: string;
+                            /** @description Gitignore-style changed-file path globs. */
+                            paths?: string[];
+                            /**
+                             * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                             * @enum {string}
+                             */
+                            write_scope?: "trigger" | "repository";
+                            /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                            allow_copilot_triggers?: boolean;
+                        };
+                        issue_comment?: {
+                            /** @description A GitHub issue or pull request search query. */
+                            query?: string;
+                            /** @description A case-insensitive substring matched against the event body. */
+                            body_substring?: string;
+                            /**
+                             * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                             * @enum {string}
+                             */
+                            write_scope?: "trigger" | "repository";
+                            /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                            allow_copilot_triggers?: boolean;
+                        };
+                        pull_request_comment?: {
+                            /** @description Pull request conversation and inline review comment types to match. */
+                            comment_types: ("timeline_comment" | "review_comment")[];
+                            /** @description A GitHub issue or pull request search query. */
+                            query?: string;
+                            /** @description Gitignore-style changed-file path globs. */
+                            paths?: string[];
+                            /** @description A case-insensitive substring matched against the event body. */
+                            body_substring?: string;
+                            /**
+                             * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                             * @enum {string}
+                             */
+                            write_scope?: "trigger" | "repository";
+                            /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                            allow_copilot_triggers?: boolean;
+                        };
+                        discussion_opened?: {
+                            /** @description Discussion category names matched case-insensitively. */
+                            categories?: string[];
+                            /** @description A case-insensitive substring matched against the event body. */
+                            body_substring?: string;
+                            /**
+                             * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                             * @enum {string}
+                             */
+                            write_scope?: "trigger" | "repository";
+                            /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                            allow_copilot_triggers?: boolean;
+                        };
+                        discussion_updated?: {
+                            /** @description Discussion category names matched case-insensitively. */
+                            categories?: string[];
+                            /** @description A case-insensitive substring matched against the event body. */
+                            body_substring?: string;
+                            /**
+                             * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                             * @enum {string}
+                             */
+                            write_scope?: "trigger" | "repository";
+                            /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                            allow_copilot_triggers?: boolean;
+                        };
+                        discussion_comment?: {
+                            /** @description Top-level discussion comments and replies to match. Omit to match both. */
+                            comment_types?: ("comment" | "reply")[];
+                            /** @description Discussion category names matched case-insensitively. */
+                            categories?: string[];
+                            /** @description A case-insensitive substring matched against the event body. */
+                            body_substring?: string;
+                            /**
+                             * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                             * @enum {string}
+                             */
+                            write_scope?: "trigger" | "repository";
+                            /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                            allow_copilot_triggers?: boolean;
+                        };
+                        issue_assigned?: {
+                            /** @description A GitHub issue or pull request search query. */
+                            query?: string;
+                            /** @description Affected assignee logins matched case-insensitively. */
+                            assignees?: string[];
+                            /**
+                             * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                             * @enum {string}
+                             */
+                            write_scope?: "trigger" | "repository";
+                            /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                            allow_copilot_triggers?: boolean;
+                        };
+                        pull_request_assigned?: {
+                            /** @description A GitHub issue or pull request search query. */
+                            query?: string;
+                            /** @description Gitignore-style changed-file path globs. */
+                            paths?: string[];
+                            /** @description Affected assignee logins matched case-insensitively. */
+                            assignees?: string[];
+                            /**
+                             * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                             * @enum {string}
+                             */
+                            write_scope?: "trigger" | "repository";
+                            /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                            allow_copilot_triggers?: boolean;
+                        };
+                        sub_issue_added?: {
+                            /** @description A GitHub issue or pull request search query. */
+                            query?: string;
+                            /**
+                             * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                             * @enum {string}
+                             */
+                            write_scope?: "trigger" | "repository";
+                            /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                            allow_copilot_triggers?: boolean;
+                        };
+                        pull_request_ready_for_review?: {
+                            /** @description A GitHub issue or pull request search query. */
+                            query?: string;
+                            /** @description Gitignore-style changed-file path globs. */
+                            paths?: string[];
+                            /**
+                             * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                             * @enum {string}
+                             */
+                            write_scope?: "trigger" | "repository";
+                            /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                            allow_copilot_triggers?: boolean;
+                        };
+                        pull_request_labeled?: {
+                            /** @description A GitHub issue or pull request search query. */
+                            query?: string;
+                            /** @description Gitignore-style changed-file path globs. */
+                            paths?: string[];
+                            /** @description Label names matched case-insensitively against the label added by the event. Omit or use an empty array to match every added label. */
+                            labels?: string[];
+                            /**
+                             * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                             * @enum {string}
+                             */
+                            write_scope?: "trigger" | "repository";
+                            /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                            allow_copilot_triggers?: boolean;
+                        };
+                        pull_request_merge_conflict?: {
+                            /** @description A GitHub issue or pull request search query. */
+                            query?: string;
+                            /** @description Gitignore-style changed-file path globs. */
+                            paths?: string[];
+                            /**
+                             * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                             * @enum {string}
+                             */
+                            write_scope?: "trigger" | "repository";
+                            /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                            allow_copilot_triggers?: boolean;
+                        };
+                        pull_request_review_submitted?: {
+                            /** @description A GitHub issue or pull request search query. */
+                            query?: string;
+                            /** @description Gitignore-style changed-file path globs. */
+                            paths?: string[];
+                            /** @description Submitted review states to match. */
+                            states: ("approved" | "changes_requested" | "commented")[];
+                            /**
+                             * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                             * @enum {string}
+                             */
+                            write_scope?: "trigger" | "repository";
+                            /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                            allow_copilot_triggers?: boolean;
+                        };
+                        pull_request_review_requested?: {
+                            /** @description A GitHub issue or pull request search query. */
+                            query?: string;
+                            /** @description Gitignore-style changed-file path globs. */
+                            paths?: string[];
+                            /**
+                             * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                             * @enum {string}
+                             */
+                            write_scope?: "trigger" | "repository";
+                            /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                            allow_copilot_triggers?: boolean;
+                        };
+                        issue_closed?: {
+                            /** @description A GitHub issue or pull request search query. */
+                            query?: string;
+                            /**
+                             * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                             * @enum {string}
+                             */
+                            write_scope?: "trigger" | "repository";
+                            /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                            allow_copilot_triggers?: boolean;
+                        };
+                        issue_reopened?: {
+                            /** @description A GitHub issue or pull request search query. */
+                            query?: string;
+                            /**
+                             * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                             * @enum {string}
+                             */
+                            write_scope?: "trigger" | "repository";
+                            /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                            allow_copilot_triggers?: boolean;
+                        };
+                        pull_request_closed?: {
+                            /** @description A GitHub issue or pull request search query. */
+                            query?: string;
+                            /** @description Gitignore-style changed-file path globs. */
+                            paths?: string[];
+                            /**
+                             * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                             * @enum {string}
+                             */
+                            write_scope?: "trigger" | "repository";
+                            /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                            allow_copilot_triggers?: boolean;
+                        };
+                        pull_request_reopened?: {
+                            /** @description A GitHub issue or pull request search query. */
+                            query?: string;
+                            /** @description Gitignore-style changed-file path globs. */
+                            paths?: string[];
+                            /**
+                             * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                             * @enum {string}
+                             */
+                            write_scope?: "trigger" | "repository";
+                            /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                            allow_copilot_triggers?: boolean;
+                        };
+                        pull_request_converted_to_draft?: {
+                            /** @description A GitHub issue or pull request search query. */
+                            query?: string;
+                            /** @description Gitignore-style changed-file path globs. */
+                            paths?: string[];
+                            /**
+                             * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                             * @enum {string}
+                             */
+                            write_scope?: "trigger" | "repository";
+                            /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                            allow_copilot_triggers?: boolean;
+                        };
+                        pull_request_review_dismissed?: {
+                            /** @description A GitHub issue or pull request search query. */
+                            query?: string;
+                            /** @description Gitignore-style changed-file path globs. */
+                            paths?: string[];
+                            /**
+                             * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                             * @enum {string}
+                             */
+                            write_scope?: "trigger" | "repository";
+                            /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                            allow_copilot_triggers?: boolean;
+                        };
+                        pull_request_review_thread_resolved?: {
+                            /** @description A GitHub issue or pull request search query. */
+                            query?: string;
+                            /** @description Gitignore-style changed-file path globs. */
+                            paths?: string[];
+                            /**
+                             * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                             * @enum {string}
+                             */
+                            write_scope?: "trigger" | "repository";
+                            /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                            allow_copilot_triggers?: boolean;
+                        };
+                        pull_request_review_thread_unresolved?: {
+                            /** @description A GitHub issue or pull request search query. */
+                            query?: string;
+                            /** @description Gitignore-style changed-file path globs. */
+                            paths?: string[];
+                            /**
+                             * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                             * @enum {string}
+                             */
+                            write_scope?: "trigger" | "repository";
+                            /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                            allow_copilot_triggers?: boolean;
+                        };
+                        automation_completed?: {
+                            /** @description Upstream Automation IDs in the same repository. */
+                            automation_ids: string[];
+                            /**
+                             * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                             * @enum {string}
+                             */
+                            write_scope?: "trigger" | "repository";
+                            /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                            allow_copilot_triggers?: boolean;
+                        };
+                        automation_failed?: {
+                            /** @description Upstream Automation IDs in the same repository. An Automation cannot list itself, and a user-owned Automation can only be listed by its creator's user-owned Automations. */
+                            automation_ids: string[];
+                            /** @description Failure reasons to match. Omit to match only reported failures. */
+                            reasons?: ("reported" | "crashed" | "timed_out")[];
+                            /**
+                             * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                             * @enum {string}
+                             */
+                            write_scope?: "trigger" | "repository";
+                            /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                            allow_copilot_triggers?: boolean;
+                        };
+                        /** @description Runs on the default branch when a security alert of this kind is created in the repository. These are system events without an issue, pull request, or human actor, and cannot be run manually. */
+                        code_scanning_alert?: {
+                            /**
+                             * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                             * @enum {string}
+                             */
+                            write_scope?: "trigger" | "repository";
+                            /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                            allow_copilot_triggers?: boolean;
+                        };
+                        /** @description Runs on the default branch when a security alert of this kind is created in the repository. These are system events without an issue, pull request, or human actor, and cannot be run manually. */
+                        secret_scanning_alert?: {
+                            /**
+                             * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                             * @enum {string}
+                             */
+                            write_scope?: "trigger" | "repository";
+                            /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                            allow_copilot_triggers?: boolean;
+                        };
+                        /** @description Runs on the default branch when a security alert of this kind is created in the repository. These are system events without an issue, pull request, or human actor, and cannot be run manually. */
+                        dependabot_alert?: {
+                            /**
+                             * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                             * @enum {string}
+                             */
+                            write_scope?: "trigger" | "repository";
+                            /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                            allow_copilot_triggers?: boolean;
+                        };
+                    };
+                    /** @description The prompt for the automation. */
+                    prompt?: string;
+                    /** @description The tools available to the automation. Send an empty array to clear all tools. */
+                    tools?: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description Automation updated successfully */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description The unique identifier of the automation. */
+                        id: string;
+                        /** @description The name of the automation. */
+                        name: string;
+                        /** @description Whether the automation is currently enabled. */
+                        enabled?: boolean;
+                        /**
+                         * @description The type of automation. `personal` keeps it private to its creator and its runs act as that user. `shared` makes it belong to the repository, visible to anyone with read access to the repository, and its runs act as the Copilot app rather than as a person.
+                         * @enum {string}
+                         */
+                        readonly type?: "personal" | "shared";
+                        /**
+                         * @description When true, event-triggered runs require the event actor to have repo write permission, even when the org's allow_read_access_triggers policy is enabled. Does not apply to interval-scheduled runs, which always run as the automation owner.
+                         * @default false
+                         */
+                        require_actor_write_permission: boolean;
+                        /**
+                         * @description When true, runs of this automation build on the session history of its previous runs, and runs of the same automation are serialized. Not tracked in revision history.
+                         * @default false
+                         */
+                        continuous_history: boolean;
+                        /** @description Trigger configuration for the automation. */
+                        triggers?: {
+                            interval?: {
+                                /** @description One or more schedules on which the Automation runs. */
+                                cadence: ("hourly" | "daily" | "weekly")[];
+                                /**
+                                 * @description UTC hour anchor (0 through 23) for daily and weekly schedules. Omitted daily and weekly values default to `0` (midnight UTC).
+                                 * @example 0
+                                 */
+                                hour_utc?: number;
+                                /**
+                                 * @description UTC weekday anchor for weekly schedules, where `0` is Sunday and `6` is Saturday. Omitted weekly values default to Monday (`1`).
+                                 * @example 0
+                                 */
+                                day_of_week?: number;
+                                /**
+                                 * @description UTC minute anchor for daily and weekly schedules. Omitted daily and weekly values default to `0`. Must be omitted whenever `cadence` includes `hourly`.
+                                 * @default 0
+                                 * @enum {integer}
+                                 */
+                                minute_utc: 0 | 15 | 30 | 45;
+                                /**
+                                 * @description Has no effect: scheduled runs can change any resource in the repository, and an organization or repository policy requiring trigger-scoped writes does not apply to them.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            issue_opened?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            issue_labeled?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Label names matched case-insensitively against the label added by the event. Omit or use an empty array to match every added label. */
+                                labels?: string[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            workflow_run?: {
+                                /** @description Workflow names matched against the name in each workflow YAML file. */
+                                workflows: string[];
+                                /** @description Workflow conclusions to match. The current trigger supports failure. */
+                                conclusions: "failure"[];
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            pull_request_opened?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Gitignore-style changed-file path globs. */
+                                paths?: string[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            pull_request_synchronize?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Gitignore-style changed-file path globs. */
+                                paths?: string[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            pull_request_merged?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Gitignore-style changed-file path globs. */
+                                paths?: string[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            issue_comment?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description A case-insensitive substring matched against the event body. */
+                                body_substring?: string;
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            pull_request_comment?: {
+                                /** @description Pull request conversation and inline review comment types to match. */
+                                comment_types: ("timeline_comment" | "review_comment")[];
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Gitignore-style changed-file path globs. */
+                                paths?: string[];
+                                /** @description A case-insensitive substring matched against the event body. */
+                                body_substring?: string;
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            discussion_opened?: {
+                                /** @description Discussion category names matched case-insensitively. */
+                                categories?: string[];
+                                /** @description A case-insensitive substring matched against the event body. */
+                                body_substring?: string;
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            discussion_updated?: {
+                                /** @description Discussion category names matched case-insensitively. */
+                                categories?: string[];
+                                /** @description A case-insensitive substring matched against the event body. */
+                                body_substring?: string;
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            discussion_comment?: {
+                                /** @description Top-level discussion comments and replies to match. Omit to match both. */
+                                comment_types?: ("comment" | "reply")[];
+                                /** @description Discussion category names matched case-insensitively. */
+                                categories?: string[];
+                                /** @description A case-insensitive substring matched against the event body. */
+                                body_substring?: string;
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            issue_assigned?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Affected assignee logins matched case-insensitively. */
+                                assignees?: string[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            pull_request_assigned?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Gitignore-style changed-file path globs. */
+                                paths?: string[];
+                                /** @description Affected assignee logins matched case-insensitively. */
+                                assignees?: string[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            sub_issue_added?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            pull_request_ready_for_review?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Gitignore-style changed-file path globs. */
+                                paths?: string[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            pull_request_labeled?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Gitignore-style changed-file path globs. */
+                                paths?: string[];
+                                /** @description Label names matched case-insensitively against the label added by the event. Omit or use an empty array to match every added label. */
+                                labels?: string[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            pull_request_merge_conflict?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Gitignore-style changed-file path globs. */
+                                paths?: string[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            pull_request_review_submitted?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Gitignore-style changed-file path globs. */
+                                paths?: string[];
+                                /** @description Submitted review states to match. */
+                                states: ("approved" | "changes_requested" | "commented")[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            pull_request_review_requested?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Gitignore-style changed-file path globs. */
+                                paths?: string[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            issue_closed?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            issue_reopened?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            pull_request_closed?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Gitignore-style changed-file path globs. */
+                                paths?: string[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            pull_request_reopened?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Gitignore-style changed-file path globs. */
+                                paths?: string[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            pull_request_converted_to_draft?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Gitignore-style changed-file path globs. */
+                                paths?: string[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            pull_request_review_dismissed?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Gitignore-style changed-file path globs. */
+                                paths?: string[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            pull_request_review_thread_resolved?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Gitignore-style changed-file path globs. */
+                                paths?: string[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            pull_request_review_thread_unresolved?: {
+                                /** @description A GitHub issue or pull request search query. */
+                                query?: string;
+                                /** @description Gitignore-style changed-file path globs. */
+                                paths?: string[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            automation_completed?: {
+                                /** @description Upstream Automation IDs in the same repository. */
+                                automation_ids: string[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            automation_failed?: {
+                                /** @description Upstream Automation IDs in the same repository. An Automation cannot list itself, and a user-owned Automation can only be listed by its creator's user-owned Automations. */
+                                automation_ids: string[];
+                                /** @description Failure reasons to match. Omit to match only reported failures. */
+                                reasons?: ("reported" | "crashed" | "timed_out")[];
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            /** @description Runs on the default branch when a security alert of this kind is created in the repository. These are system events without an issue, pull request, or human actor, and cannot be run manually. */
+                            code_scanning_alert?: {
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            /** @description Runs on the default branch when a security alert of this kind is created in the repository. These are system events without an issue, pull request, or human actor, and cannot be run manually. */
+                            secret_scanning_alert?: {
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                            /** @description Runs on the default branch when a security alert of this kind is created in the repository. These are system events without an issue, pull request, or human actor, and cannot be run manually. */
+                            dependabot_alert?: {
+                                /**
+                                 * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                 * @enum {string}
+                                 */
+                                write_scope?: "trigger" | "repository";
+                                /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                allow_copilot_triggers?: boolean;
+                            };
+                        };
+                        /** @description The prompt for the automation. */
+                        prompt: string;
+                        /** @description The tools available to the automation. */
+                        tools?: string[];
+                        /** @description The model override for sessions triggered by this automation. Absent when the platform selects the model. */
+                        model?: string;
+                        /** @description The reasoning effort override for sessions triggered by this automation. Absent when the model's default is used. */
+                        reasoning_effort?: string;
+                        /**
+                         * Format: date-time
+                         * @description When the automation was created.
+                         */
+                        created_at: string;
+                        /**
+                         * Format: date-time
+                         * @description When the automation was last updated.
+                         */
+                        updated_at: string;
+                        /** @description A GitHub user */
+                        created_by: {
+                            /**
+                             * Format: int64
+                             * @description The unique identifier of the user
+                             */
+                            id?: number;
+                        };
+                    };
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description Validation Failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+        };
+    };
+    "agent-automations/list-automation-revisions": {
+        parameters: {
+            query?: {
+                /**
+                 * @description Opaque cursor identifying where to continue reading revision history,
+                 *     taken from the `next` link of a previous response. Omit to start from
+                 *     the most recent revision.
+                 */
+                cursor?: string;
+                /** @description The number of results per page (max 100). */
+                per_page?: number;
+            };
+            header?: never;
+            path: {
+                /** @description The account owner of the repository. The name is not case sensitive. */
+                owner: string;
+                /** @description The name of the repository. The name is not case sensitive. */
+                repo: string;
+                /** @description The unique identifier of the automation. */
+                automation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Revision history retrieved successfully */
+            200: {
+                headers: {
+                    /**
+                     * @description Pagination links. Contains `next` when more revisions remain, and
+                     *     `first` pointing at the start of history. A cursor walk has no
+                     *     well-defined `prev` or `last`, so those relations are not returned.
+                     */
+                    Link?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Revisions ordered by revision number descending. */
+                        revisions: {
+                            /** @description The unique identifier of this revision. */
+                            id: string;
+                            /** @description The automation this revision belongs to. */
+                            automation_id: string;
+                            /**
+                             * Format: int64
+                             * @description Position of this revision in the automation's history, starting at 1.
+                             */
+                            revision_number: number;
+                            /**
+                             * @description The kind of change recorded by the revision.
+                             * @enum {string}
+                             */
+                            change_type: "created" | "edited" | "enabled" | "disabled" | "deleted" | "rolled_back" | "unknown";
+                            /** @description The automation's original creator. Omitted when not recorded. */
+                            creator?: {
+                                /**
+                                 * Format: int64
+                                 * @description The unique identifier of the user
+                                 */
+                                id?: number;
+                            };
+                            /** @description The person who made this change. Omitted for system changes and legacy records. */
+                            editor?: {
+                                /**
+                                 * Format: int64
+                                 * @description The unique identifier of the user
+                                 */
+                                id?: number;
+                            };
+                            /**
+                             * @description The kind of actor that made the change.
+                             * @enum {string}
+                             */
+                            editor_type?: "user" | "system" | "unknown";
+                            /**
+                             * Format: date-time
+                             * @description When the change was applied.
+                             */
+                            changed_at: string;
+                            /** @description The revision a rollback restored. Present only when `change_type` is `rolled_back`. */
+                            restored_from_revision_id?: string;
+                            /**
+                             * @description The automation's public detail representation after the change,
+                             *     including its enabled state at configuration-save time, not its current
+                             *     lifecycle state. Legacy deleted revisions are identified by `change_type`.
+                             */
+                            snapshot?: {
+                                /** @description The unique identifier of the automation. */
+                                id: string;
+                                /** @description The name of the automation. */
+                                name: string;
+                                /** @description Whether the automation was enabled when this configuration was saved. */
+                                enabled?: boolean;
+                                /**
+                                 * @description The type of automation. `personal` keeps it private to its creator and its runs act as that user. `shared` makes it belong to the repository, visible to anyone with read access to the repository, and its runs act as the Copilot app rather than as a person.
+                                 * @enum {string}
+                                 */
+                                readonly type?: "personal" | "shared";
+                                /**
+                                 * @description When true, event-triggered runs require the event actor to have repo write permission, even when the org's allow_read_access_triggers policy is enabled. Does not apply to interval-scheduled runs, which always run as the automation owner.
+                                 * @default false
+                                 */
+                                require_actor_write_permission: boolean;
+                                /** @description Trigger configuration for the automation. */
+                                triggers?: {
+                                    interval?: {
+                                        /** @description One or more schedules on which the Automation runs. */
+                                        cadence: ("hourly" | "daily" | "weekly")[];
+                                        /**
+                                         * @description UTC hour anchor (0 through 23) for daily and weekly schedules. Omitted daily and weekly values default to `0` (midnight UTC).
+                                         * @example 0
+                                         */
+                                        hour_utc?: number;
+                                        /**
+                                         * @description UTC weekday anchor for weekly schedules, where `0` is Sunday and `6` is Saturday. Omitted weekly values default to Monday (`1`).
+                                         * @example 0
+                                         */
+                                        day_of_week?: number;
+                                        /**
+                                         * @description UTC minute anchor for daily and weekly schedules. Omitted daily and weekly values default to `0`. Must be omitted whenever `cadence` includes `hourly`.
+                                         * @default 0
+                                         * @enum {integer}
+                                         */
+                                        minute_utc: 0 | 15 | 30 | 45;
+                                        /**
+                                         * @description Has no effect: scheduled runs can change any resource in the repository, and an organization or repository policy requiring trigger-scoped writes does not apply to them.
+                                         * @enum {string}
+                                         */
+                                        write_scope?: "trigger" | "repository";
+                                        /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                        allow_copilot_triggers?: boolean;
+                                    };
+                                    issue_opened?: {
+                                        /** @description A GitHub issue or pull request search query. */
+                                        query?: string;
+                                        /**
+                                         * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                         * @enum {string}
+                                         */
+                                        write_scope?: "trigger" | "repository";
+                                        /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                        allow_copilot_triggers?: boolean;
+                                    };
+                                    issue_labeled?: {
+                                        /** @description A GitHub issue or pull request search query. */
+                                        query?: string;
+                                        /** @description Label names matched case-insensitively against the label added by the event. Omit or use an empty array to match every added label. */
+                                        labels?: string[];
+                                        /**
+                                         * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                         * @enum {string}
+                                         */
+                                        write_scope?: "trigger" | "repository";
+                                        /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                        allow_copilot_triggers?: boolean;
+                                    };
+                                    workflow_run?: {
+                                        /** @description Workflow names matched against the name in each workflow YAML file. */
+                                        workflows: string[];
+                                        /** @description Workflow conclusions to match. The current trigger supports failure. */
+                                        conclusions: "failure"[];
+                                        /** @description A GitHub issue or pull request search query. */
+                                        query?: string;
+                                        /**
+                                         * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                         * @enum {string}
+                                         */
+                                        write_scope?: "trigger" | "repository";
+                                        /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                        allow_copilot_triggers?: boolean;
+                                    };
+                                    pull_request_opened?: {
+                                        /** @description A GitHub issue or pull request search query. */
+                                        query?: string;
+                                        /** @description Gitignore-style changed-file path globs. */
+                                        paths?: string[];
+                                        /**
+                                         * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                         * @enum {string}
+                                         */
+                                        write_scope?: "trigger" | "repository";
+                                        /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                        allow_copilot_triggers?: boolean;
+                                    };
+                                    pull_request_synchronize?: {
+                                        /** @description A GitHub issue or pull request search query. */
+                                        query?: string;
+                                        /** @description Gitignore-style changed-file path globs. */
+                                        paths?: string[];
+                                        /**
+                                         * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                         * @enum {string}
+                                         */
+                                        write_scope?: "trigger" | "repository";
+                                        /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                        allow_copilot_triggers?: boolean;
+                                    };
+                                    pull_request_merged?: {
+                                        /** @description A GitHub issue or pull request search query. */
+                                        query?: string;
+                                        /** @description Gitignore-style changed-file path globs. */
+                                        paths?: string[];
+                                        /**
+                                         * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                         * @enum {string}
+                                         */
+                                        write_scope?: "trigger" | "repository";
+                                        /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                        allow_copilot_triggers?: boolean;
+                                    };
+                                    issue_comment?: {
+                                        /** @description A GitHub issue or pull request search query. */
+                                        query?: string;
+                                        /** @description A case-insensitive substring matched against the event body. */
+                                        body_substring?: string;
+                                        /**
+                                         * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                         * @enum {string}
+                                         */
+                                        write_scope?: "trigger" | "repository";
+                                        /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                        allow_copilot_triggers?: boolean;
+                                    };
+                                    pull_request_comment?: {
+                                        /** @description Pull request conversation and inline review comment types to match. */
+                                        comment_types: ("timeline_comment" | "review_comment")[];
+                                        /** @description A GitHub issue or pull request search query. */
+                                        query?: string;
+                                        /** @description Gitignore-style changed-file path globs. */
+                                        paths?: string[];
+                                        /** @description A case-insensitive substring matched against the event body. */
+                                        body_substring?: string;
+                                        /**
+                                         * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                         * @enum {string}
+                                         */
+                                        write_scope?: "trigger" | "repository";
+                                        /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                        allow_copilot_triggers?: boolean;
+                                    };
+                                    discussion_opened?: {
+                                        /** @description Discussion category names matched case-insensitively. */
+                                        categories?: string[];
+                                        /** @description A case-insensitive substring matched against the event body. */
+                                        body_substring?: string;
+                                        /**
+                                         * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                         * @enum {string}
+                                         */
+                                        write_scope?: "trigger" | "repository";
+                                        /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                        allow_copilot_triggers?: boolean;
+                                    };
+                                    discussion_updated?: {
+                                        /** @description Discussion category names matched case-insensitively. */
+                                        categories?: string[];
+                                        /** @description A case-insensitive substring matched against the event body. */
+                                        body_substring?: string;
+                                        /**
+                                         * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                         * @enum {string}
+                                         */
+                                        write_scope?: "trigger" | "repository";
+                                        /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                        allow_copilot_triggers?: boolean;
+                                    };
+                                    discussion_comment?: {
+                                        /** @description Top-level discussion comments and replies to match. Omit to match both. */
+                                        comment_types?: ("comment" | "reply")[];
+                                        /** @description Discussion category names matched case-insensitively. */
+                                        categories?: string[];
+                                        /** @description A case-insensitive substring matched against the event body. */
+                                        body_substring?: string;
+                                        /**
+                                         * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                         * @enum {string}
+                                         */
+                                        write_scope?: "trigger" | "repository";
+                                        /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                        allow_copilot_triggers?: boolean;
+                                    };
+                                    issue_assigned?: {
+                                        /** @description A GitHub issue or pull request search query. */
+                                        query?: string;
+                                        /** @description Affected assignee logins matched case-insensitively. */
+                                        assignees?: string[];
+                                        /**
+                                         * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                         * @enum {string}
+                                         */
+                                        write_scope?: "trigger" | "repository";
+                                        /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                        allow_copilot_triggers?: boolean;
+                                    };
+                                    pull_request_assigned?: {
+                                        /** @description A GitHub issue or pull request search query. */
+                                        query?: string;
+                                        /** @description Gitignore-style changed-file path globs. */
+                                        paths?: string[];
+                                        /** @description Affected assignee logins matched case-insensitively. */
+                                        assignees?: string[];
+                                        /**
+                                         * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                         * @enum {string}
+                                         */
+                                        write_scope?: "trigger" | "repository";
+                                        /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                        allow_copilot_triggers?: boolean;
+                                    };
+                                    sub_issue_added?: {
+                                        /** @description A GitHub issue or pull request search query. */
+                                        query?: string;
+                                        /**
+                                         * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                         * @enum {string}
+                                         */
+                                        write_scope?: "trigger" | "repository";
+                                        /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                        allow_copilot_triggers?: boolean;
+                                    };
+                                    pull_request_ready_for_review?: {
+                                        /** @description A GitHub issue or pull request search query. */
+                                        query?: string;
+                                        /** @description Gitignore-style changed-file path globs. */
+                                        paths?: string[];
+                                        /**
+                                         * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                         * @enum {string}
+                                         */
+                                        write_scope?: "trigger" | "repository";
+                                        /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                        allow_copilot_triggers?: boolean;
+                                    };
+                                    pull_request_labeled?: {
+                                        /** @description A GitHub issue or pull request search query. */
+                                        query?: string;
+                                        /** @description Gitignore-style changed-file path globs. */
+                                        paths?: string[];
+                                        /** @description Label names matched case-insensitively against the label added by the event. Omit or use an empty array to match every added label. */
+                                        labels?: string[];
+                                        /**
+                                         * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                         * @enum {string}
+                                         */
+                                        write_scope?: "trigger" | "repository";
+                                        /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                        allow_copilot_triggers?: boolean;
+                                    };
+                                    pull_request_merge_conflict?: {
+                                        /** @description A GitHub issue or pull request search query. */
+                                        query?: string;
+                                        /** @description Gitignore-style changed-file path globs. */
+                                        paths?: string[];
+                                        /**
+                                         * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                         * @enum {string}
+                                         */
+                                        write_scope?: "trigger" | "repository";
+                                        /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                        allow_copilot_triggers?: boolean;
+                                    };
+                                    pull_request_review_submitted?: {
+                                        /** @description A GitHub issue or pull request search query. */
+                                        query?: string;
+                                        /** @description Gitignore-style changed-file path globs. */
+                                        paths?: string[];
+                                        /** @description Submitted review states to match. */
+                                        states: ("approved" | "changes_requested" | "commented")[];
+                                        /**
+                                         * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                         * @enum {string}
+                                         */
+                                        write_scope?: "trigger" | "repository";
+                                        /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                        allow_copilot_triggers?: boolean;
+                                    };
+                                    pull_request_review_requested?: {
+                                        /** @description A GitHub issue or pull request search query. */
+                                        query?: string;
+                                        /** @description Gitignore-style changed-file path globs. */
+                                        paths?: string[];
+                                        /**
+                                         * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                         * @enum {string}
+                                         */
+                                        write_scope?: "trigger" | "repository";
+                                        /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                        allow_copilot_triggers?: boolean;
+                                    };
+                                    issue_closed?: {
+                                        /** @description A GitHub issue or pull request search query. */
+                                        query?: string;
+                                        /**
+                                         * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                         * @enum {string}
+                                         */
+                                        write_scope?: "trigger" | "repository";
+                                        /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                        allow_copilot_triggers?: boolean;
+                                    };
+                                    issue_reopened?: {
+                                        /** @description A GitHub issue or pull request search query. */
+                                        query?: string;
+                                        /**
+                                         * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                         * @enum {string}
+                                         */
+                                        write_scope?: "trigger" | "repository";
+                                        /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                        allow_copilot_triggers?: boolean;
+                                    };
+                                    pull_request_closed?: {
+                                        /** @description A GitHub issue or pull request search query. */
+                                        query?: string;
+                                        /** @description Gitignore-style changed-file path globs. */
+                                        paths?: string[];
+                                        /**
+                                         * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                         * @enum {string}
+                                         */
+                                        write_scope?: "trigger" | "repository";
+                                        /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                        allow_copilot_triggers?: boolean;
+                                    };
+                                    pull_request_reopened?: {
+                                        /** @description A GitHub issue or pull request search query. */
+                                        query?: string;
+                                        /** @description Gitignore-style changed-file path globs. */
+                                        paths?: string[];
+                                        /**
+                                         * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                         * @enum {string}
+                                         */
+                                        write_scope?: "trigger" | "repository";
+                                        /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                        allow_copilot_triggers?: boolean;
+                                    };
+                                    pull_request_converted_to_draft?: {
+                                        /** @description A GitHub issue or pull request search query. */
+                                        query?: string;
+                                        /** @description Gitignore-style changed-file path globs. */
+                                        paths?: string[];
+                                        /**
+                                         * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                         * @enum {string}
+                                         */
+                                        write_scope?: "trigger" | "repository";
+                                        /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                        allow_copilot_triggers?: boolean;
+                                    };
+                                    pull_request_review_dismissed?: {
+                                        /** @description A GitHub issue or pull request search query. */
+                                        query?: string;
+                                        /** @description Gitignore-style changed-file path globs. */
+                                        paths?: string[];
+                                        /**
+                                         * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                         * @enum {string}
+                                         */
+                                        write_scope?: "trigger" | "repository";
+                                        /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                        allow_copilot_triggers?: boolean;
+                                    };
+                                    pull_request_review_thread_resolved?: {
+                                        /** @description A GitHub issue or pull request search query. */
+                                        query?: string;
+                                        /** @description Gitignore-style changed-file path globs. */
+                                        paths?: string[];
+                                        /**
+                                         * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                         * @enum {string}
+                                         */
+                                        write_scope?: "trigger" | "repository";
+                                        /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                        allow_copilot_triggers?: boolean;
+                                    };
+                                    pull_request_review_thread_unresolved?: {
+                                        /** @description A GitHub issue or pull request search query. */
+                                        query?: string;
+                                        /** @description Gitignore-style changed-file path globs. */
+                                        paths?: string[];
+                                        /**
+                                         * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                         * @enum {string}
+                                         */
+                                        write_scope?: "trigger" | "repository";
+                                        /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                        allow_copilot_triggers?: boolean;
+                                    };
+                                    automation_completed?: {
+                                        /** @description Upstream Automation IDs in the same repository. */
+                                        automation_ids: string[];
+                                        /**
+                                         * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                         * @enum {string}
+                                         */
+                                        write_scope?: "trigger" | "repository";
+                                        /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                        allow_copilot_triggers?: boolean;
+                                    };
+                                    automation_failed?: {
+                                        /** @description Upstream Automation IDs in the same repository. An Automation cannot list itself, and a user-owned Automation can only be listed by its creator's user-owned Automations. */
+                                        automation_ids: string[];
+                                        /** @description Failure reasons to match. Omit to match only reported failures. */
+                                        reasons?: ("reported" | "crashed" | "timed_out")[];
+                                        /**
+                                         * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                         * @enum {string}
+                                         */
+                                        write_scope?: "trigger" | "repository";
+                                        /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                        allow_copilot_triggers?: boolean;
+                                    };
+                                    /** @description Runs on the default branch when a security alert of this kind is created in the repository. These are system events without an issue, pull request, or human actor, and cannot be run manually. */
+                                    code_scanning_alert?: {
+                                        /**
+                                         * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                         * @enum {string}
+                                         */
+                                        write_scope?: "trigger" | "repository";
+                                        /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                        allow_copilot_triggers?: boolean;
+                                    };
+                                    /** @description Runs on the default branch when a security alert of this kind is created in the repository. These are system events without an issue, pull request, or human actor, and cannot be run manually. */
+                                    secret_scanning_alert?: {
+                                        /**
+                                         * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                         * @enum {string}
+                                         */
+                                        write_scope?: "trigger" | "repository";
+                                        /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                        allow_copilot_triggers?: boolean;
+                                    };
+                                    /** @description Runs on the default branch when a security alert of this kind is created in the repository. These are system events without an issue, pull request, or human actor, and cannot be run manually. */
+                                    dependabot_alert?: {
+                                        /**
+                                         * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                         * @enum {string}
+                                         */
+                                        write_scope?: "trigger" | "repository";
+                                        /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                        allow_copilot_triggers?: boolean;
+                                    };
+                                };
+                                /** @description The prompt for the automation. */
+                                prompt: string;
+                                /** @description The tools available to the automation. */
+                                tools?: string[];
+                                /** @description The model override for sessions triggered by this automation. Absent when the platform selects the model. */
+                                model?: string;
+                                /** @description The reasoning effort override for sessions triggered by this automation. Absent when the model's default is used. */
+                                reasoning_effort?: string;
+                                /**
+                                 * Format: date-time
+                                 * @description When the automation was created.
+                                 */
+                                created_at: string;
+                                /**
+                                 * Format: date-time
+                                 * @description When the automation was last updated.
+                                 */
+                                updated_at: string;
+                                /** @description A GitHub user */
+                                created_by: {
+                                    /**
+                                     * Format: int64
+                                     * @description The unique identifier of the user
+                                     */
+                                    id?: number;
+                                };
+                            };
+                        }[];
+                    };
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+        };
+    };
+    "agent-automations/get-automation-revision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The account owner of the repository. The name is not case sensitive. */
+                owner: string;
+                /** @description The name of the repository. The name is not case sensitive. */
+                repo: string;
+                /** @description The unique identifier of the automation. */
+                automation_id: string;
+                /** @description The unique identifier of the automation revision. */
+                revision_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Revision retrieved successfully */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description The unique identifier of this revision. */
+                        id: string;
+                        /** @description The automation this revision belongs to. */
+                        automation_id: string;
+                        /**
+                         * Format: int64
+                         * @description Position of this revision in the automation's history, starting at 1.
+                         */
+                        revision_number: number;
+                        /**
+                         * @description The kind of change recorded by the revision.
+                         * @enum {string}
+                         */
+                        change_type: "created" | "edited" | "enabled" | "disabled" | "deleted" | "rolled_back" | "unknown";
+                        /** @description The automation's original creator. Omitted when not recorded. */
+                        creator?: {
+                            /**
+                             * Format: int64
+                             * @description The unique identifier of the user
+                             */
+                            id?: number;
+                        };
+                        /** @description The person who made this change. Omitted for system changes and legacy records. */
+                        editor?: {
+                            /**
+                             * Format: int64
+                             * @description The unique identifier of the user
+                             */
+                            id?: number;
+                        };
+                        /**
+                         * @description The kind of actor that made the change.
+                         * @enum {string}
+                         */
+                        editor_type?: "user" | "system" | "unknown";
+                        /**
+                         * Format: date-time
+                         * @description When the change was applied.
+                         */
+                        changed_at: string;
+                        /** @description The revision a rollback restored. Present only when `change_type` is `rolled_back`. */
+                        restored_from_revision_id?: string;
+                        /**
+                         * @description The automation's public detail representation after the change,
+                         *     including its enabled state at configuration-save time, not its current
+                         *     lifecycle state. Legacy deleted revisions are identified by `change_type`.
+                         */
+                        snapshot?: {
+                            /** @description The unique identifier of the automation. */
+                            id: string;
+                            /** @description The name of the automation. */
+                            name: string;
+                            /** @description Whether the automation was enabled when this configuration was saved. */
+                            enabled?: boolean;
+                            /**
+                             * @description The type of automation. `personal` keeps it private to its creator and its runs act as that user. `shared` makes it belong to the repository, visible to anyone with read access to the repository, and its runs act as the Copilot app rather than as a person.
+                             * @enum {string}
+                             */
+                            readonly type?: "personal" | "shared";
+                            /**
+                             * @description When true, event-triggered runs require the event actor to have repo write permission, even when the org's allow_read_access_triggers policy is enabled. Does not apply to interval-scheduled runs, which always run as the automation owner.
+                             * @default false
+                             */
+                            require_actor_write_permission: boolean;
+                            /** @description Trigger configuration for the automation. */
+                            triggers?: {
+                                interval?: {
+                                    /** @description One or more schedules on which the Automation runs. */
+                                    cadence: ("hourly" | "daily" | "weekly")[];
+                                    /**
+                                     * @description UTC hour anchor (0 through 23) for daily and weekly schedules. Omitted daily and weekly values default to `0` (midnight UTC).
+                                     * @example 0
+                                     */
+                                    hour_utc?: number;
+                                    /**
+                                     * @description UTC weekday anchor for weekly schedules, where `0` is Sunday and `6` is Saturday. Omitted weekly values default to Monday (`1`).
+                                     * @example 0
+                                     */
+                                    day_of_week?: number;
+                                    /**
+                                     * @description UTC minute anchor for daily and weekly schedules. Omitted daily and weekly values default to `0`. Must be omitted whenever `cadence` includes `hourly`.
+                                     * @default 0
+                                     * @enum {integer}
+                                     */
+                                    minute_utc: 0 | 15 | 30 | 45;
+                                    /**
+                                     * @description Has no effect: scheduled runs can change any resource in the repository, and an organization or repository policy requiring trigger-scoped writes does not apply to them.
+                                     * @enum {string}
+                                     */
+                                    write_scope?: "trigger" | "repository";
+                                    /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                    allow_copilot_triggers?: boolean;
+                                };
+                                issue_opened?: {
+                                    /** @description A GitHub issue or pull request search query. */
+                                    query?: string;
+                                    /**
+                                     * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                     * @enum {string}
+                                     */
+                                    write_scope?: "trigger" | "repository";
+                                    /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                    allow_copilot_triggers?: boolean;
+                                };
+                                issue_labeled?: {
+                                    /** @description A GitHub issue or pull request search query. */
+                                    query?: string;
+                                    /** @description Label names matched case-insensitively against the label added by the event. Omit or use an empty array to match every added label. */
+                                    labels?: string[];
+                                    /**
+                                     * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                     * @enum {string}
+                                     */
+                                    write_scope?: "trigger" | "repository";
+                                    /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                    allow_copilot_triggers?: boolean;
+                                };
+                                workflow_run?: {
+                                    /** @description Workflow names matched against the name in each workflow YAML file. */
+                                    workflows: string[];
+                                    /** @description Workflow conclusions to match. The current trigger supports failure. */
+                                    conclusions: "failure"[];
+                                    /** @description A GitHub issue or pull request search query. */
+                                    query?: string;
+                                    /**
+                                     * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                     * @enum {string}
+                                     */
+                                    write_scope?: "trigger" | "repository";
+                                    /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                    allow_copilot_triggers?: boolean;
+                                };
+                                pull_request_opened?: {
+                                    /** @description A GitHub issue or pull request search query. */
+                                    query?: string;
+                                    /** @description Gitignore-style changed-file path globs. */
+                                    paths?: string[];
+                                    /**
+                                     * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                     * @enum {string}
+                                     */
+                                    write_scope?: "trigger" | "repository";
+                                    /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                    allow_copilot_triggers?: boolean;
+                                };
+                                pull_request_synchronize?: {
+                                    /** @description A GitHub issue or pull request search query. */
+                                    query?: string;
+                                    /** @description Gitignore-style changed-file path globs. */
+                                    paths?: string[];
+                                    /**
+                                     * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                     * @enum {string}
+                                     */
+                                    write_scope?: "trigger" | "repository";
+                                    /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                    allow_copilot_triggers?: boolean;
+                                };
+                                pull_request_merged?: {
+                                    /** @description A GitHub issue or pull request search query. */
+                                    query?: string;
+                                    /** @description Gitignore-style changed-file path globs. */
+                                    paths?: string[];
+                                    /**
+                                     * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                     * @enum {string}
+                                     */
+                                    write_scope?: "trigger" | "repository";
+                                    /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                    allow_copilot_triggers?: boolean;
+                                };
+                                issue_comment?: {
+                                    /** @description A GitHub issue or pull request search query. */
+                                    query?: string;
+                                    /** @description A case-insensitive substring matched against the event body. */
+                                    body_substring?: string;
+                                    /**
+                                     * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                     * @enum {string}
+                                     */
+                                    write_scope?: "trigger" | "repository";
+                                    /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                    allow_copilot_triggers?: boolean;
+                                };
+                                pull_request_comment?: {
+                                    /** @description Pull request conversation and inline review comment types to match. */
+                                    comment_types: ("timeline_comment" | "review_comment")[];
+                                    /** @description A GitHub issue or pull request search query. */
+                                    query?: string;
+                                    /** @description Gitignore-style changed-file path globs. */
+                                    paths?: string[];
+                                    /** @description A case-insensitive substring matched against the event body. */
+                                    body_substring?: string;
+                                    /**
+                                     * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                     * @enum {string}
+                                     */
+                                    write_scope?: "trigger" | "repository";
+                                    /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                    allow_copilot_triggers?: boolean;
+                                };
+                                discussion_opened?: {
+                                    /** @description Discussion category names matched case-insensitively. */
+                                    categories?: string[];
+                                    /** @description A case-insensitive substring matched against the event body. */
+                                    body_substring?: string;
+                                    /**
+                                     * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                     * @enum {string}
+                                     */
+                                    write_scope?: "trigger" | "repository";
+                                    /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                    allow_copilot_triggers?: boolean;
+                                };
+                                discussion_updated?: {
+                                    /** @description Discussion category names matched case-insensitively. */
+                                    categories?: string[];
+                                    /** @description A case-insensitive substring matched against the event body. */
+                                    body_substring?: string;
+                                    /**
+                                     * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                     * @enum {string}
+                                     */
+                                    write_scope?: "trigger" | "repository";
+                                    /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                    allow_copilot_triggers?: boolean;
+                                };
+                                discussion_comment?: {
+                                    /** @description Top-level discussion comments and replies to match. Omit to match both. */
+                                    comment_types?: ("comment" | "reply")[];
+                                    /** @description Discussion category names matched case-insensitively. */
+                                    categories?: string[];
+                                    /** @description A case-insensitive substring matched against the event body. */
+                                    body_substring?: string;
+                                    /**
+                                     * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                     * @enum {string}
+                                     */
+                                    write_scope?: "trigger" | "repository";
+                                    /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                    allow_copilot_triggers?: boolean;
+                                };
+                                issue_assigned?: {
+                                    /** @description A GitHub issue or pull request search query. */
+                                    query?: string;
+                                    /** @description Affected assignee logins matched case-insensitively. */
+                                    assignees?: string[];
+                                    /**
+                                     * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                     * @enum {string}
+                                     */
+                                    write_scope?: "trigger" | "repository";
+                                    /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                    allow_copilot_triggers?: boolean;
+                                };
+                                pull_request_assigned?: {
+                                    /** @description A GitHub issue or pull request search query. */
+                                    query?: string;
+                                    /** @description Gitignore-style changed-file path globs. */
+                                    paths?: string[];
+                                    /** @description Affected assignee logins matched case-insensitively. */
+                                    assignees?: string[];
+                                    /**
+                                     * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                     * @enum {string}
+                                     */
+                                    write_scope?: "trigger" | "repository";
+                                    /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                    allow_copilot_triggers?: boolean;
+                                };
+                                sub_issue_added?: {
+                                    /** @description A GitHub issue or pull request search query. */
+                                    query?: string;
+                                    /**
+                                     * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                     * @enum {string}
+                                     */
+                                    write_scope?: "trigger" | "repository";
+                                    /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                    allow_copilot_triggers?: boolean;
+                                };
+                                pull_request_ready_for_review?: {
+                                    /** @description A GitHub issue or pull request search query. */
+                                    query?: string;
+                                    /** @description Gitignore-style changed-file path globs. */
+                                    paths?: string[];
+                                    /**
+                                     * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                     * @enum {string}
+                                     */
+                                    write_scope?: "trigger" | "repository";
+                                    /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                    allow_copilot_triggers?: boolean;
+                                };
+                                pull_request_labeled?: {
+                                    /** @description A GitHub issue or pull request search query. */
+                                    query?: string;
+                                    /** @description Gitignore-style changed-file path globs. */
+                                    paths?: string[];
+                                    /** @description Label names matched case-insensitively against the label added by the event. Omit or use an empty array to match every added label. */
+                                    labels?: string[];
+                                    /**
+                                     * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                     * @enum {string}
+                                     */
+                                    write_scope?: "trigger" | "repository";
+                                    /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                    allow_copilot_triggers?: boolean;
+                                };
+                                pull_request_merge_conflict?: {
+                                    /** @description A GitHub issue or pull request search query. */
+                                    query?: string;
+                                    /** @description Gitignore-style changed-file path globs. */
+                                    paths?: string[];
+                                    /**
+                                     * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                     * @enum {string}
+                                     */
+                                    write_scope?: "trigger" | "repository";
+                                    /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                    allow_copilot_triggers?: boolean;
+                                };
+                                pull_request_review_submitted?: {
+                                    /** @description A GitHub issue or pull request search query. */
+                                    query?: string;
+                                    /** @description Gitignore-style changed-file path globs. */
+                                    paths?: string[];
+                                    /** @description Submitted review states to match. */
+                                    states: ("approved" | "changes_requested" | "commented")[];
+                                    /**
+                                     * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                     * @enum {string}
+                                     */
+                                    write_scope?: "trigger" | "repository";
+                                    /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                    allow_copilot_triggers?: boolean;
+                                };
+                                pull_request_review_requested?: {
+                                    /** @description A GitHub issue or pull request search query. */
+                                    query?: string;
+                                    /** @description Gitignore-style changed-file path globs. */
+                                    paths?: string[];
+                                    /**
+                                     * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                     * @enum {string}
+                                     */
+                                    write_scope?: "trigger" | "repository";
+                                    /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                    allow_copilot_triggers?: boolean;
+                                };
+                                issue_closed?: {
+                                    /** @description A GitHub issue or pull request search query. */
+                                    query?: string;
+                                    /**
+                                     * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                     * @enum {string}
+                                     */
+                                    write_scope?: "trigger" | "repository";
+                                    /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                    allow_copilot_triggers?: boolean;
+                                };
+                                issue_reopened?: {
+                                    /** @description A GitHub issue or pull request search query. */
+                                    query?: string;
+                                    /**
+                                     * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                     * @enum {string}
+                                     */
+                                    write_scope?: "trigger" | "repository";
+                                    /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                    allow_copilot_triggers?: boolean;
+                                };
+                                pull_request_closed?: {
+                                    /** @description A GitHub issue or pull request search query. */
+                                    query?: string;
+                                    /** @description Gitignore-style changed-file path globs. */
+                                    paths?: string[];
+                                    /**
+                                     * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                     * @enum {string}
+                                     */
+                                    write_scope?: "trigger" | "repository";
+                                    /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                    allow_copilot_triggers?: boolean;
+                                };
+                                pull_request_reopened?: {
+                                    /** @description A GitHub issue or pull request search query. */
+                                    query?: string;
+                                    /** @description Gitignore-style changed-file path globs. */
+                                    paths?: string[];
+                                    /**
+                                     * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                     * @enum {string}
+                                     */
+                                    write_scope?: "trigger" | "repository";
+                                    /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                    allow_copilot_triggers?: boolean;
+                                };
+                                pull_request_converted_to_draft?: {
+                                    /** @description A GitHub issue or pull request search query. */
+                                    query?: string;
+                                    /** @description Gitignore-style changed-file path globs. */
+                                    paths?: string[];
+                                    /**
+                                     * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                     * @enum {string}
+                                     */
+                                    write_scope?: "trigger" | "repository";
+                                    /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                    allow_copilot_triggers?: boolean;
+                                };
+                                pull_request_review_dismissed?: {
+                                    /** @description A GitHub issue or pull request search query. */
+                                    query?: string;
+                                    /** @description Gitignore-style changed-file path globs. */
+                                    paths?: string[];
+                                    /**
+                                     * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                     * @enum {string}
+                                     */
+                                    write_scope?: "trigger" | "repository";
+                                    /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                    allow_copilot_triggers?: boolean;
+                                };
+                                pull_request_review_thread_resolved?: {
+                                    /** @description A GitHub issue or pull request search query. */
+                                    query?: string;
+                                    /** @description Gitignore-style changed-file path globs. */
+                                    paths?: string[];
+                                    /**
+                                     * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                     * @enum {string}
+                                     */
+                                    write_scope?: "trigger" | "repository";
+                                    /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                    allow_copilot_triggers?: boolean;
+                                };
+                                pull_request_review_thread_unresolved?: {
+                                    /** @description A GitHub issue or pull request search query. */
+                                    query?: string;
+                                    /** @description Gitignore-style changed-file path globs. */
+                                    paths?: string[];
+                                    /**
+                                     * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                     * @enum {string}
+                                     */
+                                    write_scope?: "trigger" | "repository";
+                                    /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                    allow_copilot_triggers?: boolean;
+                                };
+                                automation_completed?: {
+                                    /** @description Upstream Automation IDs in the same repository. */
+                                    automation_ids: string[];
+                                    /**
+                                     * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                     * @enum {string}
+                                     */
+                                    write_scope?: "trigger" | "repository";
+                                    /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                    allow_copilot_triggers?: boolean;
+                                };
+                                automation_failed?: {
+                                    /** @description Upstream Automation IDs in the same repository. An Automation cannot list itself, and a user-owned Automation can only be listed by its creator's user-owned Automations. */
+                                    automation_ids: string[];
+                                    /** @description Failure reasons to match. Omit to match only reported failures. */
+                                    reasons?: ("reported" | "crashed" | "timed_out")[];
+                                    /**
+                                     * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                     * @enum {string}
+                                     */
+                                    write_scope?: "trigger" | "repository";
+                                    /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                    allow_copilot_triggers?: boolean;
+                                };
+                                /** @description Runs on the default branch when a security alert of this kind is created in the repository. These are system events without an issue, pull request, or human actor, and cannot be run manually. */
+                                code_scanning_alert?: {
+                                    /**
+                                     * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                     * @enum {string}
+                                     */
+                                    write_scope?: "trigger" | "repository";
+                                    /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                    allow_copilot_triggers?: boolean;
+                                };
+                                /** @description Runs on the default branch when a security alert of this kind is created in the repository. These are system events without an issue, pull request, or human actor, and cannot be run manually. */
+                                secret_scanning_alert?: {
+                                    /**
+                                     * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                     * @enum {string}
+                                     */
+                                    write_scope?: "trigger" | "repository";
+                                    /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                    allow_copilot_triggers?: boolean;
+                                };
+                                /** @description Runs on the default branch when a security alert of this kind is created in the repository. These are system events without an issue, pull request, or human actor, and cannot be run manually. */
+                                dependabot_alert?: {
+                                    /**
+                                     * @description Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.
+                                     * @enum {string}
+                                     */
+                                    write_scope?: "trigger" | "repository";
+                                    /** @description When true, events Copilot creates, including from other automations and Copilot sessions, can start this automation through this trigger. Defaults to false. The Copilot coding agent app cannot turn it on: creating a trigger with true, or changing it from false to true, returns 422. */
+                                    allow_copilot_triggers?: boolean;
+                                };
+                            };
+                            /** @description The prompt for the automation. */
+                            prompt: string;
+                            /** @description The tools available to the automation. */
+                            tools?: string[];
+                            /** @description The model override for sessions triggered by this automation. Absent when the platform selects the model. */
+                            model?: string;
+                            /** @description The reasoning effort override for sessions triggered by this automation. Absent when the model's default is used. */
+                            reasoning_effort?: string;
+                            /**
+                             * Format: date-time
+                             * @description When the automation was created.
+                             */
+                            created_at: string;
+                            /**
+                             * Format: date-time
+                             * @description When the automation was last updated.
+                             */
+                            updated_at: string;
+                            /** @description A GitHub user */
+                            created_by: {
+                                /**
+                                 * Format: int64
+                                 * @description The unique identifier of the user
+                                 */
+                                id?: number;
+                            };
+                        };
+                    };
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+        };
+    };
+    "agent-automations/list-repo-automation-tasks": {
+        parameters: {
+            query?: {
+                /** @description The number of results per page (max 100). */
+                per_page?: number;
+                /** @description The page number of the results to fetch. */
+                page?: number;
+                /** @description The field to sort results by. Can be `updated_at` or `created_at`. */
+                sort?: "updated_at" | "created_at";
+                /** @description The direction to sort results. Can be `asc` or `desc`. */
+                direction?: "asc" | "desc";
+                /** @description Comma-separated list of task states to filter by. Can be any combination of: `queued`, `in_progress`, `completed`, `failed`, `idle`, `waiting_for_user`, `timed_out`, `cancelled`. */
+                state?: string;
+                /** @description Filter by archived status. When `true`, returns only archived tasks. When `false` or omitted, returns only non-archived tasks. Defaults to `false`. */
+                is_archived?: boolean;
+            };
+            header?: never;
+            path: {
+                /** @description The account owner of the repository. The name is not case sensitive. */
+                owner: string;
+                /** @description The name of the repository. The name is not case sensitive. */
+                repo: string;
+                /** @description The unique identifier of the automation. */
+                automation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Automation task history retrieved successfully */
+            200: {
+                headers: {
+                    /**
+                     * @description Pagination links for the automation's task history.
+                     * @example <https://api.github.com/agents/repos/octo-org/octo-repo/automations/a1b2c3d4-e5f6-7890-abcd-ef1234567890/tasks?page=2&per_page=1>; rel="next", <https://api.github.com/agents/repos/octo-org/octo-repo/automations/a1b2c3d4-e5f6-7890-abcd-ef1234567890/tasks?page=1&per_page=1>; rel="first"
+                     */
+                    Link?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Tasks created by the automation. */
+                        tasks: {
+                            /** @description Unique task identifier */
+                            id: string;
+                            /** @description API URL for this task */
+                            url?: string;
+                            /** @description Web URL for this task */
+                            html_url?: string;
+                            /** @description Human-readable name derived from the task prompt */
+                            name?: string;
+                            /** @description Known client products that created or participated in this task, independent of its executing agents. Omitted when no client identity is known. */
+                            clients?: {
+                                /**
+                                 * @description Server-resolved integration identity for the client product.
+                                 * @example github-mobile-ios
+                                 */
+                                integration_id: string;
+                                /**
+                                 * @description Stable client product identifier, not an agent or host identifier. Clients must tolerate unknown future slugs.
+                                 * @example copilot-mobile-ios
+                                 */
+                                slug: string;
+                                /**
+                                 * @description True only when the service has explicit evidence this client created the containing session or task. False does not imply the original client is known.
+                                 * @example false
+                                 */
+                                creator: boolean;
+                            }[];
+                            /** @description The entity who created this task */
+                            creator?: {
+                                /**
+                                 * Format: int64
+                                 * @description The unique identifier of the user
+                                 */
+                                id?: number;
+                            };
+                            /**
+                             * @description Type of the task creator
+                             * @enum {string}
+                             */
+                            creator_type?: "user" | "organization";
+                            /**
+                             * @deprecated
+                             * @description User objects of collaborators on this task
+                             */
+                            user_collaborators?: {
+                                /**
+                                 * Format: int64
+                                 * @description The unique identifier of the user
+                                 */
+                                id?: number;
+                            }[];
+                            /** @description The owner of the repository */
+                            owner?: {
+                                /**
+                                 * Format: int64
+                                 * @description The unique identifier of the user
+                                 */
+                                id?: number;
+                            };
+                            /** @description The repository this task belongs to */
+                            repository?: {
+                                /**
+                                 * Format: int64
+                                 * @description The unique identifier of the repository
+                                 */
+                                id?: number;
+                            };
+                            /**
+                             * @description Current state of the task, derived from its most recent session
+                             * @enum {string}
+                             */
+                            state: "queued" | "in_progress" | "completed" | "failed" | "idle" | "waiting_for_user" | "timed_out" | "cancelled";
+                            /**
+                             * Format: int32
+                             * @description Number of sessions in this task
+                             */
+                            session_count?: number;
+                            /** @description Resources created by this task (PRs, branches, etc.) */
+                            artifacts?: {
+                                /**
+                                 * @description Provider namespace
+                                 * @enum {string}
+                                 */
+                                provider: "github";
+                                /**
+                                 * @description Type of artifact. Available Values: `pull`, `branch`.
+                                 * @enum {string}
+                                 */
+                                type: "pull" | "branch";
+                                /** @description Resource data (shape depends on type) */
+                                data: {
+                                    /**
+                                     * Format: int64
+                                     * @description GitHub resource ID
+                                     */
+                                    id: number;
+                                    /** @description GraphQL global ID */
+                                    global_id?: string;
+                                } | {
+                                    /** @description Head branch name */
+                                    head_ref: string;
+                                    /** @description Base branch name */
+                                    base_ref: string;
+                                };
+                            }[];
+                            /**
+                             * Format: date-time
+                             * @description Timestamp when the task was archived, null if not archived
+                             */
+                            archived_at?: string | null;
+                            /**
+                             * Format: date-time
+                             * @description Timestamp of the most recent update
+                             */
+                            updated_at?: string;
+                            /**
+                             * Format: date-time
+                             * @description Timestamp when the task was created
+                             */
+                            created_at: string;
+                            /** @description Custom agent metadata associated with this task */
+                            custom_agent?: {
+                                /** @description The custom agent's filename without the extension - for example, `performance-optimizer` for a `.github/agents/performance-optimizer.agent.md` custom agent. */
+                                id?: string;
+                            };
+                        }[];
+                    };
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description Repository or automation not found, inaccessible, or unavailable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+        };
+    };
+    "agent-automations/create-repo-automation-task": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The account owner of the repository. The name is not case sensitive. */
+                owner: string;
+                /** @description The name of the repository. The name is not case sensitive. */
+                repo: string;
+                /** @description The unique identifier of the automation. */
+                automation_id: string;
+            };
+            cookie?: never;
+        };
+        /** @description Configuration for the automation run. */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * @description The event to trigger. Only `manual` is supported.
+                     * @enum {string}
+                     */
+                    event: "manual";
+                    /** @description Additional context for this automation run, up to 10,000 characters. Supported only when `event` is `manual`. The context supplements the automation's configured instructions. */
+                    context?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Automation run request accepted for asynchronous processing */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description The preallocated ID of the accepted run. The task may not yet be readable, and downstream skips or failures can prevent its creation. */
+                        task_id: string;
+                        /** @description The ID of the automation that was triggered. */
+                        automation_id: string;
+                        /**
+                         * @description The trigger event name, always "manual" for public API runs.
+                         * @enum {string}
+                         */
+                        event: "manual";
+                    };
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description Insufficient permissions */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description Automation usage limit reached for the current period */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+        };
+    };
+    "agent-merge/get-agent-merge-enrollment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The account owner of the repository. The name is not case sensitive. */
+                owner: string;
+                /** @description The name of the repository. The name is not case sensitive. */
+                repo: string;
+                /** @description The number that identifies the pull request. */
+                pull_number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Stored configuration retrieved successfully */
+            200: {
+                headers: {
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * @description The set of actions which Copilot may perform on the pull request.
+                         * @example [
+                         *       "fix_ci",
+                         *       "resolve_merge_conflicts"
+                         *     ]
+                         */
+                        allowed_actions: ("fix_ci" | "resolve_merge_conflicts")[];
+                        /**
+                         * Format: date-time
+                         * @description Timestamp when the pull request was enrolled for Agent Merge.
+                         * @example 2026-09-09T12:00:00Z
+                         */
+                        created_at: string;
+                        /**
+                         * Format: date-time
+                         * @description Timestamp when the Agent Merge enrollment was last updated.
+                         * @example 2026-09-09T12:00:00Z
+                         */
+                        updated_at: string;
+                        /**
+                         * @description The user who most recently enabled Agent Merge for the pull request
+                         * @example {
+                         *       "id": 9876
+                         *     }
+                         */
+                        user: {
+                            /**
+                             * Format: int64
+                             * @description The unique identifier of the user
+                             * @example 9876
+                             */
+                            id: number;
+                        };
+                    };
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description Caller is not permitted to read this enrollment */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description Resource or enrollment is absent, enrollment is disabled, or access is masked as not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description Invalid request parameters */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description Rate limit exceeded */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description Enrollment storage or an authorization dependency is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+        };
+    };
+    "agent-merge/put-agent-merge-enrollment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The account owner of the repository. The name is not case sensitive. */
+                owner: string;
+                /** @description The name of the repository. The name is not case sensitive. */
+                repo: string;
+                /** @description The number that identifies the pull request. */
+                pull_number: number;
+            };
+            cookie?: never;
+        };
+        /** @description The Agent Merge enrollment configuration */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * @description The set of actions that Copilot may perform on the pull request.
+                     * @example [
+                     *       "fix_ci"
+                     *     ]
+                     */
+                    allowed_actions: ("fix_ci" | "resolve_merge_conflicts")[];
+                };
+            };
+        };
+        responses: {
+            /** @description Existing Agent Merge enrollment updated */
+            200: {
+                headers: {
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * @description The set of actions which Copilot may perform on the pull request.
+                         * @example [
+                         *       "fix_ci",
+                         *       "resolve_merge_conflicts"
+                         *     ]
+                         */
+                        allowed_actions: ("fix_ci" | "resolve_merge_conflicts")[];
+                        /**
+                         * Format: date-time
+                         * @description Timestamp when the pull request was enrolled for Agent Merge.
+                         * @example 2026-09-09T12:00:00Z
+                         */
+                        created_at: string;
+                        /**
+                         * Format: date-time
+                         * @description Timestamp when the Agent Merge enrollment was last updated.
+                         * @example 2026-09-09T12:00:00Z
+                         */
+                        updated_at: string;
+                        /**
+                         * @description The user who most recently enabled Agent Merge for the pull request
+                         * @example {
+                         *       "id": 9876
+                         *     }
+                         */
+                        user: {
+                            /**
+                             * Format: int64
+                             * @description The unique identifier of the user
+                             * @example 9876
+                             */
+                            id: number;
+                        };
+                    };
+                };
+            };
+            /** @description Pull request enrolled for Agent Merge */
+            201: {
+                headers: {
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * @description The set of actions which Copilot may perform on the pull request.
+                         * @example [
+                         *       "fix_ci",
+                         *       "resolve_merge_conflicts"
+                         *     ]
+                         */
+                        allowed_actions: ("fix_ci" | "resolve_merge_conflicts")[];
+                        /**
+                         * Format: date-time
+                         * @description Timestamp when the pull request was enrolled for Agent Merge.
+                         * @example 2026-09-09T12:00:00Z
+                         */
+                        created_at: string;
+                        /**
+                         * Format: date-time
+                         * @description Timestamp when the Agent Merge enrollment was last updated.
+                         * @example 2026-09-09T12:00:00Z
+                         */
+                        updated_at: string;
+                        /**
+                         * @description The user who most recently enabled Agent Merge for the pull request
+                         * @example {
+                         *       "id": 9876
+                         *     }
+                         */
+                        user: {
+                            /**
+                             * Format: int64
+                             * @description The unique identifier of the user
+                             * @example 9876
+                             */
+                            id: number;
+                        };
+                    };
+                };
+            };
+            /** @description Malformed JSON request body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description Caller lacks the permissions or eligibility to enroll the pull request for Agent Merge */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description Resource is absent or masked as not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description Enrollment changed during the write; no replacement was committed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description Ineligible pull request, invalid action selection, or unknown body properties */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description Rate limit exceeded */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description Enrollment storage or an authorization dependency is unavailable, or eligibility is unknown */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+        };
+    };
+    "agent-merge/delete-agent-merge-enrollment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The account owner of the repository. The name is not case sensitive. */
+                owner: string;
+                /** @description The name of the repository. The name is not case sensitive. */
+                repo: string;
+                /** @description The number that identifies the pull request. */
+                pull_number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Agent Merge successfully disabled for the pull request */
+            204: {
+                headers: {
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description Caller lacks write permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description Resource or enrollment is absent or masked as not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description Enrollment changed during the write; no replacement was committed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description Invalid request parameters */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description Rate limit exceeded */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description Enrollment storage, authorization, or required publication is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
         };
     };
     "agent-tasks/list-tasks-for-repo": {
@@ -102385,6 +111963,14 @@ export interface operations {
                      */
                     dependabot_alerts?: "enabled" | "disabled" | "not_set";
                     /**
+                     * @description The enablement status of reachability analysis for Dependabot. Only available for enterprises with access to reachability analysis.
+                     *     Requires Dependabot alerts to be enabled when set to `enabled`. Must be `disabled` when Dependabot alerts is `disabled`.
+                     *     `not_set` leaves existing repository settings unchanged.
+                     * @default disabled
+                     * @enum {string}
+                     */
+                    dependabot_reachability?: "enabled" | "disabled" | "not_set";
+                    /**
                      * @description The enablement status of Dependabot security updates
                      * @default disabled
                      * @enum {string}
@@ -102440,6 +112026,12 @@ export interface operations {
                      */
                     secret_scanning_generic_secrets?: "enabled" | "disabled" | "not_set";
                     /**
+                     * @description The enablement status of generic secrets push protection
+                     * @default disabled
+                     * @enum {string}
+                     */
+                    secret_scanning_generic_secrets_push_protection?: "enabled" | "disabled" | "not_set";
+                    /**
                      * @description The enablement status of secret scanning delegated alert dismissal
                      * @default disabled
                      * @enum {string}
@@ -102476,9 +112068,27 @@ export interface operations {
                     "application/json": components["schemas"]["code-security-configuration"];
                 };
             };
-            400: components["responses"]["bad_request"];
+            /** @description Bad Request because security product settings conflict, are unsupported by your plan, or required products are not enabled in the configuration. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["basic-error"];
+                    "application/scim+json": components["schemas"]["scim-error"];
+                };
+            };
             403: components["responses"]["forbidden"];
             404: components["responses"]["not_found"];
+            /** @description Validation failed because of unavailable security products, invalid feature dependencies, or an invalid configuration. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["validation-error-simple"];
+                };
+            };
         };
     };
     "code-security/get-default-configurations-for-enterprise": {
@@ -102606,6 +112216,13 @@ export interface operations {
                      */
                     dependabot_alerts?: "enabled" | "disabled" | "not_set";
                     /**
+                     * @description The enablement status of reachability analysis for Dependabot. Only available for enterprises with access to reachability analysis.
+                     *     Requires Dependabot alerts to be enabled when set to `enabled`. Must be `disabled` when Dependabot alerts is `disabled`.
+                     *     `not_set` leaves existing repository settings unchanged. Omit this field to preserve the configuration's current value.
+                     * @enum {string}
+                     */
+                    dependabot_reachability?: "enabled" | "disabled" | "not_set";
+                    /**
                      * @description The enablement status of Dependabot security updates
                      * @enum {string}
                      */
@@ -102655,6 +112272,12 @@ export interface operations {
                      */
                     secret_scanning_generic_secrets?: "enabled" | "disabled" | "not_set";
                     /**
+                     * @description The enablement status of generic secrets push protection
+                     * @default disabled
+                     * @enum {string}
+                     */
+                    secret_scanning_generic_secrets_push_protection?: "enabled" | "disabled" | "not_set";
+                    /**
                      * @description The enablement status of secret scanning delegated alert dismissal
                      * @default disabled
                      * @enum {string}
@@ -102690,9 +112313,35 @@ export interface operations {
                 };
             };
             304: components["responses"]["not_modified"];
+            /** @description Bad Request because of a global configuration, incompatible parameters, or invalid enforcement changes. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["basic-error"];
+                };
+            };
             403: components["responses"]["forbidden"];
             404: components["responses"]["not_found"];
-            409: components["responses"]["conflict"];
+            /** @description Conflict because security configuration work is already in progress. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["basic-error"];
+                };
+            };
+            /** @description Validation failed because the configuration is invalid. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["validation-error-simple"];
+                };
+            };
         };
     };
     "code-security/attach-enterprise-configuration": {
@@ -102722,7 +112371,24 @@ export interface operations {
             202: components["responses"]["accepted"];
             403: components["responses"]["forbidden"];
             404: components["responses"]["not_found"];
-            409: components["responses"]["conflict"];
+            /** @description Conflict because security configuration work is already in progress. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["basic-error"];
+                };
+            };
+            /** @description Validation failed because the request does not match the request schema. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["validation-error-simple"];
+                };
+            };
         };
     };
     "code-security/set-configuration-as-default-for-enterprise": {
@@ -102767,6 +112433,15 @@ export interface operations {
             };
             403: components["responses"]["forbidden"];
             404: components["responses"]["not_found"];
+            /** @description Validation failed because a public default is not supported in the current environment. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["validation-error-simple"];
+                };
+            };
         };
     };
     "code-security/get-repositories-for-enterprise-configuration": {
@@ -102803,6 +112478,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["code-security-configuration-repositories"][];
+                };
+            };
+            /** @description Bad Request because of unsupported attachment statuses. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["basic-error"];
                 };
             };
             403: components["responses"]["forbidden"];
@@ -102976,6 +112660,62 @@ export interface operations {
             403: components["responses"]["forbidden"];
             404: components["responses"]["not_found"];
             500: components["responses"]["internal_error"];
+        };
+    };
+    "copilot/get-enterprise-code-review-policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The slug version of the enterprise name. */
+                enterprise: components["parameters"]["enterprise"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The configured enterprise policy. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["enterprise-copilot-code-review-policy"];
+                };
+            };
+            401: components["responses"]["requires_authentication"];
+            403: components["responses"]["forbidden"];
+            404: components["responses"]["not_found"];
+        };
+    };
+    "copilot/set-enterprise-code-review-policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The slug version of the enterprise name. */
+                enterprise: components["parameters"]["enterprise"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * @description The enterprise's Copilot code review policy.
+                     * @enum {string}
+                     */
+                    policy_state: "enabled_for_all_organizations" | "disabled_for_all_organizations" | "configured_by_organization_admins";
+                };
+            };
+        };
+        responses: {
+            204: components["responses"]["no_content"];
+            400: components["responses"]["bad_request"];
+            401: components["responses"]["requires_authentication"];
+            403: components["responses"]["forbidden"];
+            404: components["responses"]["not_found"];
+            422: components["responses"]["validation_failed_simple"];
         };
     };
     "copilot/set-enterprise-coding-agent-policy": {
@@ -104000,6 +113740,7 @@ export interface operations {
             304: components["responses"]["not_modified"];
             401: components["responses"]["requires_authentication"];
             403: components["responses"]["forbidden"];
+            422: components["responses"]["validation_failed_simple"];
         };
     };
     "apps/revoke-installation-access-token": {
@@ -104434,6 +114175,8 @@ export interface operations {
             query?: {
                 /** @description If `true`, show notifications marked as read. */
                 all?: components["parameters"]["all"];
+                /** @description Whether to return only done notifications (`true`) or exclude them (`false`). When omitted, notifications are not filtered by done status. Use `all=true&is_done=true` for done notifications or `all=true&is_done=false` for both read and unread inbox notifications. If `all` is omitted or `false`, `is_done=true` returns no notifications. */
+                is_done?: boolean;
                 /** @description If `true`, only shows notifications in which the user is directly participating or mentioned. */
                 participating?: components["parameters"]["participating"];
                 /** @description Only show results that were last updated after the given time. This is a timestamp in [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) format: `YYYY-MM-DDTHH:MM:SSZ`. */
@@ -104906,7 +114649,7 @@ export interface operations {
                 "application/json": {
                     /** @description The budget amount in whole dollars. For license-based products, this represents the number of licenses. */
                     budget_amount?: number;
-                    /** @description Whether to prevent additional spending once the budget is exceeded. For `user` and `multi_user_customer` scopes, this must be `true`. */
+                    /** @description Whether to prevent additional spending once the budget is exceeded. Set to `false` for an alerting-only budget, including user-level scopes. */
                     prevent_further_usage?: boolean;
                     budget_alerting?: {
                         /** @description Whether alerts are enabled for this budget. Rejected for user-scope as alerting is always disabled for them. */
@@ -104928,7 +114671,10 @@ export interface operations {
                      */
                     budget_scope?: "organization" | "repository" | "multi_user_customer" | "user";
                     /**
-                     * @description The name of the entity to apply the budget to
+                     * @description The entity to apply the budget to. The expected value depends on `budget_scope`.
+                     *
+                     *     - `repository`: The repository name, or `owner/repo`.
+                     *     - `organization`, `multi_user_customer`, and `user`: Not used. For `user`, set the `user` field instead.
                      * @default
                      */
                     budget_entity_name?: string;
@@ -105058,7 +114804,7 @@ export interface operations {
                 "application/json": {
                     /** @description The budget amount in whole dollars. For license-based products, this represents the number of licenses. */
                     budget_amount?: number;
-                    /** @description Whether to prevent additional spending once the budget is exceeded. For budgets with `user` or `multi_user_customer` scope, this must remain `true`. */
+                    /** @description Whether to prevent additional spending once the budget is exceeded. Set to `false` for an alerting-only budget, including user-level scopes. */
                     prevent_further_usage?: boolean;
                     budget_alerting?: {
                         /** @description Whether alerts are enabled for this budget. Ignored for user-scopes as alerting is always disabled for them. */
@@ -107362,7 +117108,7 @@ export interface operations {
                 org: components["parameters"]["org"];
                 /**
                  * @description The runner version to look up.
-                 * @example 2.300.0
+                 * @example 2.328.0
                  */
                 version: string;
             };
@@ -107379,19 +117125,19 @@ export interface operations {
                     "application/json": {
                         /**
                          * @description The runner version string.
-                         * @example 2.300.0
+                         * @example 2.328.0
                          */
                         runner_version: string;
                         /**
                          * Format: date-time
-                         * @description The date after which this runner version can no longer register. Null if no schedule is set.
-                         * @example 2026-08-01T00:00:00Z
+                         * @description The date after which this runner version can no longer register. Only set for runner versions below the minimum version required to register (currently 2.329.0); `null` for versions with no registration end date.
+                         * @example 2026-09-29T00:00:00Z
                          */
                         registration_deprecates_at?: string | null;
                         /**
                          * Format: date-time
-                         * @description The date after which jobs will no longer be dispatched to runners on this version.
-                         * @example 2026-09-01T00:00:00Z
+                         * @description The date after which jobs will no longer be dispatched to runners on this version. `null` when no newer runner release exists yet.
+                         * @example 2025-12-16T17:40:26Z
                          */
                         runtime_deprecates_at?: string | null;
                     };
@@ -110208,6 +119954,14 @@ export interface operations {
                      */
                     dependabot_alerts?: "enabled" | "disabled" | "not_set";
                     /**
+                     * @description The enablement status of reachability analysis for Dependabot. Only available for organizations with access to reachability analysis.
+                     *     Requires Dependabot alerts to be enabled when set to `enabled`. Must be `disabled` when Dependabot alerts is `disabled`.
+                     *     `not_set` leaves existing repository settings unchanged.
+                     * @default disabled
+                     * @enum {string}
+                     */
+                    dependabot_reachability?: "enabled" | "disabled" | "not_set";
+                    /**
                      * @description The enablement status of Dependabot security updates
                      * @default disabled
                      * @enum {string}
@@ -110294,6 +120048,12 @@ export interface operations {
                      */
                     secret_scanning_generic_secrets?: "enabled" | "disabled" | "not_set";
                     /**
+                     * @description The enablement status of generic secrets push protection
+                     * @default disabled
+                     * @enum {string}
+                     */
+                    secret_scanning_generic_secrets_push_protection?: "enabled" | "disabled" | "not_set";
+                    /**
                      * @description The enablement status of secret scanning delegated alert dismissal
                      * @enum {string}
                      */
@@ -110326,6 +120086,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["code-security-configuration"];
+                };
+            };
+            /** @description Bad Request because security product settings conflict, are unsupported by your plan, or required products are not enabled in the configuration. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["basic-error"];
+                };
+            };
+            403: components["responses"]["forbidden"];
+            404: components["responses"]["not_found"];
+            /** @description Validation failed because of unavailable security products, invalid feature dependencies, or an invalid configuration. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["validation-error-simple"];
                 };
             };
         };
@@ -110484,6 +120264,13 @@ export interface operations {
                      */
                     dependabot_alerts?: "enabled" | "disabled" | "not_set";
                     /**
+                     * @description The enablement status of reachability analysis for Dependabot. Only available for organizations with access to reachability analysis.
+                     *     Requires Dependabot alerts to be enabled when set to `enabled`. Must be `disabled` when Dependabot alerts is `disabled`.
+                     *     `not_set` leaves existing repository settings unchanged. Omit this field to preserve the configuration's current value.
+                     * @enum {string}
+                     */
+                    dependabot_reachability?: "enabled" | "disabled" | "not_set";
+                    /**
                      * @description The enablement status of Dependabot security updates
                      * @enum {string}
                      */
@@ -110561,6 +120348,11 @@ export interface operations {
                      */
                     secret_scanning_generic_secrets?: "enabled" | "disabled" | "not_set";
                     /**
+                     * @description The enablement status of generic secrets push protection
+                     * @enum {string}
+                     */
+                    secret_scanning_generic_secrets_push_protection?: "enabled" | "disabled" | "not_set";
+                    /**
                      * @description The enablement status of secret scanning delegated alert dismissal
                      * @enum {string}
                      */
@@ -110600,6 +120392,35 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Bad Request because of a global configuration, incompatible parameters, or an attempt to update attributes of an enterprise-owned configuration. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["basic-error"];
+                };
+            };
+            403: components["responses"]["forbidden"];
+            404: components["responses"]["not_found"];
+            /** @description Conflict because security configuration work is already in progress. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["basic-error"];
+                };
+            };
+            /** @description Validation failed because of invalid enforcement values, unavailable security products, an attempt to change enterprise-enforced enforcement, or an invalid configuration. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["validation-error-simple"];
+                };
+            };
         };
     };
     "code-security/attach-configuration": {
@@ -110629,7 +120450,35 @@ export interface operations {
         };
         responses: {
             202: components["responses"]["accepted"];
+            400: components["responses"]["bad_request"];
             403: components["responses"]["forbidden"];
+            404: components["responses"]["not_found"];
+            /**
+             * @description Conflict because security configuration work is already in progress for the
+             *     organization, security configuration changes are blocked for the organization,
+             *     or another organization in the same enterprise is applying security configurations.
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["basic-error"];
+                };
+            };
+            /**
+             * @description Validation failed because the body does not match the request schema, `scope`
+             *     is `selected` but `selected_repository_ids` is missing or empty, or a non-empty
+             *     `selected_repository_ids` array is provided for another scope.
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["validation-error-simple"];
+                };
+            };
         };
     };
     "code-security/set-configuration-as-default": {
@@ -110674,6 +120523,15 @@ export interface operations {
             };
             403: components["responses"]["forbidden"];
             404: components["responses"]["not_found"];
+            /** @description Validation failed because a public default is not supported in the current environment. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["validation-error-simple"];
+                };
+            };
         };
     };
     "code-security/get-repositories-for-configuration": {
@@ -110712,8 +120570,26 @@ export interface operations {
                     "application/json": components["schemas"]["code-security-configuration-repositories"][];
                 };
             };
+            /** @description Bad Request because of unsupported attachment statuses. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["basic-error"];
+                };
+            };
             403: components["responses"]["forbidden"];
             404: components["responses"]["not_found"];
+            /** @description Validation failed because `removed` and `detached` are requested together. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["validation-error-simple"];
+                };
+            };
         };
     };
     "codespaces/list-in-organization": {
@@ -111982,6 +121858,157 @@ export interface operations {
             500: components["responses"]["internal_error"];
         };
     };
+    "copilot/get-organization-code-review-runner": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The organization name. The name is not case sensitive. */
+                org: components["parameters"]["org"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The organization runner configuration. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["organization-copilot-code-review-runner"];
+                };
+            };
+            401: components["responses"]["requires_authentication"];
+            403: components["responses"]["forbidden"];
+            404: components["responses"]["not_found"];
+            503: components["responses"]["service_unavailable"];
+        };
+    };
+    "copilot/set-organization-code-review-runner": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The organization name. The name is not case sensitive. */
+                org: components["parameters"]["org"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * @description The type of runner. `standard` uses GitHub-hosted runners. `labeled` uses runners that match the labels or runner group.
+                     * @enum {string}
+                     */
+                    runner_type: "standard" | "labeled";
+                    /** @description The runner labels for a labeled runner. */
+                    runner_labels?: string[] | null;
+                    /** @description The runner group for a labeled runner. */
+                    runner_group_name?: string | null;
+                    /** @description Whether repositories can use their own runner configuration. */
+                    allow_repository_customization?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description The updated organization runner configuration. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["organization-copilot-code-review-runner"];
+                };
+            };
+            400: components["responses"]["bad_request"];
+            401: components["responses"]["requires_authentication"];
+            403: components["responses"]["forbidden"];
+            404: components["responses"]["not_found"];
+            422: components["responses"]["validation_failed_simple"];
+            503: components["responses"]["service_unavailable"];
+        };
+    };
+    "copilot/get-organization-code-review-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The organization name. The name is not case sensitive. */
+                org: components["parameters"]["org"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The organization settings. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["organization-copilot-code-review-settings"];
+                };
+            };
+            401: components["responses"]["requires_authentication"];
+            403: components["responses"]["forbidden"];
+            404: components["responses"]["not_found"];
+            503: components["responses"]["service_unavailable"];
+        };
+    };
+    "copilot/update-organization-code-review-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The organization name. The name is not case sensitive. */
+                org: components["parameters"]["org"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description The default review effort for repositories that do not choose their own. Use `inherit` to clear the organization's value. Only efforts listed in the settings' `available_review_efforts` are accepted, and a rejected effort's error message lists them. For more information, see [Review effort level](https://docs.github.com/copilot/concepts/agent-capabilities/agent-powered-workflows-and-operations/code-review#review-effort-level). */
+                    default_review_effort?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The updated organization settings. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["organization-copilot-code-review-settings"];
+                };
+            };
+            400: components["responses"]["bad_request"];
+            401: components["responses"]["requires_authentication"];
+            403: components["responses"]["forbidden"];
+            404: components["responses"]["not_found"];
+            /** @description The organization cannot change a submitted setting. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        documentation_url?: string;
+                        status?: string;
+                        /** @enum {string} */
+                        code: "SETTING_NOT_EDITABLE";
+                        settings: components["schemas"]["organization-copilot-code-review-settings"];
+                    };
+                };
+            };
+            422: components["responses"]["validation_failed_simple"];
+            503: components["responses"]["service_unavailable"];
+        };
+    };
     "copilot/get-copilot-coding-agent-permissions-organization": {
         parameters: {
             query?: never;
@@ -112419,6 +122446,78 @@ export interface operations {
             403: components["responses"]["forbidden"];
             404: components["responses"]["not_found"];
             500: components["responses"]["internal_error"];
+        };
+    };
+    "copilot/get-organization-code-review-policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The organization name. The name is not case sensitive. */
+                org: components["parameters"]["org"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The organization policy. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["organization-copilot-code-review-policy"];
+                };
+            };
+            401: components["responses"]["requires_authentication"];
+            403: components["responses"]["forbidden"];
+            404: components["responses"]["not_found"];
+        };
+    };
+    "copilot/set-organization-code-review-policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The organization name. The name is not case sensitive. */
+                org: components["parameters"]["org"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * @description The organization's Copilot code review policy.
+                     * @enum {string}
+                     */
+                    state: "enabled" | "disabled";
+                };
+            };
+        };
+        responses: {
+            204: components["responses"]["no_content"];
+            400: components["responses"]["bad_request"];
+            401: components["responses"]["requires_authentication"];
+            403: components["responses"]["forbidden"];
+            404: components["responses"]["not_found"];
+            /** @description The enterprise manages the policy. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        documentation_url?: string;
+                        status?: string;
+                        /** @enum {string} */
+                        code: "POLICY_MANAGED_BY_ENTERPRISE";
+                        policy: components["schemas"]["organization-copilot-code-review-policy"];
+                    };
+                };
+            };
+            422: components["responses"]["validation_failed_simple"];
         };
     };
     "dependabot/list-alerts-for-org": {
@@ -113801,7 +123900,7 @@ export interface operations {
                         /** @description The maximum number of open pull requests a user can have at one time */
                         max_open_pull_requests: number;
                         /** @description Whether draft pull requests count toward the pull request creation cap */
-                        include_drafts?: boolean;
+                        include_drafts: boolean;
                     };
                 };
             };
@@ -113853,7 +123952,7 @@ export interface operations {
                         /** @description The maximum number of open pull requests a user can have at one time */
                         max_open_pull_requests: number;
                         /** @description Whether draft pull requests count toward the pull request creation cap */
-                        include_drafts?: boolean;
+                        include_drafts: boolean;
                     };
                 };
             };
@@ -114147,7 +124246,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["organization-create-issue-type"];
+                "application/json": components["schemas"]["issue-type-request"];
             };
         };
         responses: {
@@ -114178,7 +124277,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["organization-update-issue-type"];
+                "application/json": components["schemas"]["issue-type-request"];
             };
         };
         responses: {
@@ -115887,10 +125986,10 @@ export interface operations {
                     /** @description An array of repository IDs that can access the organization private registry. You can only provide a list of repository IDs when `visibility` is set to `selected`. You can manage the list of selected repositories using the [Update a private registry for an organization](https://docs.github.com/rest/private-registries/organization-configurations#update-a-private-registry-for-an-organization) endpoint. This field should be omitted if `visibility` is set to `all` or `private`. */
                     selected_repository_ids?: number[];
                     /**
-                     * @description The authentication type for the private registry. Defaults to `token` if not specified. Use `oidc_azure`, `oidc_aws`, `oidc_jfrog`, `oidc_cloudsmith`, or `oidc_gcp` for OIDC authentication.
+                     * @description The authentication type for the private registry. Defaults to `token` if not specified. Use `oidc_azure`, `oidc_aws`, `oidc_jfrog`, `oidc_cloudsmith`, or `oidc_gcp` for OIDC authentication. Use `anonymous` for registries that do not require authentication; `username`, `encrypted_value`, and `key_id` must be omitted.
                      * @enum {string}
                      */
-                    auth_type?: "token" | "username_password" | "oidc_azure" | "oidc_aws" | "oidc_jfrog" | "oidc_cloudsmith" | "oidc_gcp";
+                    auth_type?: "token" | "username_password" | "oidc_azure" | "oidc_aws" | "oidc_jfrog" | "oidc_cloudsmith" | "oidc_gcp" | "anonymous";
                     /** @description The tenant ID of the Azure AD application. Required when `auth_type` is `oidc_azure`. */
                     tenant_id?: string;
                     /** @description The client ID of the Azure AD application. Required when `auth_type` is `oidc_azure`. */
@@ -116072,7 +126171,7 @@ export interface operations {
                      * @description The authentication type for the private registry. This field cannot be changed after creation. If provided, it must match the existing `auth_type` of the configuration. To change the authentication type, delete and recreate the configuration.
                      * @enum {string}
                      */
-                    auth_type?: "token" | "username_password" | "oidc_azure" | "oidc_aws" | "oidc_jfrog" | "oidc_cloudsmith" | "oidc_gcp";
+                    auth_type?: "token" | "username_password" | "oidc_azure" | "oidc_aws" | "oidc_jfrog" | "oidc_cloudsmith" | "oidc_gcp" | "anonymous";
                     /** @description The tenant ID of the Azure AD application. Required when `auth_type` is `oidc_azure`. */
                     tenant_id?: string;
                     /** @description The client ID of the Azure AD application. Required when `auth_type` is `oidc_azure`. */
@@ -116906,7 +127005,7 @@ export interface operations {
             content: {
                 "application/json": {
                     /** @description The array of custom properties to create or update. */
-                    properties: components["schemas"]["custom-property"][];
+                    properties: components["schemas"]["custom-property-batch-item-payload"][];
                 };
             };
         };
@@ -117176,7 +127275,20 @@ export interface operations {
     "repos/list-for-org": {
         parameters: {
             query?: {
-                /** @description Specifies the types of repositories you want returned. */
+                /**
+                 * @description Specifies the types of repositories you want returned.
+                 *
+                 *     - `all`: All repositories the caller can access in the organization.
+                 *     - `public`: Public repositories.
+                 *     - `private`: Private repositories.
+                 *     - `forks`: Repositories that are forks of another repository.
+                 *     - `sources`: Repositories that are not forks.
+                 *     - `member`: Repositories that the authenticated user has access to through direct collaboration or organization permissions, such as team membership or organization ownership.
+                 *
+                 *     These filters can overlap. For example, a fork can be public or private, and either a fork or a source repository can be returned by `member`. Only one `type` value can be specified per request. All results are subject to the caller's access permissions.
+                 *
+                 *     For more information, see "[Repository terminology](https://docs.github.com/repositories/creating-and-managing-repositories/about-repositories#repository-terminology)."
+                 */
                 type?: "all" | "public" | "private" | "forks" | "sources" | "member";
                 /** @description The property to sort the results by. */
                 sort?: "created" | "updated" | "pushed" | "full_name";
@@ -117301,7 +127413,7 @@ export interface operations {
                     delete_branch_on_merge?: boolean;
                     /**
                      * @deprecated
-                     * @description Either `true` to allow squash-merge commits to use pull request title, or `false` to use commit message. **This property is closing down. Please use `squash_merge_commit_title` instead.
+                     * @description Either `true` to allow squash-merge commits to use pull request title, or `false` to use commit message. **This property is closing down. Please use `squash_merge_commit_title` instead.**
                      * @default false
                      */
                     use_squash_pr_title_as_default?: boolean;
@@ -117501,7 +127613,13 @@ export interface operations {
     };
     "repos/get-org-rule-suite": {
         parameters: {
-            query?: never;
+            query?: {
+                /**
+                 * @description When set to `true`, the response will include additional metadata for pull request and required status check rule evaluation.
+                 *     Results are capped at 50 entries.
+                 */
+                include_metadata?: components["parameters"]["include-metadata"];
+            };
             header?: never;
             path: {
                 /** @description The organization name. The name is not case sensitive. */
@@ -117811,7 +127929,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["secret-scanning-custom-pattern"][];
+                    "application/json": components["schemas"]["secret-scanning-custom-pattern-with-dry-run"][];
                 };
             };
             403: components["responses"]["forbidden"];
@@ -118498,7 +128616,7 @@ export interface operations {
                 per_page?: components["parameters"]["per-page"];
                 /** @description The page number of the results to fetch. For more information, see "[Using pagination in the REST API](https://docs.github.com/rest/using-the-rest-api/using-pagination-in-the-rest-api)." */
                 page?: components["parameters"]["page"];
-                /** @description Filter team results by their type. For more information, see "[What kind of team should I use?](https://docs.github.com/enterprise-cloud@latest/admin/concepts/enterprise-fundamentals/teams-in-an-enterprise#what-kind-of-team-should-i-use)" */
+                /** @description Filter team results by their type. For more information, see "[What kind of team should I use?](https://docs.github.com/admin/concepts/enterprise-fundamentals/teams-in-an-enterprise#what-kind-of-team-should-i-use)" */
                 team_type?: components["parameters"]["team-type"];
             };
             header?: never;
@@ -118712,6 +128830,155 @@ export interface operations {
             403: components["responses"]["forbidden"];
             404: components["responses"]["not_found"];
             422: components["responses"]["validation_failed"];
+        };
+    };
+    "copilot/get-copilot-team-customizations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The organization name. The name is not case sensitive. */
+                org: components["parameters"]["org"];
+                /** @description The slug of the team name. */
+                team_slug: components["parameters"]["team-slug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Plugins assigned to the team, keyed by `PLUGIN@MARKETPLACE`. */
+                        pluginAssignments?: {
+                            [key: string]: {
+                                /**
+                                 * @description The assignment state.
+                                 * @enum {string}
+                                 */
+                                state?: "defaultEnabled";
+                            };
+                        };
+                        /** @description Additional plugin marketplaces available to the team, keyed by marketplace name. */
+                        extraKnownMarketplaces?: {
+                            [key: string]: Record<string, never>;
+                        };
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            401: components["responses"]["requires_authentication"];
+            403: components["responses"]["forbidden"];
+            404: components["responses"]["not_found"];
+            409: components["responses"]["conflict"];
+            422: components["responses"]["validation_failed_simple"];
+            500: components["responses"]["internal_error"];
+            503: components["responses"]["service_unavailable"];
+        };
+    };
+    "copilot/set-copilot-team-customizations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The organization name. The name is not case sensitive. */
+                org: components["parameters"]["org"];
+                /** @description The slug of the team name. */
+                team_slug: components["parameters"]["team-slug"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Plugins assigned to the team, keyed by `PLUGIN@MARKETPLACE`. */
+                    pluginAssignments?: {
+                        [key: string]: {
+                            /**
+                             * @description The assignment state.
+                             * @enum {string}
+                             */
+                            state?: "defaultEnabled";
+                        };
+                    };
+                    /** @description Additional plugin marketplaces available to the team, keyed by marketplace name. */
+                    extraKnownMarketplaces?: {
+                        [key: string]: Record<string, never>;
+                    };
+                } & {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            /** @description Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Plugins assigned to the team, keyed by `PLUGIN@MARKETPLACE`. */
+                        pluginAssignments?: {
+                            [key: string]: {
+                                /**
+                                 * @description The assignment state.
+                                 * @enum {string}
+                                 */
+                                state?: "defaultEnabled";
+                            };
+                        };
+                        /** @description Additional plugin marketplaces available to the team, keyed by marketplace name. */
+                        extraKnownMarketplaces?: {
+                            [key: string]: Record<string, never>;
+                        };
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            401: components["responses"]["requires_authentication"];
+            403: components["responses"]["forbidden"];
+            404: components["responses"]["not_found"];
+            409: components["responses"]["conflict"];
+            422: components["responses"]["validation_failed_simple"];
+            500: components["responses"]["internal_error"];
+            503: components["responses"]["service_unavailable"];
+        };
+    };
+    "copilot/delete-copilot-team-customizations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The organization name. The name is not case sensitive. */
+                org: components["parameters"]["org"];
+                /** @description The slug of the team name. */
+                team_slug: components["parameters"]["team-slug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["requires_authentication"];
+            403: components["responses"]["forbidden"];
+            404: components["responses"]["not_found"];
+            409: components["responses"]["conflict"];
+            422: components["responses"]["validation_failed_simple"];
+            500: components["responses"]["internal_error"];
+            503: components["responses"]["service_unavailable"];
         };
     };
     "teams/list-pending-invitations-in-org": {
@@ -118955,7 +129222,7 @@ export interface operations {
                     "application/json": components["schemas"]["team-repository"];
                 };
             };
-            /** @description Response if team has permission for the repository. This is the response when the repository media type hasn't been provded in the Accept header. */
+            /** @description Response if team has permission for the repository. This is the response when the repository media type hasn't been provided in the Accept header. */
             204: {
                 headers: {
                     [name: string]: unknown;
@@ -118990,7 +129257,7 @@ export interface operations {
         requestBody?: {
             content: {
                 "application/json": {
-                    /** @description The permission to grant the team on this repository. We accept the following permissions to be set: `pull`, `triage`, `push`, `maintain`, `admin` and you can also specify a custom repository role name, if the owning organization has defined any. If no permission is specified, the team's `permission` attribute will be used to determine what permission to grant the team on this repository. */
+                    /** @description The permission to grant the team on this repository. We accept the following permissions to be set: `pull`, `triage`, `moderate`, `push`, `maintain`, `admin` and you can also specify a custom repository role name, if the owning organization has defined any. If no permission is specified, the team's `permission` attribute will be used to determine what permission to grant the team on this repository. */
                     permission?: string;
                 };
             };
@@ -119382,7 +129649,7 @@ export interface operations {
                     allow_update_branch?: boolean;
                     /**
                      * @deprecated
-                     * @description Either `true` to allow squash-merge commits to use pull request title, or `false` to use commit message. **This property is closing down. Please use `squash_merge_commit_title` instead.
+                     * @description Either `true` to allow squash-merge commits to use pull request title, or `false` to use commit message. **This property is closing down. Please use `squash_merge_commit_title` instead.**
                      * @default false
                      */
                     use_squash_pr_title_as_default?: boolean;
@@ -119989,7 +130256,7 @@ export interface operations {
                 repo: components["parameters"]["repo"];
                 /** @description The unique identifier of the job. */
                 job_id: components["parameters"]["job-id"];
-                /** @description The zero-based position number of the step in the job. */
+                /** @description The number assigned to the step, as shown in the `number` field of the workflow job's `steps` array. */
                 step_number: components["parameters"]["step-number"];
             };
             cookie?: never;
@@ -120750,7 +131017,7 @@ export interface operations {
                 repo: components["parameters"]["repo"];
                 /**
                  * @description The runner version to look up.
-                 * @example 2.300.0
+                 * @example 2.328.0
                  */
                 version: string;
             };
@@ -120767,19 +131034,19 @@ export interface operations {
                     "application/json": {
                         /**
                          * @description The runner version string.
-                         * @example 2.300.0
+                         * @example 2.328.0
                          */
                         runner_version: string;
                         /**
                          * Format: date-time
-                         * @description The date after which this runner version can no longer register. Null if no schedule is set.
-                         * @example 2026-08-01T00:00:00Z
+                         * @description The date after which this runner version can no longer register. Only set for runner versions below the minimum version required to register (currently 2.329.0); `null` for versions with no registration end date.
+                         * @example 2026-09-29T00:00:00Z
                          */
                         registration_deprecates_at?: string | null;
                         /**
                          * Format: date-time
-                         * @description The date after which jobs will no longer be dispatched to runners on this version.
-                         * @example 2026-09-01T00:00:00Z
+                         * @description The date after which jobs will no longer be dispatched to runners on this version. `null` when no newer runner release exists yet.
+                         * @example 2025-12-16T17:40:26Z
                          */
                         runtime_deprecates_at?: string | null;
                     };
@@ -121118,6 +131385,7 @@ export interface operations {
                     };
                 };
             };
+            304: components["responses"]["not_modified"];
         };
     };
     "actions/get-workflow-run": {
@@ -126337,7 +136605,7 @@ export interface operations {
                 /** @description Filter collaborators returned by their affiliation. `outside` means all outside collaborators of an organization-owned repository. `direct` means all collaborators with permissions to an organization-owned repository, regardless of organization membership status. `all` means all collaborators the authenticated user can see. */
                 affiliation?: "outside" | "direct" | "all";
                 /** @description Filter collaborators by the permissions they have on the repository. If not specified, all collaborators will be returned. */
-                permission?: "pull" | "triage" | "triage_plus" | "push" | "maintain" | "admin";
+                permission?: "pull" | "triage" | "moderate" | "push" | "maintain" | "admin";
                 /** @description The number of results per page (max 100). For more information, see "[Using pagination in the REST API](https://docs.github.com/rest/using-the-rest-api/using-pagination-in-the-rest-api)." */
                 per_page?: components["parameters"]["per-page"];
                 /** @description The page number of the results to fetch. For more information, see "[Using pagination in the REST API](https://docs.github.com/rest/using-the-rest-api/using-pagination-in-the-rest-api)." */
@@ -126417,7 +136685,7 @@ export interface operations {
             content: {
                 "application/json": {
                     /**
-                     * @description The permission to grant the collaborator. **Only valid on organization-owned repositories.** We accept the following permissions to be set: `pull`, `triage`, `triage_plus`, `push`, `maintain`, `admin` and you can also specify a custom repository role name, if the owning organization has defined any.
+                     * @description The permission to grant the collaborator. **Only valid on organization-owned repositories.** We accept the following permissions to be set: `pull`, `triage`, `moderate`, `push`, `maintain`, `admin` and you can also specify a custom repository role name, if the owning organization has defined any.
                      * @default push
                      */
                     permission?: string;
@@ -127469,6 +137737,82 @@ export interface operations {
             500: components["responses"]["internal_error"];
         };
     };
+    "copilot/get-repository-code-review-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The account owner of the repository. The name is not case sensitive. */
+                owner: components["parameters"]["owner"];
+                /** @description The name of the repository without the `.git` extension. The name is not case sensitive. */
+                repo: components["parameters"]["repo"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The repository settings. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["repository-copilot-code-review-settings"];
+                };
+            };
+            401: components["responses"]["requires_authentication"];
+            403: components["responses"]["forbidden"];
+            404: components["responses"]["not_found"];
+        };
+    };
+    "copilot/update-repository-code-review-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The account owner of the repository. The name is not case sensitive. */
+                owner: components["parameters"]["owner"];
+                /** @description The name of the repository without the `.git` extension. The name is not case sensitive. */
+                repo: components["parameters"]["repo"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description The review effort for the repository. Use `inherit` to clear the repository's value. Only efforts listed in the settings' `available_review_efforts` are accepted, and a rejected effort's error message lists them. For more information, see [Review effort level](https://docs.github.com/copilot/concepts/agent-capabilities/agent-powered-workflows-and-operations/code-review#review-effort-level). */
+                    review_effort?: string;
+                    /**
+                     * @description Which review comment severities Copilot code review leaves out. Can only be set when the severity filter is available for the repository.
+                     * @enum {string}
+                     */
+                    severity_filter?: "no_filter" | "low" | "low_and_medium";
+                    /** @description Whether reviews use the repository's custom instructions. */
+                    custom_instructions_enabled?: boolean;
+                    /** @description Whether reviews can use MCP servers. */
+                    mcp_enabled?: boolean;
+                    /** @description Whether reviews can use public repository search. Can only be set when the public repository search setting is available for the repository. */
+                    cross_repo_context_enabled?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description The updated repository settings. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["repository-copilot-code-review-settings"];
+                };
+            };
+            400: components["responses"]["bad_request"];
+            401: components["responses"]["requires_authentication"];
+            403: components["responses"]["forbidden"];
+            404: components["responses"]["not_found"];
+            422: components["responses"]["validation_failed_simple"];
+        };
+    };
     "dependabot/list-alerts-for-repo": {
         parameters: {
             query?: {
@@ -127681,6 +138025,69 @@ export interface operations {
             409: components["responses"]["conflict"];
             410: components["responses"]["gone"];
             422: components["responses"]["validation_failed_simple"];
+            503: components["responses"]["service_unavailable"];
+        };
+    };
+    "dependabot/get-repository-runner-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The account owner of the repository. The name is not case sensitive. */
+                owner: components["parameters"]["owner"];
+                /** @description The name of the repository without the `.git` extension. The name is not case sensitive. */
+                repo: components["parameters"]["repo"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["dependabot-runner-settings"];
+                };
+            };
+            401: components["responses"]["requires_authentication"];
+            403: components["responses"]["forbidden"];
+            404: components["responses"]["not_found"];
+        };
+    };
+    "dependabot/set-repository-runner-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The account owner of the repository. The name is not case sensitive. */
+                owner: components["parameters"]["owner"];
+                /** @description The name of the repository without the `.git` extension. The name is not case sensitive. */
+                repo: components["parameters"]["repo"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["dependabot-runner-settings-update"];
+            };
+        };
+        responses: {
+            /** @description Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["dependabot-runner-settings"];
+                };
+            };
+            400: components["responses"]["bad_request"];
+            401: components["responses"]["requires_authentication"];
+            403: components["responses"]["forbidden"];
+            404: components["responses"]["not_found"];
+            422: components["responses"]["validation_failed"];
         };
     };
     "dependabot/list-repo-secrets": {
@@ -130800,7 +141207,7 @@ export interface operations {
                         /** @description The maximum number of open pull requests a user can have at one time */
                         max_open_pull_requests: number;
                         /** @description Whether draft pull requests count toward the pull request creation cap */
-                        include_drafts?: boolean;
+                        include_drafts: boolean;
                     };
                 };
             };
@@ -130854,7 +141261,7 @@ export interface operations {
                         /** @description The maximum number of open pull requests a user can have at one time */
                         max_open_pull_requests: number;
                         /** @description Whether draft pull requests count toward the pull request creation cap */
-                        include_drafts?: boolean;
+                        include_drafts: boolean;
                     };
                 };
             };
@@ -130946,10 +141353,10 @@ export interface operations {
             content: {
                 "application/json": {
                     /**
-                     * @description The permissions that the associated user will have on the repository. Valid values are `read`, `write`, `maintain`, `triage`, and `admin`.
+                     * @description The permissions that the associated user will have on the repository. Valid values are `read`, `write`, `maintain`, `triage`, `moderate`, and `admin`.
                      * @enum {string}
                      */
-                    permissions?: "read" | "write" | "maintain" | "triage" | "admin";
+                    permissions?: "read" | "write" | "maintain" | "triage" | "moderate" | "admin";
                 };
             };
         };
@@ -131009,10 +141416,10 @@ export interface operations {
                 /**
                  * @description A comma-separated list of issue field filters in `field_slug:value` format.
                  *     Only issues matching all specified field values are returned.
-                 *     Requires issue fields to be enabled for the repository. Issue fields are
-                 *     not available for user-owned repositories, and field availability for
-                 *     organization-owned public repositories depends on the organization's
-                 *     visibility settings. For example, `priority:Urgent,severity:High` filters
+                 *     Requires issue fields to be enabled for the repository. Supports both
+                 *     user-owned and organization-owned repositories. Field availability depends
+                 *     on the owner's issue field visibility settings and the caller's access.
+                 *     For example, `priority:Urgent,severity:High` filters
                  *     issues where the `priority` field is `Urgent` AND the `severity` field is
                  *     `High`.
                  */
@@ -131075,6 +141482,11 @@ export interface operations {
                     title: string | number;
                     /** @description The contents of the issue. */
                     body?: string;
+                    /**
+                     * @description The initial status of the issue. Can be `Backlog`, `Todo`, `In progress`, or `In review`. If omitted, the issue starts in `Backlog`. If you do not have permission to set the status, the supplied value is ignored and the issue starts in `Backlog`. Cannot be `null` or an empty string. Ignored when issue statuses aren't available in the repository. Issue statuses are in public preview and subject to change.
+                     * @example In progress
+                     */
+                    status?: string;
                     /** @description Login for the user that this issue should be assigned to. _NOTE: Only users with push access can set the assignee for new issues. The assignee is silently dropped otherwise. **This field is closing down.**_ */
                     assignee?: string | null;
                     milestone?: (string | number) | null;
@@ -131087,7 +141499,7 @@ export interface operations {
                     })[];
                     /** @description Logins for Users to assign to this issue. _NOTE: Only users with push access can set assignees for new issues. Assignees are silently dropped otherwise._ */
                     assignees?: string[];
-                    /** @description An array of issue field values to set on this issue. Each field value must include the field ID and the value to set. Issue fields are only available for organization-owned repositories with the feature enabled. Field values are silently dropped otherwise. */
+                    /** @description An array of issue field values to set on this issue. Each field value must include the field ID and the value to set. Issue fields must be enabled for the repository owner. Field values are silently dropped otherwise. */
                     issue_field_values?: {
                         /** @description The ID of the issue field to set */
                         field_id: number;
@@ -131544,12 +141956,17 @@ export interface operations {
                      */
                     state?: "open" | "closed";
                     /**
+                     * @description The status to give the issue. Can be `Backlog`, `Todo`, `In progress`, `In review`, `Done`, `Not planned`, or `Duplicate`. If omitted, the current status is preserved unless `state` or `state_reason` changes. Setting a status also updates `state` and `state_reason` as needed. If provided, `state` and `state_reason` must be consistent with the requested status. Changing the status to `Duplicate` requires `duplicate_issue_id`. Cannot be `null` or an empty string. The status and other applied field changes are saved together. If the status cannot be saved, those field changes are rolled back. Ignored when issue statuses aren't available in the repository. Issue statuses are in public preview and subject to change.
+                     * @example In progress
+                     */
+                    status?: string;
+                    /**
                      * @description The reason for the state change. Ignored unless `state` is changed.
                      * @example not_planned
                      * @enum {string|null}
                      */
                     state_reason?: "completed" | "not_planned" | "duplicate" | "reopened" | null;
-                    /** @description The ID of the issue to mark as the canonical duplicate when `state_reason` is `duplicate`. The issue must exist and be accessible to the authenticated user. Ignored when `state_reason` is not `duplicate`. */
+                    /** @description The ID of the issue that this issue duplicates, used when marking this issue as a duplicate with `status: Duplicate` or `state_reason: duplicate`. The issue must exist and be accessible to the authenticated user. */
                     duplicate_issue_id?: number;
                     milestone?: (string | number) | null;
                     /** @description Labels to associate with this issue. Pass one or more labels to _replace_ the set of labels on this issue. Send an empty array (`[]`) to clear all labels from the issue. Only users with push access can set labels for issues. Without push access to the repository, label changes are silently dropped. */
@@ -131696,6 +142113,285 @@ export interface operations {
             404: components["responses"]["not_found"];
             410: components["responses"]["gone"];
             422: components["responses"]["validation_failed"];
+            503: components["responses"]["service_unavailable"];
+        };
+    };
+    "issues/list-issue-artifacts": {
+        parameters: {
+            query?: {
+                /** @description The artifact type to return. */
+                type?: "generic" | "link" | "plan" | "embedded_html";
+                /** @description The number of results per page (max 100). For more information, see "[Using pagination in the REST API](https://docs.github.com/rest/using-the-rest-api/using-pagination-in-the-rest-api)." */
+                per_page?: components["parameters"]["per-page"];
+                /** @description The page number of the results to fetch. For more information, see "[Using pagination in the REST API](https://docs.github.com/rest/using-the-rest-api/using-pagination-in-the-rest-api)." */
+                page?: components["parameters"]["page"];
+            };
+            header?: never;
+            path: {
+                /** @description The account owner of the repository. The name is not case sensitive. */
+                owner: components["parameters"]["owner"];
+                /** @description The name of the repository without the `.git` extension. The name is not case sensitive. */
+                repo: components["parameters"]["repo"];
+                /** @description The number that identifies the issue. */
+                issue_number: components["parameters"]["issue-number"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A list of artifacts attached to the issue. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["issue-artifact"][];
+                };
+            };
+            404: components["responses"]["not_found"];
+            410: components["responses"]["gone"];
+            503: components["responses"]["service_unavailable"];
+        };
+    };
+    "issues/create-issue-artifact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The account owner of the repository. The name is not case sensitive. */
+                owner: components["parameters"]["owner"];
+                /** @description The name of the repository without the `.git` extension. The name is not case sensitive. */
+                repo: components["parameters"]["repo"];
+                /** @description The number that identifies the issue. */
+                issue_number: components["parameters"]["issue-number"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * @description The artifact type.
+                     * @default generic
+                     * @enum {string}
+                     */
+                    type?: "generic" | "link" | "plan" | "embedded_html";
+                    /** @description The human-readable name of the artifact. */
+                    name: string;
+                    /** @description The artifact content. For `embedded_html` artifacts, provide the HTML source. */
+                    body: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The created artifact. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["issue-artifact"];
+                };
+            };
+            403: components["responses"]["forbidden"];
+            404: components["responses"]["not_found"];
+            410: components["responses"]["gone"];
+            422: components["responses"]["validation_failed"];
+            /** @description Artifact writes are temporarily throttled. Retry after the indicated delay. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying the write. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["basic-error"];
+                };
+            };
+            500: components["responses"]["internal_error"];
+            503: components["responses"]["service_unavailable"];
+        };
+    };
+    "issues/get-issue-artifact": {
+        parameters: {
+            query?: {
+                /** @description The number of results per page (max 100). For more information, see "[Using pagination in the REST API](https://docs.github.com/rest/using-the-rest-api/using-pagination-in-the-rest-api)." */
+                per_page?: components["parameters"]["per-page"];
+                /** @description The page number of the results to fetch. For more information, see "[Using pagination in the REST API](https://docs.github.com/rest/using-the-rest-api/using-pagination-in-the-rest-api)." */
+                page?: components["parameters"]["page"];
+            };
+            header?: never;
+            path: {
+                /** @description The account owner of the repository. The name is not case sensitive. */
+                owner: components["parameters"]["owner"];
+                /** @description The name of the repository without the `.git` extension. The name is not case sensitive. */
+                repo: components["parameters"]["repo"];
+                /** @description The number that identifies the issue. */
+                issue_number: components["parameters"]["issue-number"];
+                /** @description The artifact number within the issue. */
+                artifact_number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The requested artifact. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["issue-artifact"] | {
+                        artifact: components["schemas"]["issue-artifact"];
+                        /** @description Whether another page of retained versions is available. */
+                        has_next_page: boolean;
+                        /** @description The number of retained artifact versions. */
+                        total_count: number;
+                        /** @description The artifact version history, ordered from newest to oldest. */
+                        versions: {
+                            /**
+                             * @description The sequential version number.
+                             * @example 2
+                             */
+                            version: number;
+                            /**
+                             * @description The artifact name at this version.
+                             * @example Updated implementation plan
+                             */
+                            name: string;
+                            /**
+                             * @description The artifact content at this version.
+                             * @example ## Updated plan
+                             *
+                             *     Build the feature in three phases.
+                             */
+                            body: string;
+                            /**
+                             * @description The artifact content at this version rendered as HTML, or `null` if rendering times out
+                             *     or is skipped to protect the response's time budget. The raw content remains available in `body`.
+                             * @example <h2>Updated plan</h2>
+                             *     <p>Build the feature in three phases.</p>
+                             */
+                            body_html: string | null;
+                            /**
+                             * Format: date-time
+                             * @description The time this version was created.
+                             * @example 2026-09-21T15:30:00Z
+                             */
+                            created_at: string | null;
+                            /** @description The user or integration that created this version. */
+                            actor: {
+                                /** @example monalisa */
+                                login: string;
+                                /**
+                                 * Format: int64
+                                 * @example 2
+                                 */
+                                id: number;
+                            } | null;
+                        }[];
+                    };
+                };
+            };
+            301: components["responses"]["moved_permanently"];
+            404: components["responses"]["not_found"];
+            410: components["responses"]["gone"];
+            503: components["responses"]["service_unavailable"];
+        };
+    };
+    "issues/delete-issue-artifact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The account owner of the repository. The name is not case sensitive. */
+                owner: components["parameters"]["owner"];
+                /** @description The name of the repository without the `.git` extension. The name is not case sensitive. */
+                repo: components["parameters"]["repo"];
+                /** @description The number that identifies the issue. */
+                issue_number: components["parameters"]["issue-number"];
+                /** @description The artifact number within the issue. */
+                artifact_number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The artifact was deleted successfully. No content is returned. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: components["responses"]["forbidden"];
+            404: components["responses"]["not_found"];
+            410: components["responses"]["gone"];
+            /** @description Artifact writes are temporarily throttled. Retry after the indicated delay. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying the write. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["basic-error"];
+                };
+            };
+            503: components["responses"]["service_unavailable"];
+        };
+    };
+    "issues/update-issue-artifact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The account owner of the repository. The name is not case sensitive. */
+                owner: components["parameters"]["owner"];
+                /** @description The name of the repository without the `.git` extension. The name is not case sensitive. */
+                repo: components["parameters"]["repo"];
+                /** @description The number that identifies the issue. */
+                issue_number: components["parameters"]["issue-number"];
+                /** @description The artifact number within the issue. */
+                artifact_number: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description The new human-readable name of the artifact. */
+                    name?: string;
+                    /** @description The new artifact content. */
+                    body?: string;
+                } | unknown | unknown;
+            };
+        };
+        responses: {
+            /** @description The updated artifact. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["issue-artifact"];
+                };
+            };
+            403: components["responses"]["forbidden"];
+            404: components["responses"]["not_found"];
+            410: components["responses"]["gone"];
+            422: components["responses"]["validation_failed"];
+            /** @description Artifact writes are temporarily throttled. Retry after the indicated delay. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying the write. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["basic-error"];
+                };
+            };
             503: components["responses"]["service_unavailable"];
         };
     };
@@ -133744,6 +144440,8 @@ export interface operations {
             query?: {
                 /** @description If `true`, show notifications marked as read. */
                 all?: components["parameters"]["all"];
+                /** @description Whether to return only done notifications (`true`) or exclude them (`false`). When omitted, notifications are not filtered by done status. Use `all=true&is_done=true` for done notifications or `all=true&is_done=false` for both read and unread inbox notifications. If `all` is omitted or `false`, `is_done=true` returns no notifications. */
+                is_done?: boolean;
                 /** @description If `true`, only shows notifications in which the user is directly participating or mentioned. */
                 participating?: components["parameters"]["participating"];
                 /** @description Only show results that were last updated after the given time. This is a timestamp in [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) format: `YYYY-MM-DDTHH:MM:SSZ`. */
@@ -134223,6 +144921,32 @@ export interface operations {
                 };
                 content?: never;
             };
+        };
+    };
+    "repos/list-planning-statuses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The account owner of the repository. The name is not case sensitive. */
+                owner: components["parameters"]["owner"];
+                /** @description The name of the repository without the `.git` extension. The name is not case sensitive. */
+                repo: components["parameters"]["repo"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Available planning statuses in display order */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["planning-status"][];
+                };
+            };
+            404: components["responses"]["not_found"];
         };
     };
     "repos/check-private-vulnerability-reporting": {
@@ -135012,6 +145736,87 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["commit"][];
+                };
+            };
+        };
+    };
+    "pulls/request-copilot-code-review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The account owner of the repository. The name is not case sensitive. */
+                owner: components["parameters"]["owner"];
+                /** @description The name of the repository without the `.git` extension. The name is not case sensitive. */
+                repo: components["parameters"]["repo"];
+                /** @description The number that identifies the pull request. */
+                pull_number: components["parameters"]["pull-number"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** @description The effort level to use for the Copilot code review. Omit to use the default effort level. Only effort levels available for the repository and actor are accepted. For more information, see [Review effort level](https://docs.github.com/copilot/concepts/agent-capabilities/agent-powered-workflows-and-operations/code-review#review-effort-level). */
+                    review_effort?: string;
+                } | null;
+            };
+        };
+        responses: {
+            /** @description Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["copilot-code-review-request"];
+                };
+            };
+            401: components["responses"]["requires_authentication"];
+            /** @description Forbidden. `failure_reason` is `ACTOR_FLAGGED` when the actor, repository owner, or requesting application owner has been flagged; it is absent for other authorization failures. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["copilot-code-review-request-denied"];
+                };
+            };
+            404: components["responses"]["not_found"];
+            /** @description Conflict, a Copilot code review request is already pending for this pull request */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["copilot-code-review-request-denied"];
+                };
+            };
+            /** @description Validation failed. `failure_reason` is present for a stable business denial (the actor or repository is not eligible, the actor has no quota remaining, or the licensing organization is unavailable) and absent when the request body fails generic request validation. `failure_reason` is `INVALID_REVIEW_EFFORT` when the requested `review_effort` is unrecognized or not available for the repository and actor, and `message` lists the available effort levels. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["copilot-code-review-request-denied"];
+                };
+            };
+            /** @description Too many requests. The per-actor or per-owner Copilot code review request rate limit has been exceeded. `failure_reason` is `RATE_LIMITED`. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["copilot-code-review-request-denied"];
+                };
+            };
+            /** @description Service unavailable, Copilot code review cannot be serviced right now */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["copilot-code-review-request-denied"];
                 };
             };
         };
@@ -136607,7 +147412,13 @@ export interface operations {
     };
     "repos/get-repo-rule-suite": {
         parameters: {
-            query?: never;
+            query?: {
+                /**
+                 * @description When set to `true`, the response will include additional metadata for pull request and required status check rule evaluation.
+                 *     Results are capped at 50 entries.
+                 */
+                include_metadata?: components["parameters"]["include-metadata"];
+            };
             header?: never;
             path: {
                 /** @description The account owner of the repository. The name is not case sensitive. */
@@ -137091,7 +147902,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["secret-scanning-custom-pattern"][];
+                    "application/json": components["schemas"]["secret-scanning-custom-pattern-with-dry-run"][];
                 };
             };
             403: components["responses"]["forbidden"];
@@ -137497,6 +148308,158 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["repository-advisory"];
+                };
+            };
+            403: components["responses"]["forbidden"];
+            404: components["responses"]["not_found"];
+            /** @description Validation failed, or the endpoint has been spammed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["validation-error"];
+                };
+            };
+        };
+    };
+    "security-advisories/list-repository-advisory-comments": {
+        parameters: {
+            query?: {
+                /** @description Only show results that were last updated after the given time. This is a timestamp in [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) format: `YYYY-MM-DDTHH:MM:SSZ`. */
+                since?: components["parameters"]["since"];
+                /** @description The number of results per page (max 100). For more information, see "[Using pagination in the REST API](https://docs.github.com/rest/using-the-rest-api/using-pagination-in-the-rest-api)." */
+                per_page?: components["parameters"]["per-page"];
+                /** @description The page number of the results to fetch. For more information, see "[Using pagination in the REST API](https://docs.github.com/rest/using-the-rest-api/using-pagination-in-the-rest-api)." */
+                page?: components["parameters"]["page"];
+            };
+            header?: never;
+            path: {
+                /** @description The account owner of the repository. The name is not case sensitive. */
+                owner: components["parameters"]["owner"];
+                /** @description The name of the repository without the `.git` extension. The name is not case sensitive. */
+                repo: components["parameters"]["repo"];
+                /** @description The GHSA (GitHub Security Advisory) identifier of the advisory. */
+                ghsa_id: components["parameters"]["ghsa_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Response */
+            200: {
+                headers: {
+                    Link: components["headers"]["link"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["repository-advisory-comment"][];
+                };
+            };
+            403: components["responses"]["forbidden"];
+            404: components["responses"]["not_found"];
+        };
+    };
+    "security-advisories/create-repository-advisory-comment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The account owner of the repository. The name is not case sensitive. */
+                owner: components["parameters"]["owner"];
+                /** @description The name of the repository without the `.git` extension. The name is not case sensitive. */
+                repo: components["parameters"]["repo"];
+                /** @description The GHSA (GitHub Security Advisory) identifier of the advisory. */
+                ghsa_id: components["parameters"]["ghsa_id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description The contents of the comment. */
+                    body: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["repository-advisory-comment"];
+                };
+            };
+            403: components["responses"]["forbidden"];
+            404: components["responses"]["not_found"];
+            422: components["responses"]["validation_failed"];
+        };
+    };
+    "security-advisories/get-repository-advisory-comment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The account owner of the repository. The name is not case sensitive. */
+                owner: components["parameters"]["owner"];
+                /** @description The name of the repository without the `.git` extension. The name is not case sensitive. */
+                repo: components["parameters"]["repo"];
+                /** @description The GHSA (GitHub Security Advisory) identifier of the advisory. */
+                ghsa_id: components["parameters"]["ghsa_id"];
+                /** @description The unique identifier of the comment. */
+                comment_id: components["parameters"]["comment-id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["repository-advisory-comment"];
+                };
+            };
+            403: components["responses"]["forbidden"];
+            404: components["responses"]["not_found"];
+        };
+    };
+    "security-advisories/update-repository-advisory-comment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The account owner of the repository. The name is not case sensitive. */
+                owner: components["parameters"]["owner"];
+                /** @description The name of the repository without the `.git` extension. The name is not case sensitive. */
+                repo: components["parameters"]["repo"];
+                /** @description The GHSA (GitHub Security Advisory) identifier of the advisory. */
+                ghsa_id: components["parameters"]["ghsa_id"];
+                /** @description The unique identifier of the comment. */
+                comment_id: components["parameters"]["comment-id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description The contents of the comment. */
+                    body: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["repository-advisory-comment"];
                 };
             };
             403: components["responses"]["forbidden"];
@@ -138697,6 +149660,13 @@ export interface operations {
                      * @default false
                      */
                     private?: boolean;
+                    /**
+                     * @description The custom properties for the new repository. The keys are the custom property names, and the values are the corresponding custom property values.
+                     *     During rollout, this parameter is available only for organization-owned repositories when template repository custom properties support has been enabled for the destination organization. Otherwise, providing this parameter returns HTTP 422.
+                     */
+                    custom_properties?: {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };
@@ -139301,7 +150271,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Not Found if team synchronization is setup */
+            /** @description Not Found if team synchronization is set up */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -139509,7 +150479,7 @@ export interface operations {
                      * @description The permission to grant the team on this repository. If no permission is specified, the team's `permission` attribute will be used to determine what permission to grant the team on this repository.
                      * @enum {string}
                      */
-                    permission?: "pull" | "push" | "admin";
+                    permission?: "pull" | "moderate" | "push" | "admin";
                 };
             };
         };
@@ -141039,6 +152009,198 @@ export interface operations {
                 };
                 content?: never;
             };
+        };
+    };
+    "users/list-issue-fields-for-authenticated-user": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["user-issue-field"][];
+                };
+            };
+            404: components["responses"]["not_found"];
+        };
+    };
+    "users/create-issue-field-for-authenticated-user": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["user-create-issue-field"];
+            };
+        };
+        responses: {
+            /** @description Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["user-issue-field"];
+                };
+            };
+            404: components["responses"]["not_found"];
+            422: components["responses"]["validation_failed_simple"];
+        };
+    };
+    "users/delete-issue-field-for-authenticated-user": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The unique identifier of the issue field. */
+                issue_field_id: components["parameters"]["issue-field-id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: components["responses"]["no_content"];
+            404: components["responses"]["not_found"];
+            422: components["responses"]["validation_failed_simple"];
+        };
+    };
+    "users/update-issue-field-for-authenticated-user": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The unique identifier of the issue field. */
+                issue_field_id: components["parameters"]["issue-field-id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["user-update-issue-field"];
+            };
+        };
+        responses: {
+            /** @description Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["user-issue-field"];
+                };
+            };
+            404: components["responses"]["not_found"];
+            422: components["responses"]["validation_failed_simple"];
+        };
+    };
+    "users/list-issue-types-for-authenticated-user": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["issue-type"][];
+                };
+            };
+            404: components["responses"]["not_found"];
+        };
+    };
+    "users/create-issue-type-for-authenticated-user": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["issue-type-request"];
+            };
+        };
+        responses: {
+            /** @description Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["issue-type"];
+                };
+            };
+            404: components["responses"]["not_found"];
+            422: components["responses"]["validation_failed_simple"];
+        };
+    };
+    "users/update-issue-type-for-authenticated-user": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The unique identifier of the issue type. */
+                issue_type_id: components["parameters"]["issue-type-id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["issue-type-request"];
+            };
+        };
+        responses: {
+            /** @description Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["issue-type"];
+                };
+            };
+            404: components["responses"]["not_found"];
+            422: components["responses"]["validation_failed_simple"];
+        };
+    };
+    "users/delete-issue-type-for-authenticated-user": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The unique identifier of the issue type. */
+                issue_type_id: components["parameters"]["issue-type-id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["not_found"];
+            422: components["responses"]["validation_failed_simple"];
         };
     };
     "issues/list-for-authenticated-user": {

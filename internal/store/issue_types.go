@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-// IssueType is an organization-level issue type definition.
+// IssueType is an account-level issue type definition.
 type IssueType struct {
 	ID          int       `json:"id"`
 	NodeID      string    `json:"node_id"`
@@ -34,12 +34,12 @@ func (st *Store) ListIssueTypes(orgLogin string) []*IssueType {
 }
 
 // GetAssignableIssueTypeForRepo returns an enabled issue type owned by the
-// repository's organization. User-owned repositories do not have issue types.
+// repository's owner.
 func (st *Store) GetAssignableIssueTypeForRepo(repo *Repo, id int) *IssueType {
 	if id <= 0 {
 		return nil
 	}
-	orgLogin := OrgLoginForIssueTypeRepo(repo)
+	orgLogin := IssueCatalogOwnerForRepo(repo)
 	if orgLogin == "" {
 		return nil
 	}
@@ -53,13 +53,13 @@ func (st *Store) GetAssignableIssueTypeForRepo(repo *Repo, id int) *IssueType {
 }
 
 // IssueTypeForIssueLocked resolves the issue's assigned type; call with st.Mu
-// held. Returns nil when the repo is gone, not org-owned, or the type was removed.
+// held. Returns nil when the repo is gone or the type was removed.
 func (st *Store) IssueTypeForIssueLocked(issue *Issue) *IssueType {
 	if issue == nil || issue.IssueTypeID == 0 {
 		return nil
 	}
 	repo := st.Repos[issue.RepoID]
-	orgLogin := OrgLoginForIssueTypeRepo(repo)
+	orgLogin := IssueCatalogOwnerForRepo(repo)
 	if orgLogin == "" {
 		return nil
 	}
@@ -128,13 +128,22 @@ func (st *Store) DeleteIssueType(orgLogin string, id int) bool {
 	return true
 }
 
-func OrgLoginForIssueTypeRepo(repo *Repo) string {
-	if repo == nil || repo.OwnerType != "Organization" {
+func IssueCatalogOwnerForRepo(repo *Repo) string {
+	if repo == nil {
 		return ""
+	}
+	if repo.OwnerType == "User" {
+		return UserIssueCatalogOwner(repo.OwnerID)
 	}
 	owner, _, ok := strings.Cut(repo.FullName, "/")
 	if !ok {
 		return ""
 	}
 	return owner
+}
+
+// UserIssueCatalogOwner uses the immutable account ID in a namespace that
+// organization logins cannot overlap.
+func UserIssueCatalogOwner(userID int) string {
+	return fmt.Sprintf("user:%d", userID)
 }

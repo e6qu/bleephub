@@ -20,6 +20,9 @@ const (
 	ScopeOrgAdministration PermScope = "organization_administration"
 	ScopeOrganizationHooks PermScope = "organization_hooks"
 	ScopeSecurityEvents    PermScope = "security_events"
+
+	ScopeRepositoryAdvisories PermScope = "repository_advisories"
+
 	ScopeDependabotSecrets PermScope = "dependabot_secrets" // #nosec G101 -- permission name, not a secret
 	ScopeCodespaces        PermScope = "codespaces"
 	ScopeReactions         PermScope = "reactions"

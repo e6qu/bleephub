@@ -458,7 +458,7 @@ func TestGraphQLIssueOrgMutationsRefuseAnotherOrganizationsOwner(t *testing.T) {
 		if fields := s.store.ListIssueFields(f.org.Login); len(fields) != 1 || fields[0].Name != "Seeded Field" {
 			t.Errorf("%s: the organization's issue fields were changed: %+v", tc.name, fields)
 		}
-		if values := s.store.ListIssueFieldValues(f.org.Login, f.issue.ID); len(values) != 0 {
+		if values := s.store.ListIssueFieldValues(f.org.Login, f.issue.ID, true); len(values) != 0 {
 			t.Errorf("%s: an issue field value was written: %+v", tc.name, values)
 		}
 	}
@@ -738,14 +738,14 @@ func TestGraphQLIssueTypeAndFieldMutationsWriteTheOrganization(t *testing.T) {
 				"singleSelectOptionId": fmt.Sprintf("IFO_kwDO%08d", created2.Options[0].ID),
 			}},
 		})
-	values := s.store.ListIssueFieldValues(f.org.Login, f.issue.ID)
+	values := s.store.ListIssueFieldValues(f.org.Login, f.issue.ID, true)
 	if len(values) != 1 {
 		t.Fatalf("setIssueFieldValue wrote %d values, want 1: %+v", len(values), values)
 	}
 
 	post(`mutation($input:DeleteIssueFieldValueInput!){deleteIssueFieldValue(input:$input){success}}`,
 		map[string]interface{}{"issueId": f.issue.NodeID, "fieldId": fieldNodeID})
-	if values := s.store.ListIssueFieldValues(f.org.Login, f.issue.ID); len(values) != 0 {
+	if values := s.store.ListIssueFieldValues(f.org.Login, f.issue.ID, true); len(values) != 0 {
 		t.Fatalf("deleteIssueFieldValue left the value: %+v", values)
 	}
 

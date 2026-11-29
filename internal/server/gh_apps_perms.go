@@ -866,6 +866,15 @@ func fineGrainedPATPermissionForPattern(pattern, method string) (store.PermScope
 	if strings.Contains(lower, "/orgs/{org}/repos") {
 		return store.ScopeMetadata, level
 	}
+	if strings.Contains(lower, "/dependabot/runner-settings") {
+		return store.ScopeAdministration, level
+	}
+	if strings.Contains(lower, "/security-advisories/") && strings.Contains(lower, "/comments") {
+		return store.ScopeRepositoryAdvisories, level
+	}
+	if strings.Contains(lower, "/planning-statuses") {
+		return store.ScopeIssues, level
+	}
 	if strings.Contains(lower, "/copilot-spaces") {
 		return store.ScopeCopilotSpaces, level
 	}
@@ -1069,6 +1078,9 @@ var classicScopeGrants = map[store.PermScope][]classicScopeGrant{
 		{"user", store.PermWrite}, {"read:user", store.PermRead}, {"repo", store.PermWrite},
 	},
 	store.ScopeOrgExternalProperties: {{"admin:org", store.PermAdmin}},
+	store.ScopeRepositoryAdvisories: {
+		{"repo", store.PermWrite}, {"repository_advisories:read", store.PermRead}, {"repository_advisories:write", store.PermWrite},
+	},
 }
 
 // allPermScopes enumerates every permission constant.
@@ -1079,7 +1091,7 @@ var allPermScopes = []store.PermScope{
 	store.ScopeChecks, store.ScopeSecrets, store.ScopeDeployments, store.ScopeAdministration, store.ScopeMembers,
 	store.ScopeOrgAdministration, store.ScopeOrganizationHooks, store.ScopeSecurityEvents, store.ScopeDependabotSecrets, store.ScopeCodespaces,
 	store.ScopeReactions, store.ScopeProjects, store.ScopePages, store.ScopePATRequests, store.ScopePATs, store.ScopeCopilotSpaces,
-	store.ScopeOrgExternalProperties,
+	store.ScopeOrgExternalProperties, store.ScopeRepositoryAdvisories,
 }
 
 func init() {

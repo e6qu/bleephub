@@ -297,6 +297,1099 @@
         "state_changing": false,
         "webhook_actions_event_review": false
       },
+      "operation_id": "agent-automations/list-automations",
+      "pagination": {
+        "parameters": [
+          "page",
+          "per_page"
+        ],
+        "required": true
+      },
+      "path": "/agents/automations",
+      "request": {
+        "body": {
+          "media_types": {},
+          "required": false
+        },
+        "parameters": [
+          {
+            "default": 1,
+            "in": "query",
+            "minimum": 1,
+            "name": "page",
+            "required": false,
+            "type": "integer"
+          },
+          {
+            "default": 30,
+            "in": "query",
+            "maximum": 100,
+            "minimum": 1,
+            "name": "per_page",
+            "required": false,
+            "type": "integer"
+          },
+          {
+            "enum": [
+              "personal",
+              "shared"
+            ],
+            "in": "query",
+            "name": "type",
+            "required": false,
+            "type": "string"
+          }
+        ]
+      },
+      "responses": {
+        "documented_statuses": [
+          "200",
+          "400",
+          "401"
+        ],
+        "redirect_statuses": []
+      }
+    },
+    {
+      "authorization": {
+        "alternatives": [],
+        "public": true
+      },
+      "conditional_requests": {
+        "documented": false,
+        "headers": []
+      },
+      "method": "GET",
+      "mutation_obligations": {
+        "failure_atomicity_review": false,
+        "persistence_reload_review": false,
+        "state_changing": false,
+        "webhook_actions_event_review": false
+      },
+      "operation_id": "agent-automations/list-repo-automations",
+      "pagination": {
+        "parameters": [
+          "page",
+          "per_page"
+        ],
+        "required": true
+      },
+      "path": "/agents/repos/{owner}/{repo}/automations",
+      "request": {
+        "body": {
+          "media_types": {},
+          "required": false
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "owner",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "path",
+            "name": "repo",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "default": 1,
+            "in": "query",
+            "minimum": 1,
+            "name": "page",
+            "required": false,
+            "type": "integer"
+          },
+          {
+            "default": 30,
+            "in": "query",
+            "maximum": 100,
+            "minimum": 1,
+            "name": "per_page",
+            "required": false,
+            "type": "integer"
+          },
+          {
+            "enum": [
+              "personal",
+              "shared"
+            ],
+            "in": "query",
+            "name": "type",
+            "required": false,
+            "type": "string"
+          }
+        ]
+      },
+      "responses": {
+        "documented_statuses": [
+          "200",
+          "400",
+          "401",
+          "404"
+        ],
+        "redirect_statuses": []
+      }
+    },
+    {
+      "authorization": {
+        "alternatives": [],
+        "public": true
+      },
+      "conditional_requests": {
+        "documented": false,
+        "headers": []
+      },
+      "method": "POST",
+      "mutation_obligations": {
+        "failure_atomicity_review": true,
+        "persistence_reload_review": true,
+        "state_changing": true,
+        "webhook_actions_event_review": true
+      },
+      "operation_id": "agent-automations/create-repo-automation",
+      "pagination": {
+        "parameters": [],
+        "required": false
+      },
+      "path": "/agents/repos/{owner}/{repo}/automations",
+      "request": {
+        "body": {
+          "media_types": {
+            "application/json": {
+              "properties": {
+                "continuous_history": {
+                  "type": "boolean"
+                },
+                "enabled": {
+                  "type": "boolean"
+                },
+                "model": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "prompt": {
+                  "type": "string"
+                },
+                "reasoning_effort": {},
+                "require_actor_write_permission": {
+                  "type": "boolean"
+                },
+                "tools": {
+                  "type": "array"
+                },
+                "triggers": {
+                  "type": "object"
+                },
+                "type": {
+                  "enum": [
+                    "personal",
+                    "shared"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required_fields": [
+                "name",
+                "prompt"
+              ],
+              "type": "object"
+            }
+          },
+          "required": true
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "owner",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "path",
+            "name": "repo",
+            "required": true,
+            "type": "string"
+          }
+        ]
+      },
+      "responses": {
+        "documented_statuses": [
+          "201",
+          "400",
+          "401",
+          "403",
+          "404",
+          "422"
+        ],
+        "redirect_statuses": []
+      }
+    },
+    {
+      "authorization": {
+        "alternatives": [],
+        "public": true
+      },
+      "conditional_requests": {
+        "documented": false,
+        "headers": []
+      },
+      "method": "GET",
+      "mutation_obligations": {
+        "failure_atomicity_review": false,
+        "persistence_reload_review": false,
+        "state_changing": false,
+        "webhook_actions_event_review": false
+      },
+      "operation_id": "agent-automations/list-available-repo-automation-tools",
+      "pagination": {
+        "parameters": [],
+        "required": false
+      },
+      "path": "/agents/repos/{owner}/{repo}/automations/available-tools",
+      "request": {
+        "body": {
+          "media_types": {},
+          "required": false
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "owner",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "path",
+            "name": "repo",
+            "required": true,
+            "type": "string"
+          }
+        ]
+      },
+      "responses": {
+        "documented_statuses": [
+          "200",
+          "401",
+          "404"
+        ],
+        "redirect_statuses": []
+      }
+    },
+    {
+      "authorization": {
+        "alternatives": [],
+        "public": true
+      },
+      "conditional_requests": {
+        "documented": false,
+        "headers": []
+      },
+      "method": "GET",
+      "mutation_obligations": {
+        "failure_atomicity_review": false,
+        "persistence_reload_review": false,
+        "state_changing": false,
+        "webhook_actions_event_review": false
+      },
+      "operation_id": "agent-automations/list-available-repo-automation-triggers",
+      "pagination": {
+        "parameters": [],
+        "required": false
+      },
+      "path": "/agents/repos/{owner}/{repo}/automations/available-triggers",
+      "request": {
+        "body": {
+          "media_types": {},
+          "required": false
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "owner",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "path",
+            "name": "repo",
+            "required": true,
+            "type": "string"
+          }
+        ]
+      },
+      "responses": {
+        "documented_statuses": [
+          "200",
+          "401",
+          "404"
+        ],
+        "redirect_statuses": []
+      }
+    },
+    {
+      "authorization": {
+        "alternatives": [],
+        "public": true
+      },
+      "conditional_requests": {
+        "documented": false,
+        "headers": []
+      },
+      "method": "DELETE",
+      "mutation_obligations": {
+        "failure_atomicity_review": true,
+        "persistence_reload_review": true,
+        "state_changing": true,
+        "webhook_actions_event_review": true
+      },
+      "operation_id": "agent-automations/delete-repo-automation",
+      "pagination": {
+        "parameters": [],
+        "required": false
+      },
+      "path": "/agents/repos/{owner}/{repo}/automations/{automation_id}",
+      "request": {
+        "body": {
+          "media_types": {},
+          "required": false
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "automation_id",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "path",
+            "name": "owner",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "path",
+            "name": "repo",
+            "required": true,
+            "type": "string"
+          }
+        ]
+      },
+      "responses": {
+        "documented_statuses": [
+          "204",
+          "400",
+          "401",
+          "404",
+          "503"
+        ],
+        "redirect_statuses": []
+      }
+    },
+    {
+      "authorization": {
+        "alternatives": [],
+        "public": true
+      },
+      "conditional_requests": {
+        "documented": false,
+        "headers": []
+      },
+      "method": "GET",
+      "mutation_obligations": {
+        "failure_atomicity_review": false,
+        "persistence_reload_review": false,
+        "state_changing": false,
+        "webhook_actions_event_review": false
+      },
+      "operation_id": "agent-automations/get-repo-automation",
+      "pagination": {
+        "parameters": [],
+        "required": false
+      },
+      "path": "/agents/repos/{owner}/{repo}/automations/{automation_id}",
+      "request": {
+        "body": {
+          "media_types": {},
+          "required": false
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "automation_id",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "path",
+            "name": "owner",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "path",
+            "name": "repo",
+            "required": true,
+            "type": "string"
+          }
+        ]
+      },
+      "responses": {
+        "documented_statuses": [
+          "200",
+          "400",
+          "401",
+          "404"
+        ],
+        "redirect_statuses": []
+      }
+    },
+    {
+      "authorization": {
+        "alternatives": [],
+        "public": true
+      },
+      "conditional_requests": {
+        "documented": false,
+        "headers": []
+      },
+      "method": "PATCH",
+      "mutation_obligations": {
+        "failure_atomicity_review": true,
+        "persistence_reload_review": true,
+        "state_changing": true,
+        "webhook_actions_event_review": true
+      },
+      "operation_id": "agent-automations/edit-repo-automation",
+      "pagination": {
+        "parameters": [],
+        "required": false
+      },
+      "path": "/agents/repos/{owner}/{repo}/automations/{automation_id}",
+      "request": {
+        "body": {
+          "media_types": {
+            "application/json": {
+              "properties": {
+                "continuous_history": {
+                  "type": "boolean"
+                },
+                "enabled": {
+                  "type": "boolean"
+                },
+                "model": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "prompt": {
+                  "type": "string"
+                },
+                "reasoning_effort": {},
+                "require_actor_write_permission": {
+                  "type": "boolean"
+                },
+                "tools": {
+                  "type": "array"
+                },
+                "triggers": {
+                  "type": "object"
+                }
+              },
+              "required_fields": [],
+              "type": "object"
+            }
+          },
+          "required": true
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "automation_id",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "path",
+            "name": "owner",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "path",
+            "name": "repo",
+            "required": true,
+            "type": "string"
+          }
+        ]
+      },
+      "responses": {
+        "documented_statuses": [
+          "200",
+          "400",
+          "401",
+          "404",
+          "422"
+        ],
+        "redirect_statuses": []
+      }
+    },
+    {
+      "authorization": {
+        "alternatives": [],
+        "public": true
+      },
+      "conditional_requests": {
+        "documented": false,
+        "headers": []
+      },
+      "method": "GET",
+      "mutation_obligations": {
+        "failure_atomicity_review": false,
+        "persistence_reload_review": false,
+        "state_changing": false,
+        "webhook_actions_event_review": false
+      },
+      "operation_id": "agent-automations/list-automation-revisions",
+      "pagination": {
+        "parameters": [
+          "per_page"
+        ],
+        "required": true
+      },
+      "path": "/agents/repos/{owner}/{repo}/automations/{automation_id}/revisions",
+      "request": {
+        "body": {
+          "media_types": {},
+          "required": false
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "automation_id",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "path",
+            "name": "owner",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "path",
+            "name": "repo",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "default": 30,
+            "in": "query",
+            "maximum": 100,
+            "minimum": 1,
+            "name": "per_page",
+            "required": false,
+            "type": "integer"
+          }
+        ]
+      },
+      "responses": {
+        "documented_statuses": [
+          "200",
+          "400",
+          "401",
+          "404"
+        ],
+        "redirect_statuses": []
+      }
+    },
+    {
+      "authorization": {
+        "alternatives": [],
+        "public": true
+      },
+      "conditional_requests": {
+        "documented": false,
+        "headers": []
+      },
+      "method": "GET",
+      "mutation_obligations": {
+        "failure_atomicity_review": false,
+        "persistence_reload_review": false,
+        "state_changing": false,
+        "webhook_actions_event_review": false
+      },
+      "operation_id": "agent-automations/get-automation-revision",
+      "pagination": {
+        "parameters": [],
+        "required": false
+      },
+      "path": "/agents/repos/{owner}/{repo}/automations/{automation_id}/revisions/{revision_id}",
+      "request": {
+        "body": {
+          "media_types": {},
+          "required": false
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "automation_id",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "path",
+            "name": "owner",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "path",
+            "name": "repo",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "path",
+            "name": "revision_id",
+            "required": true,
+            "type": "string"
+          }
+        ]
+      },
+      "responses": {
+        "documented_statuses": [
+          "200",
+          "401",
+          "404"
+        ],
+        "redirect_statuses": []
+      }
+    },
+    {
+      "authorization": {
+        "alternatives": [],
+        "public": true
+      },
+      "conditional_requests": {
+        "documented": false,
+        "headers": []
+      },
+      "method": "GET",
+      "mutation_obligations": {
+        "failure_atomicity_review": false,
+        "persistence_reload_review": false,
+        "state_changing": false,
+        "webhook_actions_event_review": false
+      },
+      "operation_id": "agent-automations/list-repo-automation-tasks",
+      "pagination": {
+        "parameters": [
+          "page",
+          "per_page"
+        ],
+        "required": true
+      },
+      "path": "/agents/repos/{owner}/{repo}/automations/{automation_id}/tasks",
+      "request": {
+        "body": {
+          "media_types": {},
+          "required": false
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "automation_id",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "path",
+            "name": "owner",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "path",
+            "name": "repo",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "default": "desc",
+            "enum": [
+              "asc",
+              "desc"
+            ],
+            "in": "query",
+            "name": "direction",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "default": false,
+            "in": "query",
+            "name": "is_archived",
+            "required": false,
+            "type": "boolean"
+          },
+          {
+            "default": 1,
+            "in": "query",
+            "minimum": 1,
+            "name": "page",
+            "required": false,
+            "type": "integer"
+          },
+          {
+            "default": 30,
+            "in": "query",
+            "maximum": 100,
+            "minimum": 1,
+            "name": "per_page",
+            "required": false,
+            "type": "integer"
+          },
+          {
+            "default": "updated_at",
+            "enum": [
+              "updated_at",
+              "created_at"
+            ],
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "type": "string"
+          }
+        ]
+      },
+      "responses": {
+        "documented_statuses": [
+          "200",
+          "401",
+          "404",
+          "422"
+        ],
+        "redirect_statuses": []
+      }
+    },
+    {
+      "authorization": {
+        "alternatives": [],
+        "public": true
+      },
+      "conditional_requests": {
+        "documented": false,
+        "headers": []
+      },
+      "method": "POST",
+      "mutation_obligations": {
+        "failure_atomicity_review": true,
+        "persistence_reload_review": true,
+        "state_changing": true,
+        "webhook_actions_event_review": true
+      },
+      "operation_id": "agent-automations/create-repo-automation-task",
+      "pagination": {
+        "parameters": [],
+        "required": false
+      },
+      "path": "/agents/repos/{owner}/{repo}/automations/{automation_id}/tasks",
+      "request": {
+        "body": {
+          "media_types": {
+            "application/json": {
+              "properties": {
+                "context": {
+                  "type": "string"
+                },
+                "event": {
+                  "enum": [
+                    "manual"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required_fields": [
+                "event"
+              ],
+              "type": "object"
+            }
+          },
+          "required": true
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "automation_id",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "path",
+            "name": "owner",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "path",
+            "name": "repo",
+            "required": true,
+            "type": "string"
+          }
+        ]
+      },
+      "responses": {
+        "documented_statuses": [
+          "202",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "503"
+        ],
+        "redirect_statuses": []
+      }
+    },
+    {
+      "authorization": {
+        "alternatives": [],
+        "public": true
+      },
+      "conditional_requests": {
+        "documented": false,
+        "headers": []
+      },
+      "method": "DELETE",
+      "mutation_obligations": {
+        "failure_atomicity_review": true,
+        "persistence_reload_review": true,
+        "state_changing": true,
+        "webhook_actions_event_review": true
+      },
+      "operation_id": "agent-merge/delete-agent-merge-enrollment",
+      "pagination": {
+        "parameters": [],
+        "required": false
+      },
+      "path": "/agents/repos/{owner}/{repo}/pulls/{pull_number}/agent-merge",
+      "request": {
+        "body": {
+          "media_types": {},
+          "required": false
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "owner",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "format": "int64",
+            "in": "path",
+            "minimum": 1,
+            "name": "pull_number",
+            "required": true,
+            "type": "integer"
+          },
+          {
+            "in": "path",
+            "name": "repo",
+            "required": true,
+            "type": "string"
+          }
+        ]
+      },
+      "responses": {
+        "documented_statuses": [
+          "204",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429",
+          "503"
+        ],
+        "redirect_statuses": []
+      }
+    },
+    {
+      "authorization": {
+        "alternatives": [],
+        "public": true
+      },
+      "conditional_requests": {
+        "documented": false,
+        "headers": []
+      },
+      "method": "GET",
+      "mutation_obligations": {
+        "failure_atomicity_review": false,
+        "persistence_reload_review": false,
+        "state_changing": false,
+        "webhook_actions_event_review": false
+      },
+      "operation_id": "agent-merge/get-agent-merge-enrollment",
+      "pagination": {
+        "parameters": [],
+        "required": false
+      },
+      "path": "/agents/repos/{owner}/{repo}/pulls/{pull_number}/agent-merge",
+      "request": {
+        "body": {
+          "media_types": {},
+          "required": false
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "owner",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "format": "int64",
+            "in": "path",
+            "minimum": 1,
+            "name": "pull_number",
+            "required": true,
+            "type": "integer"
+          },
+          {
+            "in": "path",
+            "name": "repo",
+            "required": true,
+            "type": "string"
+          }
+        ]
+      },
+      "responses": {
+        "documented_statuses": [
+          "200",
+          "401",
+          "403",
+          "404",
+          "422",
+          "429",
+          "503"
+        ],
+        "redirect_statuses": []
+      }
+    },
+    {
+      "authorization": {
+        "alternatives": [],
+        "public": true
+      },
+      "conditional_requests": {
+        "documented": false,
+        "headers": []
+      },
+      "method": "PUT",
+      "mutation_obligations": {
+        "failure_atomicity_review": true,
+        "persistence_reload_review": true,
+        "state_changing": true,
+        "webhook_actions_event_review": true
+      },
+      "operation_id": "agent-merge/put-agent-merge-enrollment",
+      "pagination": {
+        "parameters": [],
+        "required": false
+      },
+      "path": "/agents/repos/{owner}/{repo}/pulls/{pull_number}/agent-merge",
+      "request": {
+        "body": {
+          "media_types": {
+            "application/json": {
+              "properties": {
+                "allowed_actions": {
+                  "type": "array"
+                }
+              },
+              "required_fields": [
+                "allowed_actions"
+              ],
+              "type": "object"
+            }
+          },
+          "required": true
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "owner",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "format": "int64",
+            "in": "path",
+            "minimum": 1,
+            "name": "pull_number",
+            "required": true,
+            "type": "integer"
+          },
+          {
+            "in": "path",
+            "name": "repo",
+            "required": true,
+            "type": "string"
+          }
+        ]
+      },
+      "responses": {
+        "documented_statuses": [
+          "200",
+          "201",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429",
+          "503"
+        ],
+        "redirect_statuses": []
+      }
+    },
+    {
+      "authorization": {
+        "alternatives": [],
+        "public": true
+      },
+      "conditional_requests": {
+        "documented": false,
+        "headers": []
+      },
+      "method": "GET",
+      "mutation_obligations": {
+        "failure_atomicity_review": false,
+        "persistence_reload_review": false,
+        "state_changing": false,
+        "webhook_actions_event_review": false
+      },
       "operation_id": "agent-tasks/list-tasks-for-repo",
       "pagination": {
         "parameters": [
@@ -2657,6 +3750,14 @@
                   ],
                   "type": "string"
                 },
+                "dependabot_reachability": {
+                  "enum": [
+                    "enabled",
+                    "disabled",
+                    "not_set"
+                  ],
+                  "type": "string"
+                },
                 "dependabot_security_updates": {
                   "enum": [
                     "enabled",
@@ -2746,6 +3847,14 @@
                   ],
                   "type": "string"
                 },
+                "secret_scanning_generic_secrets_push_protection": {
+                  "enum": [
+                    "enabled",
+                    "disabled",
+                    "not_set"
+                  ],
+                  "type": "string"
+                },
                 "secret_scanning_non_provider_patterns": {
                   "enum": [
                     "enabled",
@@ -2793,7 +3902,8 @@
           "201",
           "400",
           "403",
-          "404"
+          "404",
+          "422"
         ],
         "redirect_statuses": []
       }
@@ -3024,6 +4134,14 @@
                   ],
                   "type": "string"
                 },
+                "dependabot_reachability": {
+                  "enum": [
+                    "enabled",
+                    "disabled",
+                    "not_set"
+                  ],
+                  "type": "string"
+                },
                 "dependabot_security_updates": {
                   "enum": [
                     "enabled",
@@ -3113,6 +4231,14 @@
                   ],
                   "type": "string"
                 },
+                "secret_scanning_generic_secrets_push_protection": {
+                  "enum": [
+                    "enabled",
+                    "disabled",
+                    "not_set"
+                  ],
+                  "type": "string"
+                },
                 "secret_scanning_non_provider_patterns": {
                   "enum": [
                     "enabled",
@@ -3163,9 +4289,11 @@
         "documented_statuses": [
           "200",
           "304",
+          "400",
           "403",
           "404",
-          "409"
+          "409",
+          "422"
         ],
         "redirect_statuses": [
           "304"
@@ -3235,7 +4363,8 @@
           "202",
           "403",
           "404",
-          "409"
+          "409",
+          "422"
         ],
         "redirect_statuses": []
       }
@@ -3302,7 +4431,8 @@
         "documented_statuses": [
           "200",
           "403",
-          "404"
+          "404",
+          "422"
         ],
         "redirect_statuses": []
       }
@@ -3382,6 +4512,7 @@
       "responses": {
         "documented_statuses": [
           "200",
+          "400",
           "403",
           "404"
         ],
@@ -3689,6 +4820,117 @@
           "403",
           "404",
           "500"
+        ],
+        "redirect_statuses": []
+      }
+    },
+    {
+      "authorization": {
+        "alternatives": [],
+        "public": true
+      },
+      "conditional_requests": {
+        "documented": false,
+        "headers": []
+      },
+      "method": "GET",
+      "mutation_obligations": {
+        "failure_atomicity_review": false,
+        "persistence_reload_review": false,
+        "state_changing": false,
+        "webhook_actions_event_review": false
+      },
+      "operation_id": "copilot/get-enterprise-code-review-policy",
+      "pagination": {
+        "parameters": [],
+        "required": false
+      },
+      "path": "/enterprises/{enterprise}/copilot/policies/code-review",
+      "request": {
+        "body": {
+          "media_types": {},
+          "required": false
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "enterprise",
+            "required": true,
+            "type": "string"
+          }
+        ]
+      },
+      "responses": {
+        "documented_statuses": [
+          "200",
+          "401",
+          "403",
+          "404"
+        ],
+        "redirect_statuses": []
+      }
+    },
+    {
+      "authorization": {
+        "alternatives": [],
+        "public": true
+      },
+      "conditional_requests": {
+        "documented": false,
+        "headers": []
+      },
+      "method": "PUT",
+      "mutation_obligations": {
+        "failure_atomicity_review": true,
+        "persistence_reload_review": true,
+        "state_changing": true,
+        "webhook_actions_event_review": true
+      },
+      "operation_id": "copilot/set-enterprise-code-review-policy",
+      "pagination": {
+        "parameters": [],
+        "required": false
+      },
+      "path": "/enterprises/{enterprise}/copilot/policies/code-review",
+      "request": {
+        "body": {
+          "media_types": {
+            "application/json": {
+              "properties": {
+                "policy_state": {
+                  "enum": [
+                    "enabled_for_all_organizations",
+                    "disabled_for_all_organizations",
+                    "configured_by_organization_admins"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required_fields": [
+                "policy_state"
+              ],
+              "type": "object"
+            }
+          },
+          "required": true
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "enterprise",
+            "required": true,
+            "type": "string"
+          }
+        ]
+      },
+      "responses": {
+        "documented_statuses": [
+          "204",
+          "400",
+          "401",
+          "403",
+          "404",
+          "422"
         ],
         "redirect_statuses": []
       }
@@ -5528,7 +6770,8 @@
           "200",
           "304",
           "401",
-          "403"
+          "403",
+          "422"
         ],
         "redirect_statuses": [
           "304"
@@ -6465,6 +7708,12 @@
             "name": "before",
             "required": false,
             "type": "string"
+          },
+          {
+            "in": "query",
+            "name": "is_done",
+            "required": false,
+            "type": "boolean"
           },
           {
             "default": 1,
@@ -15997,6 +17246,13 @@
                     "disabled"
                   ],
                   "type": "string"
+                },
+                "repository_scan": {
+                  "enum": [
+                    "enabled",
+                    "disabled"
+                  ],
+                  "type": "string"
                 }
               },
               "required_fields": [],
@@ -16330,6 +17586,14 @@
                   ],
                   "type": "string"
                 },
+                "dependabot_reachability": {
+                  "enum": [
+                    "enabled",
+                    "disabled",
+                    "not_set"
+                  ],
+                  "type": "string"
+                },
                 "dependabot_security_updates": {
                   "enum": [
                     "enabled",
@@ -16429,6 +17693,14 @@
                   ],
                   "type": "string"
                 },
+                "secret_scanning_generic_secrets_push_protection": {
+                  "enum": [
+                    "enabled",
+                    "disabled",
+                    "not_set"
+                  ],
+                  "type": "string"
+                },
                 "secret_scanning_non_provider_patterns": {
                   "enum": [
                     "enabled",
@@ -16473,7 +17745,11 @@
       },
       "responses": {
         "documented_statuses": [
-          "201"
+          "201",
+          "400",
+          "403",
+          "404",
+          "422"
         ],
         "redirect_statuses": []
       }
@@ -16776,6 +18052,14 @@
                   ],
                   "type": "string"
                 },
+                "dependabot_reachability": {
+                  "enum": [
+                    "enabled",
+                    "disabled",
+                    "not_set"
+                  ],
+                  "type": "string"
+                },
                 "dependabot_security_updates": {
                   "enum": [
                     "enabled",
@@ -16875,6 +18159,14 @@
                   ],
                   "type": "string"
                 },
+                "secret_scanning_generic_secrets_push_protection": {
+                  "enum": [
+                    "enabled",
+                    "disabled",
+                    "not_set"
+                  ],
+                  "type": "string"
+                },
                 "secret_scanning_non_provider_patterns": {
                   "enum": [
                     "enabled",
@@ -16924,7 +18216,12 @@
       "responses": {
         "documented_statuses": [
           "200",
-          "204"
+          "204",
+          "400",
+          "403",
+          "404",
+          "409",
+          "422"
         ],
         "redirect_statuses": []
       }
@@ -16996,7 +18293,11 @@
       "responses": {
         "documented_statuses": [
           "202",
-          "403"
+          "400",
+          "403",
+          "404",
+          "409",
+          "422"
         ],
         "redirect_statuses": []
       }
@@ -17063,7 +18364,8 @@
         "documented_statuses": [
           "200",
           "403",
-          "404"
+          "404",
+          "422"
         ],
         "redirect_statuses": []
       }
@@ -17143,8 +18445,10 @@
       "responses": {
         "documented_statuses": [
           "200",
+          "400",
           "403",
-          "404"
+          "404",
+          "422"
         ],
         "redirect_statuses": []
       }
@@ -19228,6 +20532,236 @@
         "state_changing": false,
         "webhook_actions_event_review": false
       },
+      "operation_id": "copilot/get-organization-code-review-runner",
+      "pagination": {
+        "parameters": [],
+        "required": false
+      },
+      "path": "/orgs/{org}/copilot/code-review/runner",
+      "request": {
+        "body": {
+          "media_types": {},
+          "required": false
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org",
+            "required": true,
+            "type": "string"
+          }
+        ]
+      },
+      "responses": {
+        "documented_statuses": [
+          "200",
+          "401",
+          "403",
+          "404",
+          "503"
+        ],
+        "redirect_statuses": []
+      }
+    },
+    {
+      "authorization": {
+        "alternatives": [],
+        "public": true
+      },
+      "conditional_requests": {
+        "documented": false,
+        "headers": []
+      },
+      "method": "PUT",
+      "mutation_obligations": {
+        "failure_atomicity_review": true,
+        "persistence_reload_review": true,
+        "state_changing": true,
+        "webhook_actions_event_review": true
+      },
+      "operation_id": "copilot/set-organization-code-review-runner",
+      "pagination": {
+        "parameters": [],
+        "required": false
+      },
+      "path": "/orgs/{org}/copilot/code-review/runner",
+      "request": {
+        "body": {
+          "media_types": {
+            "application/json": {
+              "properties": {
+                "allow_repository_customization": {
+                  "type": "boolean"
+                },
+                "runner_group_name": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "runner_labels": {
+                  "nullable": true,
+                  "type": "array"
+                },
+                "runner_type": {
+                  "enum": [
+                    "standard",
+                    "labeled"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required_fields": [
+                "runner_type"
+              ],
+              "type": "object"
+            }
+          },
+          "required": true
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org",
+            "required": true,
+            "type": "string"
+          }
+        ]
+      },
+      "responses": {
+        "documented_statuses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "422",
+          "503"
+        ],
+        "redirect_statuses": []
+      }
+    },
+    {
+      "authorization": {
+        "alternatives": [],
+        "public": true
+      },
+      "conditional_requests": {
+        "documented": false,
+        "headers": []
+      },
+      "method": "GET",
+      "mutation_obligations": {
+        "failure_atomicity_review": false,
+        "persistence_reload_review": false,
+        "state_changing": false,
+        "webhook_actions_event_review": false
+      },
+      "operation_id": "copilot/get-organization-code-review-settings",
+      "pagination": {
+        "parameters": [],
+        "required": false
+      },
+      "path": "/orgs/{org}/copilot/code-review/settings",
+      "request": {
+        "body": {
+          "media_types": {},
+          "required": false
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org",
+            "required": true,
+            "type": "string"
+          }
+        ]
+      },
+      "responses": {
+        "documented_statuses": [
+          "200",
+          "401",
+          "403",
+          "404",
+          "503"
+        ],
+        "redirect_statuses": []
+      }
+    },
+    {
+      "authorization": {
+        "alternatives": [],
+        "public": true
+      },
+      "conditional_requests": {
+        "documented": false,
+        "headers": []
+      },
+      "method": "PATCH",
+      "mutation_obligations": {
+        "failure_atomicity_review": true,
+        "persistence_reload_review": true,
+        "state_changing": true,
+        "webhook_actions_event_review": true
+      },
+      "operation_id": "copilot/update-organization-code-review-settings",
+      "pagination": {
+        "parameters": [],
+        "required": false
+      },
+      "path": "/orgs/{org}/copilot/code-review/settings",
+      "request": {
+        "body": {
+          "media_types": {
+            "application/json": {
+              "properties": {
+                "default_review_effort": {
+                  "type": "string"
+                }
+              },
+              "required_fields": [],
+              "type": "object"
+            }
+          },
+          "required": true
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org",
+            "required": true,
+            "type": "string"
+          }
+        ]
+      },
+      "responses": {
+        "documented_statuses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "503"
+        ],
+        "redirect_statuses": []
+      }
+    },
+    {
+      "authorization": {
+        "alternatives": [],
+        "public": true
+      },
+      "conditional_requests": {
+        "documented": false,
+        "headers": []
+      },
+      "method": "GET",
+      "mutation_obligations": {
+        "failure_atomicity_review": false,
+        "persistence_reload_review": false,
+        "state_changing": false,
+        "webhook_actions_event_review": false
+      },
       "operation_id": "copilot/get-copilot-coding-agent-permissions-organization",
       "pagination": {
         "parameters": [],
@@ -19965,6 +21499,117 @@
           "403",
           "404",
           "500"
+        ],
+        "redirect_statuses": []
+      }
+    },
+    {
+      "authorization": {
+        "alternatives": [],
+        "public": true
+      },
+      "conditional_requests": {
+        "documented": false,
+        "headers": []
+      },
+      "method": "GET",
+      "mutation_obligations": {
+        "failure_atomicity_review": false,
+        "persistence_reload_review": false,
+        "state_changing": false,
+        "webhook_actions_event_review": false
+      },
+      "operation_id": "copilot/get-organization-code-review-policy",
+      "pagination": {
+        "parameters": [],
+        "required": false
+      },
+      "path": "/orgs/{org}/copilot/policies/code-review",
+      "request": {
+        "body": {
+          "media_types": {},
+          "required": false
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org",
+            "required": true,
+            "type": "string"
+          }
+        ]
+      },
+      "responses": {
+        "documented_statuses": [
+          "200",
+          "401",
+          "403",
+          "404"
+        ],
+        "redirect_statuses": []
+      }
+    },
+    {
+      "authorization": {
+        "alternatives": [],
+        "public": true
+      },
+      "conditional_requests": {
+        "documented": false,
+        "headers": []
+      },
+      "method": "PUT",
+      "mutation_obligations": {
+        "failure_atomicity_review": true,
+        "persistence_reload_review": true,
+        "state_changing": true,
+        "webhook_actions_event_review": true
+      },
+      "operation_id": "copilot/set-organization-code-review-policy",
+      "pagination": {
+        "parameters": [],
+        "required": false
+      },
+      "path": "/orgs/{org}/copilot/policies/code-review",
+      "request": {
+        "body": {
+          "media_types": {
+            "application/json": {
+              "properties": {
+                "state": {
+                  "enum": [
+                    "enabled",
+                    "disabled"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required_fields": [
+                "state"
+              ],
+              "type": "object"
+            }
+          },
+          "required": true
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org",
+            "required": true,
+            "type": "string"
+          }
+        ]
+      },
+      "responses": {
+        "documented_statuses": [
+          "204",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422"
         ],
         "redirect_statuses": []
       }
@@ -23115,7 +24760,8 @@
                 "visibility": {
                   "enum": [
                     "organization_members_only",
-                    "all"
+                    "all",
+                    "restricted"
                   ],
                   "type": "string"
                 }
@@ -23238,7 +24884,8 @@
                 "visibility": {
                   "enum": [
                     "organization_members_only",
-                    "all"
+                    "all",
+                    "restricted"
                   ],
                   "type": "string"
                 }
@@ -26798,7 +28445,8 @@
                     "oidc_aws",
                     "oidc_jfrog",
                     "oidc_cloudsmith",
-                    "oidc_gcp"
+                    "oidc_gcp",
+                    "anonymous"
                   ],
                   "type": "string"
                 },
@@ -27104,7 +28752,8 @@
                     "oidc_aws",
                     "oidc_jfrog",
                     "oidc_cloudsmith",
-                    "oidc_gcp"
+                    "oidc_gcp",
+                    "anonymous"
                   ],
                   "type": "string"
                 },
@@ -28739,6 +30388,10 @@
                   "nullable": true,
                   "type": "string"
                 },
+                "regex": {
+                  "nullable": true,
+                  "type": "string"
+                },
                 "require_explicit_values": {
                   "type": "boolean"
                 },
@@ -29694,6 +31347,13 @@
             "name": "rule_suite_id",
             "required": true,
             "type": "integer"
+          },
+          {
+            "default": false,
+            "in": "query",
+            "name": "include_metadata",
+            "required": false,
+            "type": "boolean"
           }
         ]
       },
@@ -31907,6 +33567,187 @@
           "403",
           "404",
           "422"
+        ],
+        "redirect_statuses": []
+      }
+    },
+    {
+      "authorization": {
+        "alternatives": [],
+        "public": true
+      },
+      "conditional_requests": {
+        "documented": false,
+        "headers": []
+      },
+      "method": "DELETE",
+      "mutation_obligations": {
+        "failure_atomicity_review": true,
+        "persistence_reload_review": true,
+        "state_changing": true,
+        "webhook_actions_event_review": true
+      },
+      "operation_id": "copilot/delete-copilot-team-customizations",
+      "pagination": {
+        "parameters": [],
+        "required": false
+      },
+      "path": "/orgs/{org}/teams/{team_slug}/copilot/customizations",
+      "request": {
+        "body": {
+          "media_types": {},
+          "required": false
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "path",
+            "name": "team_slug",
+            "required": true,
+            "type": "string"
+          }
+        ]
+      },
+      "responses": {
+        "documented_statuses": [
+          "204",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "500",
+          "503"
+        ],
+        "redirect_statuses": []
+      }
+    },
+    {
+      "authorization": {
+        "alternatives": [],
+        "public": true
+      },
+      "conditional_requests": {
+        "documented": false,
+        "headers": []
+      },
+      "method": "GET",
+      "mutation_obligations": {
+        "failure_atomicity_review": false,
+        "persistence_reload_review": false,
+        "state_changing": false,
+        "webhook_actions_event_review": false
+      },
+      "operation_id": "copilot/get-copilot-team-customizations",
+      "pagination": {
+        "parameters": [],
+        "required": false
+      },
+      "path": "/orgs/{org}/teams/{team_slug}/copilot/customizations",
+      "request": {
+        "body": {
+          "media_types": {},
+          "required": false
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "path",
+            "name": "team_slug",
+            "required": true,
+            "type": "string"
+          }
+        ]
+      },
+      "responses": {
+        "documented_statuses": [
+          "200",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "500",
+          "503"
+        ],
+        "redirect_statuses": []
+      }
+    },
+    {
+      "authorization": {
+        "alternatives": [],
+        "public": true
+      },
+      "conditional_requests": {
+        "documented": false,
+        "headers": []
+      },
+      "method": "PUT",
+      "mutation_obligations": {
+        "failure_atomicity_review": true,
+        "persistence_reload_review": true,
+        "state_changing": true,
+        "webhook_actions_event_review": true
+      },
+      "operation_id": "copilot/set-copilot-team-customizations",
+      "pagination": {
+        "parameters": [],
+        "required": false
+      },
+      "path": "/orgs/{org}/teams/{team_slug}/copilot/customizations",
+      "request": {
+        "body": {
+          "media_types": {
+            "application/json": {
+              "properties": {
+                "extraKnownMarketplaces": {
+                  "type": "object"
+                },
+                "pluginAssignments": {
+                  "type": "object"
+                }
+              },
+              "required_fields": [],
+              "type": "object"
+            }
+          },
+          "required": true
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "path",
+            "name": "team_slug",
+            "required": true,
+            "type": "string"
+          }
+        ]
+      },
+      "responses": {
+        "documented_statuses": [
+          "200",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "500",
+          "503"
         ],
         "redirect_statuses": []
       }
@@ -36416,9 +38257,12 @@
       },
       "responses": {
         "documented_statuses": [
-          "200"
+          "200",
+          "304"
         ],
-        "redirect_statuses": []
+        "redirect_statuses": [
+          "304"
+        ]
       }
     },
     {
@@ -43695,6 +45539,13 @@
                     "disabled"
                   ],
                   "type": "string"
+                },
+                "repository_scan": {
+                  "enum": [
+                    "enabled",
+                    "disabled"
+                  ],
+                  "type": "string"
                 }
               },
               "required_fields": [],
@@ -46176,7 +48027,7 @@
             "enum": [
               "pull",
               "triage",
-              "triage_plus",
+              "moderate",
               "push",
               "maintain",
               "admin"
@@ -48229,6 +50080,139 @@
         "state_changing": false,
         "webhook_actions_event_review": false
       },
+      "operation_id": "copilot/get-repository-code-review-settings",
+      "pagination": {
+        "parameters": [],
+        "required": false
+      },
+      "path": "/repos/{owner}/{repo}/copilot/code-review/settings",
+      "request": {
+        "body": {
+          "media_types": {},
+          "required": false
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "owner",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "path",
+            "name": "repo",
+            "required": true,
+            "type": "string"
+          }
+        ]
+      },
+      "responses": {
+        "documented_statuses": [
+          "200",
+          "401",
+          "403",
+          "404"
+        ],
+        "redirect_statuses": []
+      }
+    },
+    {
+      "authorization": {
+        "alternatives": [],
+        "public": true
+      },
+      "conditional_requests": {
+        "documented": false,
+        "headers": []
+      },
+      "method": "PATCH",
+      "mutation_obligations": {
+        "failure_atomicity_review": true,
+        "persistence_reload_review": true,
+        "state_changing": true,
+        "webhook_actions_event_review": true
+      },
+      "operation_id": "copilot/update-repository-code-review-settings",
+      "pagination": {
+        "parameters": [],
+        "required": false
+      },
+      "path": "/repos/{owner}/{repo}/copilot/code-review/settings",
+      "request": {
+        "body": {
+          "media_types": {
+            "application/json": {
+              "properties": {
+                "cross_repo_context_enabled": {
+                  "type": "boolean"
+                },
+                "custom_instructions_enabled": {
+                  "type": "boolean"
+                },
+                "mcp_enabled": {
+                  "type": "boolean"
+                },
+                "review_effort": {
+                  "type": "string"
+                },
+                "severity_filter": {
+                  "enum": [
+                    "no_filter",
+                    "low",
+                    "low_and_medium"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required_fields": [],
+              "type": "object"
+            }
+          },
+          "required": true
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "owner",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "path",
+            "name": "repo",
+            "required": true,
+            "type": "string"
+          }
+        ]
+      },
+      "responses": {
+        "documented_statuses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "422"
+        ],
+        "redirect_statuses": []
+      }
+    },
+    {
+      "authorization": {
+        "alternatives": [],
+        "public": true
+      },
+      "conditional_requests": {
+        "documented": false,
+        "headers": []
+      },
+      "method": "GET",
+      "mutation_obligations": {
+        "failure_atomicity_review": false,
+        "persistence_reload_review": false,
+        "state_changing": false,
+        "webhook_actions_event_review": false
+      },
       "operation_id": "dependabot/list-alerts-for-repo",
       "pagination": {
         "parameters": [
@@ -48534,6 +50518,136 @@
           "404",
           "409",
           "410",
+          "422",
+          "503"
+        ],
+        "redirect_statuses": []
+      }
+    },
+    {
+      "authorization": {
+        "alternatives": [],
+        "public": true
+      },
+      "conditional_requests": {
+        "documented": false,
+        "headers": []
+      },
+      "method": "GET",
+      "mutation_obligations": {
+        "failure_atomicity_review": false,
+        "persistence_reload_review": false,
+        "state_changing": false,
+        "webhook_actions_event_review": false
+      },
+      "operation_id": "dependabot/get-repository-runner-settings",
+      "pagination": {
+        "parameters": [],
+        "required": false
+      },
+      "path": "/repos/{owner}/{repo}/dependabot/runner-settings",
+      "request": {
+        "body": {
+          "media_types": {},
+          "required": false
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "owner",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "path",
+            "name": "repo",
+            "required": true,
+            "type": "string"
+          }
+        ]
+      },
+      "responses": {
+        "documented_statuses": [
+          "200",
+          "401",
+          "403",
+          "404"
+        ],
+        "redirect_statuses": []
+      }
+    },
+    {
+      "authorization": {
+        "alternatives": [],
+        "public": true
+      },
+      "conditional_requests": {
+        "documented": false,
+        "headers": []
+      },
+      "method": "PUT",
+      "mutation_obligations": {
+        "failure_atomicity_review": true,
+        "persistence_reload_review": true,
+        "state_changing": true,
+        "webhook_actions_event_review": true
+      },
+      "operation_id": "dependabot/set-repository-runner-settings",
+      "pagination": {
+        "parameters": [],
+        "required": false
+      },
+      "path": "/repos/{owner}/{repo}/dependabot/runner-settings",
+      "request": {
+        "body": {
+          "media_types": {
+            "application/json": {
+              "properties": {
+                "runner_group": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "runner_labels": {
+                  "type": "array"
+                },
+                "runner_type": {
+                  "enum": [
+                    "standard",
+                    "labeled"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required_fields": [
+                "runner_type"
+              ],
+              "type": "object"
+            }
+          },
+          "required": true
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "owner",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "path",
+            "name": "repo",
+            "required": true,
+            "type": "string"
+          }
+        ]
+      },
+      "responses": {
+        "documented_statuses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
           "422"
         ],
         "redirect_statuses": []
@@ -54545,6 +56659,7 @@
                     "write",
                     "maintain",
                     "triage",
+                    "moderate",
                     "admin"
                   ],
                   "type": "string"
@@ -54838,6 +56953,9 @@
                 },
                 "parent_issue_id": {
                   "type": "integer"
+                },
+                "status": {
+                  "type": "string"
                 },
                 "title": {},
                 "type": {
@@ -55768,6 +57886,9 @@
                   "nullable": true,
                   "type": "string"
                 },
+                "status": {
+                  "type": "string"
+                },
                 "title": {
                   "nullable": true
                 },
@@ -55815,6 +57936,410 @@
         "redirect_statuses": [
           "301"
         ]
+      }
+    },
+    {
+      "authorization": {
+        "alternatives": [],
+        "public": true
+      },
+      "conditional_requests": {
+        "documented": false,
+        "headers": []
+      },
+      "method": "GET",
+      "mutation_obligations": {
+        "failure_atomicity_review": false,
+        "persistence_reload_review": false,
+        "state_changing": false,
+        "webhook_actions_event_review": false
+      },
+      "operation_id": "issues/list-issue-artifacts",
+      "pagination": {
+        "parameters": [
+          "page",
+          "per_page"
+        ],
+        "required": true
+      },
+      "path": "/repos/{owner}/{repo}/issues/{issue_number}/artifacts",
+      "request": {
+        "body": {
+          "media_types": {},
+          "required": false
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "issue_number",
+            "required": true,
+            "type": "integer"
+          },
+          {
+            "in": "path",
+            "name": "owner",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "path",
+            "name": "repo",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "default": 1,
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "type": "integer"
+          },
+          {
+            "default": 30,
+            "in": "query",
+            "name": "per_page",
+            "required": false,
+            "type": "integer"
+          },
+          {
+            "enum": [
+              "generic",
+              "link",
+              "plan",
+              "embedded_html"
+            ],
+            "in": "query",
+            "name": "type",
+            "required": false,
+            "type": "string"
+          }
+        ]
+      },
+      "responses": {
+        "documented_statuses": [
+          "200",
+          "404",
+          "410",
+          "503"
+        ],
+        "redirect_statuses": []
+      }
+    },
+    {
+      "authorization": {
+        "alternatives": [],
+        "public": true
+      },
+      "conditional_requests": {
+        "documented": false,
+        "headers": []
+      },
+      "method": "POST",
+      "mutation_obligations": {
+        "failure_atomicity_review": true,
+        "persistence_reload_review": true,
+        "state_changing": true,
+        "webhook_actions_event_review": true
+      },
+      "operation_id": "issues/create-issue-artifact",
+      "pagination": {
+        "parameters": [],
+        "required": false
+      },
+      "path": "/repos/{owner}/{repo}/issues/{issue_number}/artifacts",
+      "request": {
+        "body": {
+          "media_types": {
+            "application/json": {
+              "properties": {
+                "body": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "type": {
+                  "enum": [
+                    "generic",
+                    "link",
+                    "plan",
+                    "embedded_html"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required_fields": [
+                "body",
+                "name"
+              ],
+              "type": "object"
+            }
+          },
+          "required": true
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "issue_number",
+            "required": true,
+            "type": "integer"
+          },
+          {
+            "in": "path",
+            "name": "owner",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "path",
+            "name": "repo",
+            "required": true,
+            "type": "string"
+          }
+        ]
+      },
+      "responses": {
+        "documented_statuses": [
+          "201",
+          "403",
+          "404",
+          "410",
+          "422",
+          "429",
+          "500",
+          "503"
+        ],
+        "redirect_statuses": []
+      }
+    },
+    {
+      "authorization": {
+        "alternatives": [],
+        "public": true
+      },
+      "conditional_requests": {
+        "documented": false,
+        "headers": []
+      },
+      "method": "DELETE",
+      "mutation_obligations": {
+        "failure_atomicity_review": true,
+        "persistence_reload_review": true,
+        "state_changing": true,
+        "webhook_actions_event_review": true
+      },
+      "operation_id": "issues/delete-issue-artifact",
+      "pagination": {
+        "parameters": [],
+        "required": false
+      },
+      "path": "/repos/{owner}/{repo}/issues/{issue_number}/artifacts/{artifact_number}",
+      "request": {
+        "body": {
+          "media_types": {},
+          "required": false
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "artifact_number",
+            "required": true,
+            "type": "integer"
+          },
+          {
+            "in": "path",
+            "name": "issue_number",
+            "required": true,
+            "type": "integer"
+          },
+          {
+            "in": "path",
+            "name": "owner",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "path",
+            "name": "repo",
+            "required": true,
+            "type": "string"
+          }
+        ]
+      },
+      "responses": {
+        "documented_statuses": [
+          "204",
+          "403",
+          "404",
+          "410",
+          "429",
+          "503"
+        ],
+        "redirect_statuses": []
+      }
+    },
+    {
+      "authorization": {
+        "alternatives": [],
+        "public": true
+      },
+      "conditional_requests": {
+        "documented": false,
+        "headers": []
+      },
+      "method": "GET",
+      "mutation_obligations": {
+        "failure_atomicity_review": false,
+        "persistence_reload_review": false,
+        "state_changing": false,
+        "webhook_actions_event_review": false
+      },
+      "operation_id": "issues/get-issue-artifact",
+      "pagination": {
+        "parameters": [
+          "page",
+          "per_page"
+        ],
+        "required": true
+      },
+      "path": "/repos/{owner}/{repo}/issues/{issue_number}/artifacts/{artifact_number}",
+      "request": {
+        "body": {
+          "media_types": {},
+          "required": false
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "artifact_number",
+            "required": true,
+            "type": "integer"
+          },
+          {
+            "in": "path",
+            "name": "issue_number",
+            "required": true,
+            "type": "integer"
+          },
+          {
+            "in": "path",
+            "name": "owner",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "path",
+            "name": "repo",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "default": 1,
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "type": "integer"
+          },
+          {
+            "default": 30,
+            "in": "query",
+            "name": "per_page",
+            "required": false,
+            "type": "integer"
+          }
+        ]
+      },
+      "responses": {
+        "documented_statuses": [
+          "200",
+          "301",
+          "404",
+          "410",
+          "503"
+        ],
+        "redirect_statuses": [
+          "301"
+        ]
+      }
+    },
+    {
+      "authorization": {
+        "alternatives": [],
+        "public": true
+      },
+      "conditional_requests": {
+        "documented": false,
+        "headers": []
+      },
+      "method": "PATCH",
+      "mutation_obligations": {
+        "failure_atomicity_review": true,
+        "persistence_reload_review": true,
+        "state_changing": true,
+        "webhook_actions_event_review": true
+      },
+      "operation_id": "issues/update-issue-artifact",
+      "pagination": {
+        "parameters": [],
+        "required": false
+      },
+      "path": "/repos/{owner}/{repo}/issues/{issue_number}/artifacts/{artifact_number}",
+      "request": {
+        "body": {
+          "media_types": {
+            "application/json": {
+              "properties": {
+                "body": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required_fields": [],
+              "type": "object"
+            }
+          },
+          "required": true
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "artifact_number",
+            "required": true,
+            "type": "integer"
+          },
+          {
+            "in": "path",
+            "name": "issue_number",
+            "required": true,
+            "type": "integer"
+          },
+          {
+            "in": "path",
+            "name": "owner",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "path",
+            "name": "repo",
+            "required": true,
+            "type": "string"
+          }
+        ]
+      },
+      "responses": {
+        "documented_statuses": [
+          "200",
+          "403",
+          "404",
+          "410",
+          "422",
+          "429",
+          "503"
+        ],
+        "redirect_statuses": []
       }
     },
     {
@@ -59707,6 +62232,12 @@
             "type": "string"
           },
           {
+            "in": "query",
+            "name": "is_done",
+            "required": false,
+            "type": "boolean"
+          },
+          {
             "default": 1,
             "in": "query",
             "name": "page",
@@ -60503,6 +63034,56 @@
           "400",
           "404",
           "422"
+        ],
+        "redirect_statuses": []
+      }
+    },
+    {
+      "authorization": {
+        "alternatives": [],
+        "public": true
+      },
+      "conditional_requests": {
+        "documented": false,
+        "headers": []
+      },
+      "method": "GET",
+      "mutation_obligations": {
+        "failure_atomicity_review": false,
+        "persistence_reload_review": false,
+        "state_changing": false,
+        "webhook_actions_event_review": false
+      },
+      "operation_id": "repos/list-planning-statuses",
+      "pagination": {
+        "parameters": [],
+        "required": false
+      },
+      "path": "/repos/{owner}/{repo}/planning-statuses",
+      "request": {
+        "body": {
+          "media_types": {},
+          "required": false
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "owner",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "path",
+            "name": "repo",
+            "required": true,
+            "type": "string"
+          }
+        ]
+      },
+      "responses": {
+        "documented_statuses": [
+          "200",
+          "404"
         ],
         "redirect_statuses": []
       }
@@ -62092,6 +64673,78 @@
       "responses": {
         "documented_statuses": [
           "200"
+        ],
+        "redirect_statuses": []
+      }
+    },
+    {
+      "authorization": {
+        "alternatives": [],
+        "public": true
+      },
+      "conditional_requests": {
+        "documented": false,
+        "headers": []
+      },
+      "method": "POST",
+      "mutation_obligations": {
+        "failure_atomicity_review": true,
+        "persistence_reload_review": true,
+        "state_changing": true,
+        "webhook_actions_event_review": true
+      },
+      "operation_id": "pulls/request-copilot-code-review",
+      "pagination": {
+        "parameters": [],
+        "required": false
+      },
+      "path": "/repos/{owner}/{repo}/pulls/{pull_number}/copilot-code-review",
+      "request": {
+        "body": {
+          "media_types": {
+            "application/json": {
+              "properties": {
+                "review_effort": {
+                  "type": "string"
+                }
+              },
+              "required_fields": [],
+              "type": "object"
+            }
+          },
+          "required": false
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "owner",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "path",
+            "name": "pull_number",
+            "required": true,
+            "type": "integer"
+          },
+          {
+            "in": "path",
+            "name": "repo",
+            "required": true,
+            "type": "string"
+          }
+        ]
+      },
+      "responses": {
+        "documented_statuses": [
+          "201",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429",
+          "503"
         ],
         "redirect_statuses": []
       }
@@ -65026,6 +67679,13 @@
             "name": "rule_suite_id",
             "required": true,
             "type": "integer"
+          },
+          {
+            "default": false,
+            "in": "query",
+            "name": "include_metadata",
+            "required": false,
+            "type": "boolean"
           }
         ]
       },
@@ -66732,6 +69392,299 @@
           "required": true
         },
         "parameters": [
+          {
+            "in": "path",
+            "name": "ghsa_id",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "path",
+            "name": "owner",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "path",
+            "name": "repo",
+            "required": true,
+            "type": "string"
+          }
+        ]
+      },
+      "responses": {
+        "documented_statuses": [
+          "200",
+          "403",
+          "404",
+          "422"
+        ],
+        "redirect_statuses": []
+      }
+    },
+    {
+      "authorization": {
+        "alternatives": [],
+        "public": true
+      },
+      "conditional_requests": {
+        "documented": false,
+        "headers": []
+      },
+      "method": "GET",
+      "mutation_obligations": {
+        "failure_atomicity_review": false,
+        "persistence_reload_review": false,
+        "state_changing": false,
+        "webhook_actions_event_review": false
+      },
+      "operation_id": "security-advisories/list-repository-advisory-comments",
+      "pagination": {
+        "parameters": [
+          "page",
+          "per_page",
+          "since"
+        ],
+        "required": true
+      },
+      "path": "/repos/{owner}/{repo}/security-advisories/{ghsa_id}/comments",
+      "request": {
+        "body": {
+          "media_types": {},
+          "required": false
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ghsa_id",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "path",
+            "name": "owner",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "path",
+            "name": "repo",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "default": 1,
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "type": "integer"
+          },
+          {
+            "default": 30,
+            "in": "query",
+            "name": "per_page",
+            "required": false,
+            "type": "integer"
+          },
+          {
+            "format": "date-time",
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "type": "string"
+          }
+        ]
+      },
+      "responses": {
+        "documented_statuses": [
+          "200",
+          "403",
+          "404"
+        ],
+        "redirect_statuses": []
+      }
+    },
+    {
+      "authorization": {
+        "alternatives": [],
+        "public": true
+      },
+      "conditional_requests": {
+        "documented": false,
+        "headers": []
+      },
+      "method": "POST",
+      "mutation_obligations": {
+        "failure_atomicity_review": true,
+        "persistence_reload_review": true,
+        "state_changing": true,
+        "webhook_actions_event_review": true
+      },
+      "operation_id": "security-advisories/create-repository-advisory-comment",
+      "pagination": {
+        "parameters": [],
+        "required": false
+      },
+      "path": "/repos/{owner}/{repo}/security-advisories/{ghsa_id}/comments",
+      "request": {
+        "body": {
+          "media_types": {
+            "application/json": {
+              "properties": {
+                "body": {
+                  "type": "string"
+                }
+              },
+              "required_fields": [
+                "body"
+              ],
+              "type": "object"
+            }
+          },
+          "required": true
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ghsa_id",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "path",
+            "name": "owner",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "path",
+            "name": "repo",
+            "required": true,
+            "type": "string"
+          }
+        ]
+      },
+      "responses": {
+        "documented_statuses": [
+          "201",
+          "403",
+          "404",
+          "422"
+        ],
+        "redirect_statuses": []
+      }
+    },
+    {
+      "authorization": {
+        "alternatives": [],
+        "public": true
+      },
+      "conditional_requests": {
+        "documented": false,
+        "headers": []
+      },
+      "method": "GET",
+      "mutation_obligations": {
+        "failure_atomicity_review": false,
+        "persistence_reload_review": false,
+        "state_changing": false,
+        "webhook_actions_event_review": false
+      },
+      "operation_id": "security-advisories/get-repository-advisory-comment",
+      "pagination": {
+        "parameters": [],
+        "required": false
+      },
+      "path": "/repos/{owner}/{repo}/security-advisories/{ghsa_id}/comments/{comment_id}",
+      "request": {
+        "body": {
+          "media_types": {},
+          "required": false
+        },
+        "parameters": [
+          {
+            "format": "int64",
+            "in": "path",
+            "name": "comment_id",
+            "required": true,
+            "type": "integer"
+          },
+          {
+            "in": "path",
+            "name": "ghsa_id",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "path",
+            "name": "owner",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "path",
+            "name": "repo",
+            "required": true,
+            "type": "string"
+          }
+        ]
+      },
+      "responses": {
+        "documented_statuses": [
+          "200",
+          "403",
+          "404"
+        ],
+        "redirect_statuses": []
+      }
+    },
+    {
+      "authorization": {
+        "alternatives": [],
+        "public": true
+      },
+      "conditional_requests": {
+        "documented": false,
+        "headers": []
+      },
+      "method": "PATCH",
+      "mutation_obligations": {
+        "failure_atomicity_review": true,
+        "persistence_reload_review": true,
+        "state_changing": true,
+        "webhook_actions_event_review": true
+      },
+      "operation_id": "security-advisories/update-repository-advisory-comment",
+      "pagination": {
+        "parameters": [],
+        "required": false
+      },
+      "path": "/repos/{owner}/{repo}/security-advisories/{ghsa_id}/comments/{comment_id}",
+      "request": {
+        "body": {
+          "media_types": {
+            "application/json": {
+              "properties": {
+                "body": {
+                  "type": "string"
+                }
+              },
+              "required_fields": [
+                "body"
+              ],
+              "type": "object"
+            }
+          },
+          "required": true
+        },
+        "parameters": [
+          {
+            "format": "int64",
+            "in": "path",
+            "name": "comment_id",
+            "required": true,
+            "type": "integer"
+          },
           {
             "in": "path",
             "name": "ghsa_id",
@@ -68797,6 +71750,9 @@
           "media_types": {
             "application/json": {
               "properties": {
+                "custom_properties": {
+                  "type": "object"
+                },
                 "description": {
                   "type": "string"
                 },
@@ -70341,6 +73297,7 @@
                 "permission": {
                   "enum": [
                     "pull",
+                    "moderate",
                     "push",
                     "admin"
                   ],
@@ -72907,6 +75864,466 @@
       "responses": {
         "documented_statuses": [
           "200",
+          "422"
+        ],
+        "redirect_statuses": []
+      }
+    },
+    {
+      "authorization": {
+        "alternatives": [],
+        "public": true
+      },
+      "conditional_requests": {
+        "documented": false,
+        "headers": []
+      },
+      "method": "GET",
+      "mutation_obligations": {
+        "failure_atomicity_review": false,
+        "persistence_reload_review": false,
+        "state_changing": false,
+        "webhook_actions_event_review": false
+      },
+      "operation_id": "users/list-issue-fields-for-authenticated-user",
+      "pagination": {
+        "parameters": [],
+        "required": false
+      },
+      "path": "/user/issue-fields",
+      "request": {
+        "body": {
+          "media_types": {},
+          "required": false
+        },
+        "parameters": []
+      },
+      "responses": {
+        "documented_statuses": [
+          "200",
+          "404"
+        ],
+        "redirect_statuses": []
+      }
+    },
+    {
+      "authorization": {
+        "alternatives": [],
+        "public": true
+      },
+      "conditional_requests": {
+        "documented": false,
+        "headers": []
+      },
+      "method": "POST",
+      "mutation_obligations": {
+        "failure_atomicity_review": true,
+        "persistence_reload_review": true,
+        "state_changing": true,
+        "webhook_actions_event_review": true
+      },
+      "operation_id": "users/create-issue-field-for-authenticated-user",
+      "pagination": {
+        "parameters": [],
+        "required": false
+      },
+      "path": "/user/issue-fields",
+      "request": {
+        "body": {
+          "media_types": {
+            "application/json": {
+              "properties": {
+                "data_type": {
+                  "enum": [
+                    "text",
+                    "date",
+                    "single_select",
+                    "multi_select",
+                    "number"
+                  ],
+                  "type": "string"
+                },
+                "description": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "options": {
+                  "nullable": true,
+                  "type": "array"
+                },
+                "visibility": {
+                  "enum": [
+                    "restricted",
+                    "all"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required_fields": [
+                "data_type",
+                "name"
+              ],
+              "type": "object"
+            }
+          },
+          "required": true
+        },
+        "parameters": []
+      },
+      "responses": {
+        "documented_statuses": [
+          "200",
+          "404",
+          "422"
+        ],
+        "redirect_statuses": []
+      }
+    },
+    {
+      "authorization": {
+        "alternatives": [],
+        "public": true
+      },
+      "conditional_requests": {
+        "documented": false,
+        "headers": []
+      },
+      "method": "DELETE",
+      "mutation_obligations": {
+        "failure_atomicity_review": true,
+        "persistence_reload_review": true,
+        "state_changing": true,
+        "webhook_actions_event_review": true
+      },
+      "operation_id": "users/delete-issue-field-for-authenticated-user",
+      "pagination": {
+        "parameters": [],
+        "required": false
+      },
+      "path": "/user/issue-fields/{issue_field_id}",
+      "request": {
+        "body": {
+          "media_types": {},
+          "required": false
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "issue_field_id",
+            "required": true,
+            "type": "integer"
+          }
+        ]
+      },
+      "responses": {
+        "documented_statuses": [
+          "204",
+          "404",
+          "422"
+        ],
+        "redirect_statuses": []
+      }
+    },
+    {
+      "authorization": {
+        "alternatives": [],
+        "public": true
+      },
+      "conditional_requests": {
+        "documented": false,
+        "headers": []
+      },
+      "method": "PATCH",
+      "mutation_obligations": {
+        "failure_atomicity_review": true,
+        "persistence_reload_review": true,
+        "state_changing": true,
+        "webhook_actions_event_review": true
+      },
+      "operation_id": "users/update-issue-field-for-authenticated-user",
+      "pagination": {
+        "parameters": [],
+        "required": false
+      },
+      "path": "/user/issue-fields/{issue_field_id}",
+      "request": {
+        "body": {
+          "media_types": {
+            "application/json": {
+              "properties": {
+                "description": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "options": {
+                  "type": "array"
+                },
+                "visibility": {
+                  "enum": [
+                    "restricted",
+                    "all"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required_fields": [],
+              "type": "object"
+            }
+          },
+          "required": true
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "issue_field_id",
+            "required": true,
+            "type": "integer"
+          }
+        ]
+      },
+      "responses": {
+        "documented_statuses": [
+          "200",
+          "404",
+          "422"
+        ],
+        "redirect_statuses": []
+      }
+    },
+    {
+      "authorization": {
+        "alternatives": [],
+        "public": true
+      },
+      "conditional_requests": {
+        "documented": false,
+        "headers": []
+      },
+      "method": "GET",
+      "mutation_obligations": {
+        "failure_atomicity_review": false,
+        "persistence_reload_review": false,
+        "state_changing": false,
+        "webhook_actions_event_review": false
+      },
+      "operation_id": "users/list-issue-types-for-authenticated-user",
+      "pagination": {
+        "parameters": [],
+        "required": false
+      },
+      "path": "/user/issue-types",
+      "request": {
+        "body": {
+          "media_types": {},
+          "required": false
+        },
+        "parameters": []
+      },
+      "responses": {
+        "documented_statuses": [
+          "200",
+          "404"
+        ],
+        "redirect_statuses": []
+      }
+    },
+    {
+      "authorization": {
+        "alternatives": [],
+        "public": true
+      },
+      "conditional_requests": {
+        "documented": false,
+        "headers": []
+      },
+      "method": "POST",
+      "mutation_obligations": {
+        "failure_atomicity_review": true,
+        "persistence_reload_review": true,
+        "state_changing": true,
+        "webhook_actions_event_review": true
+      },
+      "operation_id": "users/create-issue-type-for-authenticated-user",
+      "pagination": {
+        "parameters": [],
+        "required": false
+      },
+      "path": "/user/issue-types",
+      "request": {
+        "body": {
+          "media_types": {
+            "application/json": {
+              "properties": {
+                "color": {
+                  "enum": [
+                    "gray",
+                    "blue",
+                    "green",
+                    "yellow",
+                    "orange",
+                    "red",
+                    "pink",
+                    "purple"
+                  ],
+                  "nullable": true,
+                  "type": "string"
+                },
+                "description": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "is_enabled": {
+                  "type": "boolean"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required_fields": [
+                "is_enabled",
+                "name"
+              ],
+              "type": "object"
+            }
+          },
+          "required": true
+        },
+        "parameters": []
+      },
+      "responses": {
+        "documented_statuses": [
+          "200",
+          "404",
+          "422"
+        ],
+        "redirect_statuses": []
+      }
+    },
+    {
+      "authorization": {
+        "alternatives": [],
+        "public": true
+      },
+      "conditional_requests": {
+        "documented": false,
+        "headers": []
+      },
+      "method": "DELETE",
+      "mutation_obligations": {
+        "failure_atomicity_review": true,
+        "persistence_reload_review": true,
+        "state_changing": true,
+        "webhook_actions_event_review": true
+      },
+      "operation_id": "users/delete-issue-type-for-authenticated-user",
+      "pagination": {
+        "parameters": [],
+        "required": false
+      },
+      "path": "/user/issue-types/{issue_type_id}",
+      "request": {
+        "body": {
+          "media_types": {},
+          "required": false
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "issue_type_id",
+            "required": true,
+            "type": "integer"
+          }
+        ]
+      },
+      "responses": {
+        "documented_statuses": [
+          "204",
+          "404",
+          "422"
+        ],
+        "redirect_statuses": []
+      }
+    },
+    {
+      "authorization": {
+        "alternatives": [],
+        "public": true
+      },
+      "conditional_requests": {
+        "documented": false,
+        "headers": []
+      },
+      "method": "PUT",
+      "mutation_obligations": {
+        "failure_atomicity_review": true,
+        "persistence_reload_review": true,
+        "state_changing": true,
+        "webhook_actions_event_review": true
+      },
+      "operation_id": "users/update-issue-type-for-authenticated-user",
+      "pagination": {
+        "parameters": [],
+        "required": false
+      },
+      "path": "/user/issue-types/{issue_type_id}",
+      "request": {
+        "body": {
+          "media_types": {
+            "application/json": {
+              "properties": {
+                "color": {
+                  "enum": [
+                    "gray",
+                    "blue",
+                    "green",
+                    "yellow",
+                    "orange",
+                    "red",
+                    "pink",
+                    "purple"
+                  ],
+                  "nullable": true,
+                  "type": "string"
+                },
+                "description": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "is_enabled": {
+                  "type": "boolean"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required_fields": [
+                "is_enabled",
+                "name"
+              ],
+              "type": "object"
+            }
+          },
+          "required": true
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "issue_type_id",
+            "required": true,
+            "type": "integer"
+          }
+        ]
+      },
+      "responses": {
+        "documented_statuses": [
+          "200",
+          "404",
           "422"
         ],
         "redirect_statuses": []
@@ -80298,13 +83715,13 @@
   ],
   "schema_version": 1,
   "source": "third_party/github-openapi.json.gz",
-  "source_sha256": "48077bd976716dd5af769a946b60683a51af8a26920c0da40b74b79f7c10bdf9",
+  "source_sha256": "5a16d4228de0e3180b30c254edbe6db24b2347036fd9ad112ba773ff1d29674f",
   "summary": {
-    "operations": 1232,
-    "state_changing": 588,
+    "operations": 1281,
+    "state_changing": 614,
     "with_conditional_requests": 0,
-    "with_pagination": 281,
-    "with_request_body": 349,
-    "with_required_body": 282
+    "with_pagination": 288,
+    "with_request_body": 369,
+    "with_required_body": 301
   }
 }

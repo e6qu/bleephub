@@ -33,6 +33,9 @@ type Repo struct {
 	// CodeScanningAIScan is the repository's own AI Scan choice: "enabled",
 	// "disabled", or empty to follow its organization. See
 	// (*Store).RepoCodeScanningAIScan for the value in effect.
+
+	DependabotRunner DependabotRunnerSettings `json:"dependabot_runner,omitzero"`
+
 	CodeScanningAIScan        string     `json:"code_scanning_ai_scan,omitempty"`
 	Private                   bool       `json:"private"`
 	Fork                      bool       `json:"fork"`

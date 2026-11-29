@@ -17,28 +17,28 @@ func (s *Server) registerGHIssueTypeRoutes() {
 	s.route("GET /api/v3/repos/{owner}/{repo}/issue-types",
 		s.requirePerm(store.ScopeIssues, store.PermRead, s.handleListRepoIssueTypes))
 	s.route("GET /api/v3/orgs/{org}/issue-types",
-		s.requirePerm(store.ScopeOrgAdministration, store.PermRead, s.orgGated(s.handleListOrgIssueTypes)))
+		s.requirePerm(store.ScopeOrgAdministration, store.PermRead, s.orgGated(orgIssueCatalog(s.handleListIssueTypes))))
 	s.route("POST /api/v3/orgs/{org}/issue-types",
-		s.requirePerm(store.ScopeOrgAdministration, store.PermWrite, s.orgGated(s.handleCreateOrgIssueType)))
+		s.requirePerm(store.ScopeOrgAdministration, store.PermWrite, s.orgGated(orgIssueCatalog(s.handleCreateIssueType))))
 	s.route("PUT /api/v3/orgs/{org}/issue-types/{issue_type_id}",
-		s.requirePerm(store.ScopeOrgAdministration, store.PermWrite, s.orgGated(s.handleUpdateOrgIssueType)))
+		s.requirePerm(store.ScopeOrgAdministration, store.PermWrite, s.orgGated(orgIssueCatalog(s.handleUpdateIssueType))))
 	s.route("DELETE /api/v3/orgs/{org}/issue-types/{issue_type_id}",
-		s.requirePerm(store.ScopeOrgAdministration, store.PermWrite, s.orgGated(s.handleDeleteOrgIssueType)))
+		s.requirePerm(store.ScopeOrgAdministration, store.PermWrite, s.orgGated(orgIssueCatalog(s.handleDeleteIssueType))))
 }
 
 // handleListRepoIssueTypes returns the enabled issue types defined by the repo
-// owner's org. User-owned repos have no catalog.
+// owner's account.
 func (s *Server) handleListRepoIssueTypes(w http.ResponseWriter, r *http.Request) {
 	repo := s.lookupReadableRepoFromPath(w, r)
 	if repo == nil {
 		return
 	}
-	orgLogin := store.OrgLoginForIssueTypeRepo(repo)
-	if orgLogin == "" {
+	owner := store.IssueCatalogOwnerForRepo(repo)
+	if owner == "" {
 		writeJSON(w, http.StatusOK, []map[string]interface{}{})
 		return
 	}
-	types := s.store.ListIssueTypes(orgLogin)
+	types := s.store.ListIssueTypes(owner)
 	out := make([]map[string]interface{}, 0, len(types))
 	for _, issueType := range types {
 		if issueType.IsEnabled {
@@ -67,9 +67,8 @@ var issueTypeColors = map[string]bool{
 	"orange": true, "red": true, "pink": true, "purple": true,
 }
 
-func (s *Server) handleListOrgIssueTypes(w http.ResponseWriter, r *http.Request) {
-	org := r.PathValue("org")
-	types := s.store.ListIssueTypes(org)
+func (s *Server) handleListIssueTypes(w http.ResponseWriter, r *http.Request, owner string) {
+	types := s.store.ListIssueTypes(owner)
 	out := make([]map[string]interface{}, 0, len(types))
 	for _, it := range types {
 		out = append(out, issueTypeJSON(it))
@@ -100,8 +99,7 @@ func (req *issueTypeRequest) validate(w http.ResponseWriter) bool {
 	return true
 }
 
-func (s *Server) handleCreateOrgIssueType(w http.ResponseWriter, r *http.Request) {
-	org := r.PathValue("org")
+func (s *Server) handleCreateIssueType(w http.ResponseWriter, r *http.Request, owner string) {
 	var req issueTypeRequest
 	if !decodeJSONBody(w, r, &req) {
 		return
@@ -109,12 +107,11 @@ func (s *Server) handleCreateOrgIssueType(w http.ResponseWriter, r *http.Request
 	if !req.validate(w) {
 		return
 	}
-	it := s.store.CreateIssueType(org, *req.Name, req.Description, req.Color, *req.IsEnabled)
+	it := s.store.CreateIssueType(owner, *req.Name, req.Description, req.Color, *req.IsEnabled)
 	writeJSON(w, http.StatusOK, issueTypeJSON(it))
 }
 
-func (s *Server) handleUpdateOrgIssueType(w http.ResponseWriter, r *http.Request) {
-	org := r.PathValue("org")
+func (s *Server) handleUpdateIssueType(w http.ResponseWriter, r *http.Request, owner string) {
 	id, err := strconv.Atoi(r.PathValue("issue_type_id"))
 	if err != nil {
 		writeGHError(w, http.StatusNotFound, "Not Found")
@@ -127,7 +124,7 @@ func (s *Server) handleUpdateOrgIssueType(w http.ResponseWriter, r *http.Request
 	if !req.validate(w) {
 		return
 	}
-	it := s.store.UpdateIssueType(org, id, *req.Name, req.Description, req.Color, *req.IsEnabled)
+	it := s.store.UpdateIssueType(owner, id, *req.Name, req.Description, req.Color, *req.IsEnabled)
 	if it == nil {
 		writeGHError(w, http.StatusNotFound, "Not Found")
 		return
@@ -135,14 +132,13 @@ func (s *Server) handleUpdateOrgIssueType(w http.ResponseWriter, r *http.Request
 	writeJSON(w, http.StatusOK, issueTypeJSON(it))
 }
 
-func (s *Server) handleDeleteOrgIssueType(w http.ResponseWriter, r *http.Request) {
-	org := r.PathValue("org")
+func (s *Server) handleDeleteIssueType(w http.ResponseWriter, r *http.Request, owner string) {
 	id, err := strconv.Atoi(r.PathValue("issue_type_id"))
 	if err != nil {
 		writeGHError(w, http.StatusNotFound, "Not Found")
 		return
 	}
-	if !s.store.DeleteIssueType(org, id) {
+	if !s.store.DeleteIssueType(owner, id) {
 		writeGHError(w, http.StatusNotFound, "Not Found")
 		return
 	}
