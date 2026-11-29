@@ -773,7 +773,7 @@ jobs:
         with:
           persist-credentials: false
           repository: e6qu/shauth
-          ref: 226ffffb9a046378334098c9bf34cc31776c34d4
+          ref: ac771562be6a4975b289f0c280239807e627f8ca
           path: .test-deps/shauth
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
