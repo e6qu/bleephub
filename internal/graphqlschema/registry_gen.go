@@ -6,12 +6,12 @@ package graphqlschema
 // Counts of the generated type universe, used to presize the registry's
 // maps and asserted by the completeness ratchet.
 const (
-	generatedTypeCount      = 1824
-	generatedObjectCount    = 1032
+	generatedTypeCount      = 1867
+	generatedObjectCount    = 1051
 	generatedInterfaceCount = 50
 	generatedUnionCount     = 48
-	generatedEnumCount      = 257
-	generatedInputCount     = 424
+	generatedEnumCount      = 273
+	generatedInputCount     = 432
 	generatedScalarCount    = 13
 	generatedAbstractCount  = 98
 )
@@ -269,8 +269,17 @@ func (r *Registry) defineAllTypes() {
 	r.defineConvertedFromDraftEvent()
 	r.defineConvertedNoteToIssueEvent()
 	r.defineConvertedToDiscussionEvent()
+	r.defineCopilotCodeReviewEffort()
+	r.defineCopilotCodeReviewEffortLevel()
 	r.defineCopilotCodeReviewParameters()
 	r.defineCopilotCodeReviewParametersInput()
+	r.defineCopilotCodeReviewRequestReason()
+	r.defineCopilotCodeReviewRunnerConfiguredBy()
+	r.defineCopilotCodeReviewRunnerType()
+	r.defineCopilotCodeReviewSeverity()
+	r.defineCopilotCodeReviewSeverityFilter()
+	r.defineCopilotCodeReviewSource()
+	r.defineCopilotCodeReviewSourceKind()
 	r.defineCopilotEndpoints()
 	r.defineCopyProjectV2Input()
 	r.defineCopyProjectV2Payload()
@@ -525,6 +534,8 @@ func (r *Registry) defineAllTypes() {
 	r.defineEnterpriseAuditEntryData()
 	r.defineEnterpriseBillingInfo()
 	r.defineEnterpriseConnection()
+	r.defineEnterpriseCopilotCodeReviewPolicy()
+	r.defineEnterpriseCopilotCodeReviewPolicyState()
 	r.defineEnterpriseDefaultRepositoryPermissionSettingValue()
 	r.defineEnterpriseDisallowedMethodsSettingValue()
 	r.defineEnterpriseEdge()
@@ -913,6 +924,15 @@ func (r *Registry) defineAllTypes() {
 	r.defineOrganizationAuditEntryData()
 	r.defineOrganizationAuditEntryEdge()
 	r.defineOrganizationConnection()
+	r.defineOrganizationCopilotCodeReviewDefaultEffort()
+	r.defineOrganizationCopilotCodeReviewEffortSetting()
+	r.defineOrganizationCopilotCodeReviewPolicy()
+	r.defineOrganizationCopilotCodeReviewPolicyConflict()
+	r.defineOrganizationCopilotCodeReviewPolicyManager()
+	r.defineOrganizationCopilotCodeReviewPolicyState()
+	r.defineOrganizationCopilotCodeReviewRunnerConfiguration()
+	r.defineOrganizationCopilotCodeReviewSettings()
+	r.defineOrganizationCopilotCodeReviewSettingsConflict()
 	r.defineOrganizationEdge()
 	r.defineOrganizationEnterpriseOwnerConnection()
 	r.defineOrganizationEnterpriseOwnerEdge()
@@ -998,6 +1018,12 @@ func (r *Registry) defineAllTypes() {
 	r.definePinnedIssueComment()
 	r.definePinnedIssueConnection()
 	r.definePinnedIssueEdge()
+	r.definePinnedIssueFieldOrder()
+	r.definePinnedIssueFieldOrderField()
+	r.definePlanningStatus()
+	r.definePlanningStatusCategory()
+	r.definePlanningStatusConnection()
+	r.definePlanningStatusEdge()
 	r.definePreciseDateTime()
 	r.definePrivateRepositoryForkingDisableAuditEntry()
 	r.definePrivateRepositoryForkingEnableAuditEntry()
@@ -1313,6 +1339,9 @@ func (r *Registry) defineAllTypes() {
 	r.defineRepositoryConnection()
 	r.defineRepositoryContactLink()
 	r.defineRepositoryContributionType()
+	r.defineRepositoryCopilotCodeReviewEffort()
+	r.defineRepositoryCopilotCodeReviewEffortSetting()
+	r.defineRepositoryCopilotCodeReviewSettings()
 	r.defineRepositoryCustomProperty()
 	r.defineRepositoryCustomPropertyConnection()
 	r.defineRepositoryCustomPropertyEdge()
@@ -1386,6 +1415,8 @@ func (r *Registry) defineAllTypes() {
 	r.defineRepositoryVulnerabilityAlertState()
 	r.defineReprioritizeSubIssueInput()
 	r.defineReprioritizeSubIssuePayload()
+	r.defineRequestCopilotCodeReviewInput()
+	r.defineRequestCopilotCodeReviewPayload()
 	r.defineRequestReviewsByLoginInput()
 	r.defineRequestReviewsByLoginPayload()
 	r.defineRequestReviewsInput()
@@ -1468,6 +1499,8 @@ func (r *Registry) defineAllTypes() {
 	r.defineSetEnterpriseIdentityProviderPayload()
 	r.defineSetIssueFieldValueInput()
 	r.defineSetIssueFieldValuePayload()
+	r.defineSetIssueStatusInput()
+	r.defineSetIssueStatusPayload()
 	r.defineSetOrganizationInteractionLimitInput()
 	r.defineSetOrganizationInteractionLimitPayload()
 	r.defineSetRepositoryCustomPropertyValuesInput()
@@ -1674,6 +1707,8 @@ func (r *Registry) defineAllTypes() {
 	r.defineUpdateEnterpriseAdministratorRolePayload()
 	r.defineUpdateEnterpriseAllowPrivateRepositoryForkingSettingInput()
 	r.defineUpdateEnterpriseAllowPrivateRepositoryForkingSettingPayload()
+	r.defineUpdateEnterpriseCopilotCodeReviewPolicyInput()
+	r.defineUpdateEnterpriseCopilotCodeReviewPolicyPayload()
 	r.defineUpdateEnterpriseDefaultRepositoryPermissionSettingInput()
 	r.defineUpdateEnterpriseDefaultRepositoryPermissionSettingPayload()
 	r.defineUpdateEnterpriseDeployKeySettingInput()
@@ -1734,6 +1769,12 @@ func (r *Registry) defineAllTypes() {
 	r.defineUpdateNotificationRestrictionSettingPayload()
 	r.defineUpdateOrganizationAllowPrivateRepositoryForkingSettingInput()
 	r.defineUpdateOrganizationAllowPrivateRepositoryForkingSettingPayload()
+	r.defineUpdateOrganizationCopilotCodeReviewPolicyInput()
+	r.defineUpdateOrganizationCopilotCodeReviewPolicyPayload()
+	r.defineUpdateOrganizationCopilotCodeReviewRunnerConfigurationInput()
+	r.defineUpdateOrganizationCopilotCodeReviewRunnerConfigurationPayload()
+	r.defineUpdateOrganizationCopilotCodeReviewSettingsInput()
+	r.defineUpdateOrganizationCopilotCodeReviewSettingsPayload()
 	r.defineUpdateOrganizationWebCommitSignoffSettingInput()
 	r.defineUpdateOrganizationWebCommitSignoffSettingPayload()
 	r.defineUpdateParameters()
@@ -1774,6 +1815,8 @@ func (r *Registry) defineAllTypes() {
 	r.defineUpdateRefPayload()
 	r.defineUpdateRefsInput()
 	r.defineUpdateRefsPayload()
+	r.defineUpdateRepositoryCopilotCodeReviewSettingsInput()
+	r.defineUpdateRepositoryCopilotCodeReviewSettingsPayload()
 	r.defineUpdateRepositoryCustomPropertyInput()
 	r.defineUpdateRepositoryCustomPropertyPayload()
 	r.defineUpdateRepositoryInput()

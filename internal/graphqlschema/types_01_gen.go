@@ -3847,8 +3847,50 @@ func (r *Registry) defineConvertedToDiscussionEvent() {
 	})
 }
 
+func (r *Registry) defineCopilotCodeReviewEffort() {
+	r.enum("CopilotCodeReviewEffort", "The effort level for a Copilot code review. For more information, see [Review effort level](https://docs.github.com/en/copilot/concepts/agent-capabilities/agent-powered-workflows-and-operations/code-review#review-effort-level).", graphql.EnumValueConfigMap{
+		"ADAPTIVE": {
+			Value:       "ADAPTIVE",
+			Description: "Copilot picks the effort for each pull request.",
+		},
+		"BALANCED": {
+			Value:       "BALANCED",
+			Description: "Balanced effort and depth.",
+		},
+		"LITE": {
+			Value:       "LITE",
+			Description: "Lower effort, faster review.",
+		},
+		"MAX": {
+			Value:       "MAX",
+			Description: "Highest effort, deepest review.",
+		},
+	})
+}
+
+func (r *Registry) defineCopilotCodeReviewEffortLevel() {
+	r.enum("CopilotCodeReviewEffortLevel", "A Copilot code review effort level. For more information, see [Review effort level](https://docs.github.com/en/copilot/concepts/agent-capabilities/agent-powered-workflows-and-operations/code-review#review-effort-level).", graphql.EnumValueConfigMap{
+		"ADAPTIVE": {
+			Value:       "ADAPTIVE",
+			Description: "Copilot picks the effort for each pull request.",
+		},
+		"BALANCED": {
+			Value:       "BALANCED",
+			Description: "Balanced effort and depth.",
+		},
+		"LITE": {
+			Value:       "LITE",
+			Description: "Lower effort, faster review.",
+		},
+		"MAX": {
+			Value:       "MAX",
+			Description: "Highest effort, deepest review.",
+		},
+	})
+}
+
 func (r *Registry) defineCopilotCodeReviewParameters() {
-	r.object("CopilotCodeReviewParameters", "Request Copilot code review for new pull requests automatically if the author\nhas access to Copilot code review and their premium requests quota has not\nreached the limit.", nil, func() graphql.Fields {
+	r.object("CopilotCodeReviewParameters", "Request Copilot code review for new pull requests automatically if the author\nhas access to Copilot code review and AI credits.", nil, func() graphql.Fields {
 		return graphql.Fields{
 			"reviewDraftPullRequests": {
 				Type:        graphql.NewNonNull(r.t("Boolean")),
@@ -3863,7 +3905,7 @@ func (r *Registry) defineCopilotCodeReviewParameters() {
 }
 
 func (r *Registry) defineCopilotCodeReviewParametersInput() {
-	r.input("CopilotCodeReviewParametersInput", "Request Copilot code review for new pull requests automatically if the author\nhas access to Copilot code review and their premium requests quota has not\nreached the limit.", func() graphql.InputObjectConfigFieldMap {
+	r.input("CopilotCodeReviewParametersInput", "Request Copilot code review for new pull requests automatically if the author\nhas access to Copilot code review and AI credits.", func() graphql.InputObjectConfigFieldMap {
 		return graphql.InputObjectConfigFieldMap{
 			"reviewDraftPullRequests": {
 				Type:        r.t("Boolean"),
@@ -3877,118 +3919,57 @@ func (r *Registry) defineCopilotCodeReviewParametersInput() {
 	})
 }
 
-func (r *Registry) defineCopilotEndpoints() {
-	r.object("CopilotEndpoints", "Copilot endpoint information", nil, func() graphql.Fields {
-		return graphql.Fields{
-			"api": {
-				Type:        graphql.NewNonNull(r.t("String")),
-				Description: "Copilot API endpoint",
-			},
-			"exp": {
-				Type:        r.t("String"),
-				Description: "Copilot experimentation (edge TAS) endpoint",
-			},
-			"originTracker": {
-				Type:        graphql.NewNonNull(r.t("String")),
-				Description: "Copilot origin tracker endpoint",
-			},
-			"proxy": {
-				Type:        graphql.NewNonNull(r.t("String")),
-				Description: "Copilot proxy endpoint",
-			},
-			"telemetry": {
-				Type:        graphql.NewNonNull(r.t("String")),
-				Description: "Copilot telemetry endpoint",
-			},
-		}
+func (r *Registry) defineCopilotCodeReviewRequestReason() {
+	r.enum("CopilotCodeReviewRequestReason", "The stable reason a Copilot code review request was denied or conflicted with an existing request.", graphql.EnumValueConfigMap{
+		"ACTOR_INELIGIBLE": {
+			Value:       "ACTOR_INELIGIBLE",
+			Description: "The actor is not eligible to request Copilot code reviews.",
+		},
+		"APP_NOT_INSTALLED": {
+			Value:       "APP_NOT_INSTALLED",
+			Description: "The Copilot code review reviewer app is not installed.",
+		},
+		"LICENSED_ORGANIZATION_UNAVAILABLE": {
+			Value:       "LICENSED_ORGANIZATION_UNAVAILABLE",
+			Description: "The organization providing the Copilot license is unavailable.",
+		},
+		"NO_QUOTA_REMAINING": {
+			Value:       "NO_QUOTA_REMAINING",
+			Description: "The actor has no Copilot code review quota remaining.",
+		},
+		"REPOSITORY_INELIGIBLE": {
+			Value:       "REPOSITORY_INELIGIBLE",
+			Description: "The repository is not eligible for Copilot code reviews.",
+		},
+		"REQUEST_CONFLICT": {
+			Value:       "REQUEST_CONFLICT",
+			Description: "A Copilot code review request is already pending for this pull request.",
+		},
 	})
 }
 
-func (r *Registry) defineCopyProjectV2Input() {
-	r.input("CopyProjectV2Input", "Autogenerated input type of CopyProjectV2", func() graphql.InputObjectConfigFieldMap {
-		return graphql.InputObjectConfigFieldMap{
-			"clientMutationId": {
-				Type:        r.t("String"),
-				Description: "A unique identifier for the client performing the mutation.",
-			},
-			"includeDraftIssues": {
-				Type:         r.t("Boolean"),
-				DefaultValue: false,
-				Description:  "Include draft issues in the new project",
-			},
-			"ownerId": {
-				Type:        graphql.NewNonNull(r.t("ID")),
-				Description: "The owner ID of the new project.",
-			},
-			"projectId": {
-				Type:        graphql.NewNonNull(r.t("ID")),
-				Description: "The ID of the source Project to copy.",
-			},
-			"title": {
-				Type:        graphql.NewNonNull(r.t("String")),
-				Description: "The title of the project.",
-			},
-		}
+func (r *Registry) defineCopilotCodeReviewRunnerConfiguredBy() {
+	r.enum("CopilotCodeReviewRunnerConfiguredBy", "Which configuration an organization's Copilot code review runner values come from.", graphql.EnumValueConfigMap{
+		"CODE_REVIEW": {
+			Value:       "CODE_REVIEW",
+			Description: "The organization has saved a Copilot code review runner configuration.",
+		},
+		"CODING_AGENT": {
+			Value:       "CODING_AGENT",
+			Description: "The values are inherited from the organization's Copilot coding agent runner configuration.",
+		},
 	})
 }
 
-func (r *Registry) defineCopyProjectV2Payload() {
-	r.object("CopyProjectV2Payload", "Autogenerated return type of CopyProjectV2.", nil, func() graphql.Fields {
-		return graphql.Fields{
-			"clientMutationId": {
-				Type:        r.t("String"),
-				Description: "A unique identifier for the client performing the mutation.",
-			},
-			"projectV2": {
-				Type:        r.t("ProjectV2"),
-				Description: "The copied project.",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineCreateAttributionInvitationInput() {
-	r.input("CreateAttributionInvitationInput", "Autogenerated input type of CreateAttributionInvitation", func() graphql.InputObjectConfigFieldMap {
-		return graphql.InputObjectConfigFieldMap{
-			"clientMutationId": {
-				Type:        r.t("String"),
-				Description: "A unique identifier for the client performing the mutation.",
-			},
-			"ownerId": {
-				Type:        graphql.NewNonNull(r.t("ID")),
-				Description: "The Node ID of the owner scoping the reattributable data.",
-			},
-			"sourceId": {
-				Type:        graphql.NewNonNull(r.t("ID")),
-				Description: "The Node ID of the account owning the data to reattribute.",
-			},
-			"targetId": {
-				Type:        graphql.NewNonNull(r.t("ID")),
-				Description: "The Node ID of the account which may claim the data.",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineCreateAttributionInvitationPayload() {
-	r.object("CreateAttributionInvitationPayload", "Autogenerated return type of CreateAttributionInvitation.", nil, func() graphql.Fields {
-		return graphql.Fields{
-			"clientMutationId": {
-				Type:        r.t("String"),
-				Description: "A unique identifier for the client performing the mutation.",
-			},
-			"owner": {
-				Type:        r.t("Organization"),
-				Description: "The owner scoping the reattributable data.",
-			},
-			"source": {
-				Type:        r.t("Claimable"),
-				Description: "The account owning the data to reattribute.",
-			},
-			"target": {
-				Type:        r.t("Claimable"),
-				Description: "The account which may claim the data.",
-			},
-		}
+func (r *Registry) defineCopilotCodeReviewRunnerType() {
+	r.enum("CopilotCodeReviewRunnerType", "The type of runner Copilot code review uses.", graphql.EnumValueConfigMap{
+		"LABELED": {
+			Value:       "LABELED",
+			Description: "Runners that match the configured labels or runner group.",
+		},
+		"STANDARD": {
+			Value:       "STANDARD",
+			Description: "Standard GitHub-hosted runners.",
+		},
 	})
 }

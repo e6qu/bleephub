@@ -5,6 +5,663 @@ package graphqlschema
 
 import "github.com/graphql-go/graphql"
 
+func (r *Registry) defineRequiredReviewerConfiguration() {
+	r.object("RequiredReviewerConfiguration", "A reviewing team, and file patterns describing which files they must approve changes to.", nil, func() graphql.Fields {
+		return graphql.Fields{
+			"filePatterns": {
+				Type:        graphql.NewNonNull(graphql.NewList(graphql.NewNonNull(r.t("String")))),
+				Description: "Array of file patterns. Pull requests which change matching files must be\napproved by the specified team. File patterns use fnmatch syntax.",
+			},
+			"minimumApprovals": {
+				Type:        graphql.NewNonNull(r.t("Int")),
+				Description: "Minimum number of approvals required from the specified team. If set to zero,\nthe team will be added to the pull request but approval is optional.",
+			},
+			"reviewerId": {
+				Type:        graphql.NewNonNull(r.t("ID")),
+				Description: "Node ID of the team which must review changes to matching files.",
+			},
+		}
+	})
+}
+
+func (r *Registry) defineRequiredReviewerConfigurationInput() {
+	r.input("RequiredReviewerConfigurationInput", "A reviewing team, and file patterns describing which files they must approve changes to.", func() graphql.InputObjectConfigFieldMap {
+		return graphql.InputObjectConfigFieldMap{
+			"filePatterns": {
+				Type:        graphql.NewNonNull(graphql.NewList(graphql.NewNonNull(r.t("String")))),
+				Description: "Array of file patterns. Pull requests which change matching files must be\napproved by the specified team. File patterns use fnmatch syntax.",
+			},
+			"minimumApprovals": {
+				Type:        graphql.NewNonNull(r.t("Int")),
+				Description: "Minimum number of approvals required from the specified team. If set to zero,\nthe team will be added to the pull request but approval is optional.",
+			},
+			"reviewerId": {
+				Type:        graphql.NewNonNull(r.t("ID")),
+				Description: "Node ID of the team which must review changes to matching files.",
+			},
+		}
+	})
+}
+
+func (r *Registry) defineRequiredStatusCheckDescription() {
+	r.object("RequiredStatusCheckDescription", "Represents a required status check for a protected branch, but not any specific run of that check.", nil, func() graphql.Fields {
+		return graphql.Fields{
+			"app": {
+				Type:        r.t("App"),
+				Description: "The App that must provide this status in order for it to be accepted.",
+			},
+			"context": {
+				Type:        graphql.NewNonNull(r.t("String")),
+				Description: "The name of this status.",
+			},
+		}
+	})
+}
+
+func (r *Registry) defineRequiredStatusCheckInput() {
+	r.input("RequiredStatusCheckInput", "Specifies the attributes for a new or updated required status check.", func() graphql.InputObjectConfigFieldMap {
+		return graphql.InputObjectConfigFieldMap{
+			"appId": {
+				Type:        r.t("ID"),
+				Description: "The ID of the App that must set the status in order for it to be accepted.\nOmit this value to use whichever app has recently been setting this status, or\nuse \"any\" to allow any app to set the status.",
+			},
+			"context": {
+				Type:        graphql.NewNonNull(r.t("String")),
+				Description: "Status check context that must pass for commits to be accepted to the matching branch.",
+			},
+		}
+	})
+}
+
+func (r *Registry) defineRequiredStatusChecksParameters() {
+	r.object("RequiredStatusChecksParameters", "Choose which status checks must pass before the ref is updated. When enabled,\ncommits must first be pushed to another ref where the checks pass.", nil, func() graphql.Fields {
+		return graphql.Fields{
+			"doNotEnforceOnCreate": {
+				Type:        graphql.NewNonNull(r.t("Boolean")),
+				Description: "Allow repositories and branches to be created if a check would otherwise prohibit it.",
+			},
+			"requiredStatusChecks": {
+				Type:        graphql.NewNonNull(graphql.NewList(graphql.NewNonNull(r.t("StatusCheckConfiguration")))),
+				Description: "Status checks that are required.",
+			},
+			"strictRequiredStatusChecksPolicy": {
+				Type:        graphql.NewNonNull(r.t("Boolean")),
+				Description: "Whether pull requests targeting a matching branch must be tested with the\nlatest code. This setting will not take effect unless at least one status\ncheck is enabled.",
+			},
+		}
+	})
+}
+
+func (r *Registry) defineRequiredStatusChecksParametersInput() {
+	r.input("RequiredStatusChecksParametersInput", "Choose which status checks must pass before the ref is updated. When enabled,\ncommits must first be pushed to another ref where the checks pass.", func() graphql.InputObjectConfigFieldMap {
+		return graphql.InputObjectConfigFieldMap{
+			"doNotEnforceOnCreate": {
+				Type:        r.t("Boolean"),
+				Description: "Allow repositories and branches to be created if a check would otherwise prohibit it.",
+			},
+			"requiredStatusChecks": {
+				Type:        graphql.NewNonNull(graphql.NewList(graphql.NewNonNull(r.t("StatusCheckConfigurationInput")))),
+				Description: "Status checks that are required.",
+			},
+			"strictRequiredStatusChecksPolicy": {
+				Type:        graphql.NewNonNull(r.t("Boolean")),
+				Description: "Whether pull requests targeting a matching branch must be tested with the\nlatest code. This setting will not take effect unless at least one status\ncheck is enabled.",
+			},
+		}
+	})
+}
+
+func (r *Registry) defineRerequestCheckSuiteInput() {
+	r.input("RerequestCheckSuiteInput", "Autogenerated input type of RerequestCheckSuite", func() graphql.InputObjectConfigFieldMap {
+		return graphql.InputObjectConfigFieldMap{
+			"checkSuiteId": {
+				Type:        graphql.NewNonNull(r.t("ID")),
+				Description: "The Node ID of the check suite.",
+			},
+			"clientMutationId": {
+				Type:        r.t("String"),
+				Description: "A unique identifier for the client performing the mutation.",
+			},
+			"repositoryId": {
+				Type:        graphql.NewNonNull(r.t("ID")),
+				Description: "The Node ID of the repository.",
+			},
+		}
+	})
+}
+
+func (r *Registry) defineRerequestCheckSuitePayload() {
+	r.object("RerequestCheckSuitePayload", "Autogenerated return type of RerequestCheckSuite.", nil, func() graphql.Fields {
+		return graphql.Fields{
+			"checkSuite": {
+				Type:        r.t("CheckSuite"),
+				Description: "The requested check suite.",
+			},
+			"clientMutationId": {
+				Type:        r.t("String"),
+				Description: "A unique identifier for the client performing the mutation.",
+			},
+		}
+	})
+}
+
+func (r *Registry) defineRerequestReviewsInput() {
+	r.input("RerequestReviewsInput", "Autogenerated input type of RerequestReviews", func() graphql.InputObjectConfigFieldMap {
+		return graphql.InputObjectConfigFieldMap{
+			"botIds": {
+				Type:        graphql.NewList(graphql.NewNonNull(r.t("ID"))),
+				Description: "The Node IDs of the bots to rerequest.",
+			},
+			"clientMutationId": {
+				Type:        r.t("String"),
+				Description: "A unique identifier for the client performing the mutation.",
+			},
+			"pullRequestId": {
+				Type:        graphql.NewNonNull(r.t("ID")),
+				Description: "The Node ID of the pull request to modify.",
+			},
+			"teamIds": {
+				Type:        graphql.NewList(graphql.NewNonNull(r.t("ID"))),
+				Description: "The Node IDs of the teams to rerequest.",
+			},
+			"userIds": {
+				Type:        graphql.NewList(graphql.NewNonNull(r.t("ID"))),
+				Description: "The Node IDs of the users to rerequest.",
+			},
+		}
+	})
+}
+
+func (r *Registry) defineRerequestReviewsPayload() {
+	r.object("RerequestReviewsPayload", "Autogenerated return type of RerequestReviews.", nil, func() graphql.Fields {
+		return graphql.Fields{
+			"actor": {
+				Type:        r.t("Actor"),
+				Description: "Identifies the actor who performed the event.",
+			},
+			"clientMutationId": {
+				Type:        r.t("String"),
+				Description: "A unique identifier for the client performing the mutation.",
+			},
+			"pullRequest": {
+				Type:        r.t("PullRequest"),
+				Description: "The pull request that is getting requests.",
+			},
+			"requestedReviewersEdge": {
+				Type:        r.t("UserEdge"),
+				Description: "The edge from the pull request to the requested reviewers.",
+			},
+		}
+	})
+}
+
+func (r *Registry) defineResolveReviewThreadInput() {
+	r.input("ResolveReviewThreadInput", "Autogenerated input type of ResolveReviewThread", func() graphql.InputObjectConfigFieldMap {
+		return graphql.InputObjectConfigFieldMap{
+			"clientMutationId": {
+				Type:        r.t("String"),
+				Description: "A unique identifier for the client performing the mutation.",
+			},
+			"resolutionReason": {
+				Type:        r.t("PullRequestReviewThreadResolutionReason"),
+				Description: "The reason a Copilot code review thread was resolved.",
+			},
+			"threadId": {
+				Type:        graphql.NewNonNull(r.t("ID")),
+				Description: "The ID of the thread to resolve",
+			},
+		}
+	})
+}
+
+func (r *Registry) defineResolveReviewThreadPayload() {
+	r.object("ResolveReviewThreadPayload", "Autogenerated return type of ResolveReviewThread.", nil, func() graphql.Fields {
+		return graphql.Fields{
+			"clientMutationId": {
+				Type:        r.t("String"),
+				Description: "A unique identifier for the client performing the mutation.",
+			},
+			"thread": {
+				Type:        r.t("PullRequestReviewThread"),
+				Description: "The thread to resolve.",
+			},
+		}
+	})
+}
+
+func (r *Registry) defineRestrictedContribution() {
+	r.object("RestrictedContribution", "Represents a private contribution a user made on GitHub.", []string{"Contribution"}, func() graphql.Fields {
+		return graphql.Fields{
+			"isRestricted": {
+				Type:        graphql.NewNonNull(r.t("Boolean")),
+				Description: "Whether this contribution is associated with a record you do not have access to. For\nexample, your own 'first issue' contribution may have been made on a repository you can no\nlonger access.",
+			},
+			"occurredAt": {
+				Type:        graphql.NewNonNull(r.t("DateTime")),
+				Description: "When this contribution was made.",
+			},
+			"resourcePath": {
+				Type:        graphql.NewNonNull(r.t("URI")),
+				Description: "The HTTP path for this contribution.",
+			},
+			"url": {
+				Type:        graphql.NewNonNull(r.t("URI")),
+				Description: "The HTTP URL for this contribution.",
+			},
+			"user": {
+				Type:        graphql.NewNonNull(r.t("User")),
+				Description: "The user who made this contribution.",
+			},
+		}
+	})
+}
+
+func (r *Registry) defineRetireSponsorsTierInput() {
+	r.input("RetireSponsorsTierInput", "Autogenerated input type of RetireSponsorsTier", func() graphql.InputObjectConfigFieldMap {
+		return graphql.InputObjectConfigFieldMap{
+			"clientMutationId": {
+				Type:        r.t("String"),
+				Description: "A unique identifier for the client performing the mutation.",
+			},
+			"tierId": {
+				Type:        graphql.NewNonNull(r.t("ID")),
+				Description: "The ID of the published tier to retire.",
+			},
+		}
+	})
+}
+
+func (r *Registry) defineRetireSponsorsTierPayload() {
+	r.object("RetireSponsorsTierPayload", "Autogenerated return type of RetireSponsorsTier.", nil, func() graphql.Fields {
+		return graphql.Fields{
+			"clientMutationId": {
+				Type:        r.t("String"),
+				Description: "A unique identifier for the client performing the mutation.",
+			},
+			"sponsorsTier": {
+				Type:        r.t("SponsorsTier"),
+				Description: "The tier that was retired.",
+			},
+		}
+	})
+}
+
+func (r *Registry) defineRevertPullRequestInput() {
+	r.input("RevertPullRequestInput", "Autogenerated input type of RevertPullRequest", func() graphql.InputObjectConfigFieldMap {
+		return graphql.InputObjectConfigFieldMap{
+			"body": {
+				Type:        r.t("String"),
+				Description: "The description of the revert pull request.",
+			},
+			"clientMutationId": {
+				Type:        r.t("String"),
+				Description: "A unique identifier for the client performing the mutation.",
+			},
+			"draft": {
+				Type:         r.t("Boolean"),
+				DefaultValue: false,
+				Description:  "Indicates whether the revert pull request should be a draft.",
+			},
+			"pullRequestId": {
+				Type:        graphql.NewNonNull(r.t("ID")),
+				Description: "The ID of the pull request to revert.",
+			},
+			"title": {
+				Type:        r.t("String"),
+				Description: "The title of the revert pull request.",
+			},
+		}
+	})
+}
+
+func (r *Registry) defineRevertPullRequestPayload() {
+	r.object("RevertPullRequestPayload", "Autogenerated return type of RevertPullRequest.", nil, func() graphql.Fields {
+		return graphql.Fields{
+			"clientMutationId": {
+				Type:        r.t("String"),
+				Description: "A unique identifier for the client performing the mutation.",
+			},
+			"pullRequest": {
+				Type:        r.t("PullRequest"),
+				Description: "The pull request that was reverted.",
+			},
+			"revertPullRequest": {
+				Type:        r.t("PullRequest"),
+				Description: "The new pull request that reverts the input pull request.",
+			},
+		}
+	})
+}
+
+func (r *Registry) defineReviewDismissalAllowance() {
+	r.object("ReviewDismissalAllowance", "A user, team, or app who has the ability to dismiss a review on a protected branch.", []string{"Node"}, func() graphql.Fields {
+		return graphql.Fields{
+			"actor": {
+				Type:        r.t("ReviewDismissalAllowanceActor"),
+				Description: "The actor that can dismiss.",
+			},
+			"branchProtectionRule": {
+				Type:        r.t("BranchProtectionRule"),
+				Description: "Identifies the branch protection rule associated with the allowed user, team, or app.",
+			},
+			"id": {
+				Type:        graphql.NewNonNull(r.t("ID")),
+				Description: "The Node ID of the ReviewDismissalAllowance object",
+			},
+		}
+	})
+}
+
+func (r *Registry) defineReviewDismissalAllowanceActor() {
+	r.union("ReviewDismissalAllowanceActor", "Types that can be an actor.", []string{"App", "Team", "User"})
+}
+
+func (r *Registry) defineReviewDismissalAllowanceConnection() {
+	r.object("ReviewDismissalAllowanceConnection", "The connection type for ReviewDismissalAllowance.", nil, func() graphql.Fields {
+		return graphql.Fields{
+			"edges": {
+				Type:        graphql.NewList(r.t("ReviewDismissalAllowanceEdge")),
+				Description: "A list of edges.",
+			},
+			"nodes": {
+				Type:        graphql.NewList(r.t("ReviewDismissalAllowance")),
+				Description: "A list of nodes.",
+			},
+			"pageInfo": {
+				Type:        graphql.NewNonNull(r.t("PageInfo")),
+				Description: "Information to aid in pagination.",
+			},
+			"totalCount": {
+				Type:        graphql.NewNonNull(r.t("Int")),
+				Description: "Identifies the total count of items in the connection.",
+			},
+		}
+	})
+}
+
+func (r *Registry) defineReviewDismissalAllowanceEdge() {
+	r.object("ReviewDismissalAllowanceEdge", "An edge in a connection.", nil, func() graphql.Fields {
+		return graphql.Fields{
+			"cursor": {
+				Type:        graphql.NewNonNull(r.t("String")),
+				Description: "A cursor for use in pagination.",
+			},
+			"node": {
+				Type:        r.t("ReviewDismissalAllowance"),
+				Description: "The item at the end of the edge.",
+			},
+		}
+	})
+}
+
+func (r *Registry) defineReviewDismissedEvent() {
+	r.object("ReviewDismissedEvent", "Represents a 'review_dismissed' event on a given issue or pull request.", []string{"Node", "UniformResourceLocatable"}, func() graphql.Fields {
+		return graphql.Fields{
+			"actor": {
+				Type:        r.t("Actor"),
+				Description: "Identifies the actor who performed the event.",
+			},
+			"createdAt": {
+				Type:        graphql.NewNonNull(r.t("DateTime")),
+				Description: "Identifies the date and time when the object was created.",
+			},
+			"databaseId": {
+				Type:        r.t("Int"),
+				Description: "Identifies the primary key from the database.",
+			},
+			"dismissalMessage": {
+				Type:        r.t("String"),
+				Description: "Identifies the optional message associated with the 'review_dismissed' event.",
+			},
+			"dismissalMessageHTML": {
+				Type:        r.t("String"),
+				Description: "Identifies the optional message associated with the event, rendered to HTML.",
+			},
+			"id": {
+				Type:        graphql.NewNonNull(r.t("ID")),
+				Description: "The Node ID of the ReviewDismissedEvent object",
+			},
+			"previousReviewState": {
+				Type:        graphql.NewNonNull(r.t("PullRequestReviewState")),
+				Description: "Identifies the previous state of the review with the 'review_dismissed' event.",
+			},
+			"pullRequest": {
+				Type:        graphql.NewNonNull(r.t("PullRequest")),
+				Description: "PullRequest referenced by event.",
+			},
+			"pullRequestCommit": {
+				Type:        r.t("PullRequestCommit"),
+				Description: "Identifies the commit which caused the review to become stale.",
+			},
+			"resourcePath": {
+				Type:        graphql.NewNonNull(r.t("URI")),
+				Description: "The HTTP path for this review dismissed event.",
+			},
+			"review": {
+				Type:        r.t("PullRequestReview"),
+				Description: "Identifies the review associated with the 'review_dismissed' event.",
+			},
+			"url": {
+				Type:        graphql.NewNonNull(r.t("URI")),
+				Description: "The HTTP URL for this review dismissed event.",
+			},
+		}
+	})
+}
+
+func (r *Registry) defineReviewRequest() {
+	r.object("ReviewRequest", "A request for a user to review a pull request.", []string{"Node"}, func() graphql.Fields {
+		return graphql.Fields{
+			"asCodeOwner": {
+				Type:        graphql.NewNonNull(r.t("Boolean")),
+				Description: "Whether this request was created for a code owner",
+			},
+			"databaseId": {
+				Type:        r.t("Int"),
+				Description: "Identifies the primary key from the database.",
+			},
+			"id": {
+				Type:        graphql.NewNonNull(r.t("ID")),
+				Description: "The Node ID of the ReviewRequest object",
+			},
+			"pullRequest": {
+				Type:        graphql.NewNonNull(r.t("PullRequest")),
+				Description: "Identifies the pull request associated with this review request.",
+			},
+			"requestedReviewer": {
+				Type:        r.t("RequestedReviewer"),
+				Description: "The reviewer that is requested.",
+			},
+		}
+	})
+}
+
+func (r *Registry) defineReviewRequestConnection() {
+	r.object("ReviewRequestConnection", "The connection type for ReviewRequest.", nil, func() graphql.Fields {
+		return graphql.Fields{
+			"edges": {
+				Type:        graphql.NewList(r.t("ReviewRequestEdge")),
+				Description: "A list of edges.",
+			},
+			"nodes": {
+				Type:        graphql.NewList(r.t("ReviewRequest")),
+				Description: "A list of nodes.",
+			},
+			"pageInfo": {
+				Type:        graphql.NewNonNull(r.t("PageInfo")),
+				Description: "Information to aid in pagination.",
+			},
+			"totalCount": {
+				Type:        graphql.NewNonNull(r.t("Int")),
+				Description: "Identifies the total count of items in the connection.",
+			},
+		}
+	})
+}
+
+func (r *Registry) defineReviewRequestEdge() {
+	r.object("ReviewRequestEdge", "An edge in a connection.", nil, func() graphql.Fields {
+		return graphql.Fields{
+			"cursor": {
+				Type:        graphql.NewNonNull(r.t("String")),
+				Description: "A cursor for use in pagination.",
+			},
+			"node": {
+				Type:        r.t("ReviewRequest"),
+				Description: "The item at the end of the edge.",
+			},
+		}
+	})
+}
+
+func (r *Registry) defineReviewRequestRemovedEvent() {
+	r.object("ReviewRequestRemovedEvent", "Represents an 'review_request_removed' event on a given pull request.", []string{"Node"}, func() graphql.Fields {
+		return graphql.Fields{
+			"actor": {
+				Type:        r.t("Actor"),
+				Description: "Identifies the actor who performed the event.",
+			},
+			"createdAt": {
+				Type:        graphql.NewNonNull(r.t("DateTime")),
+				Description: "Identifies the date and time when the object was created.",
+			},
+			"id": {
+				Type:        graphql.NewNonNull(r.t("ID")),
+				Description: "The Node ID of the ReviewRequestRemovedEvent object",
+			},
+			"pullRequest": {
+				Type:        graphql.NewNonNull(r.t("PullRequest")),
+				Description: "PullRequest referenced by event.",
+			},
+			"requestedReviewer": {
+				Type:        r.t("RequestedReviewer"),
+				Description: "Identifies the reviewer whose review request was removed.",
+			},
+		}
+	})
+}
+
+func (r *Registry) defineReviewRequestedEvent() {
+	r.object("ReviewRequestedEvent", "Represents an 'review_requested' event on a given pull request.", []string{"Node"}, func() graphql.Fields {
+		return graphql.Fields{
+			"actor": {
+				Type:        r.t("Actor"),
+				Description: "Identifies the actor who performed the event.",
+			},
+			"createdAt": {
+				Type:        graphql.NewNonNull(r.t("DateTime")),
+				Description: "Identifies the date and time when the object was created.",
+			},
+			"id": {
+				Type:        graphql.NewNonNull(r.t("ID")),
+				Description: "The Node ID of the ReviewRequestedEvent object",
+			},
+			"pullRequest": {
+				Type:        graphql.NewNonNull(r.t("PullRequest")),
+				Description: "PullRequest referenced by event.",
+			},
+			"requestedReviewer": {
+				Type:        r.t("RequestedReviewer"),
+				Description: "Identifies the reviewer whose review was requested.",
+			},
+		}
+	})
+}
+
+func (r *Registry) defineReviewStatusHovercardContext() {
+	r.object("ReviewStatusHovercardContext", "A hovercard context with a message describing the current code review state of the pull\nrequest.", []string{"HovercardContext"}, func() graphql.Fields {
+		return graphql.Fields{
+			"message": {
+				Type:        graphql.NewNonNull(r.t("String")),
+				Description: "A string describing this context",
+			},
+			"octicon": {
+				Type:        graphql.NewNonNull(r.t("String")),
+				Description: "An octicon to accompany this context",
+			},
+			"reviewDecision": {
+				Type:        r.t("PullRequestReviewDecision"),
+				Description: "The current status of the pull request with respect to code review.",
+			},
+		}
+	})
+}
+
+func (r *Registry) defineRevokeEnterpriseOrganizationsMigratorRoleInput() {
+	r.input("RevokeEnterpriseOrganizationsMigratorRoleInput", "Autogenerated input type of RevokeEnterpriseOrganizationsMigratorRole", func() graphql.InputObjectConfigFieldMap {
+		return graphql.InputObjectConfigFieldMap{
+			"clientMutationId": {
+				Type:        r.t("String"),
+				Description: "A unique identifier for the client performing the mutation.",
+			},
+			"enterpriseId": {
+				Type:        graphql.NewNonNull(r.t("ID")),
+				Description: "The ID of the enterprise to which all organizations managed by it will be granted the migrator role.",
+			},
+			"login": {
+				Type:        graphql.NewNonNull(r.t("String")),
+				Description: "The login of the user to revoke the migrator role",
+			},
+		}
+	})
+}
+
+func (r *Registry) defineRevokeEnterpriseOrganizationsMigratorRolePayload() {
+	r.object("RevokeEnterpriseOrganizationsMigratorRolePayload", "Autogenerated return type of RevokeEnterpriseOrganizationsMigratorRole.", nil, func() graphql.Fields {
+		return graphql.Fields{
+			"clientMutationId": {
+				Type:        r.t("String"),
+				Description: "A unique identifier for the client performing the mutation.",
+			},
+			"organizations": {
+				Type:        r.t("OrganizationConnection"),
+				Description: "The organizations that had the migrator role revoked for the given user.",
+				Args: graphql.FieldConfigArgument{
+					"after": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come after the specified cursor.",
+					},
+					"before": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come before the specified cursor.",
+					},
+					"first": {
+						Type:        r.t("Int"),
+						Description: "Returns the first _n_ elements from the list.",
+					},
+					"last": {
+						Type:        r.t("Int"),
+						Description: "Returns the last _n_ elements from the list.",
+					},
+				},
+			},
+		}
+	})
+}
+
+func (r *Registry) defineRevokeMigratorRoleInput() {
+	r.input("RevokeMigratorRoleInput", "Autogenerated input type of RevokeMigratorRole", func() graphql.InputObjectConfigFieldMap {
+		return graphql.InputObjectConfigFieldMap{
+			"actor": {
+				Type:        graphql.NewNonNull(r.t("String")),
+				Description: "The user login or Team slug to revoke the migrator role from.",
+			},
+			"actorType": {
+				Type:        graphql.NewNonNull(r.t("ActorType")),
+				Description: "Specifies the type of the actor, can be either USER or TEAM.",
+			},
+			"clientMutationId": {
+				Type:        r.t("String"),
+				Description: "A unique identifier for the client performing the mutation.",
+			},
+			"organizationId": {
+				Type:        graphql.NewNonNull(r.t("ID")),
+				Description: "The ID of the organization that the user/team belongs to.",
+			},
+		}
+	})
+}
+
 func (r *Registry) defineRevokeMigratorRolePayload() {
 	r.object("RevokeMigratorRolePayload", "Autogenerated return type of RevokeMigratorRole.", nil, func() graphql.Fields {
 		return graphql.Fields{
@@ -973,6 +1630,44 @@ func (r *Registry) defineSetIssueFieldValuePayload() {
 			"issueFieldValues": {
 				Type:        graphql.NewList(graphql.NewNonNull(r.t("IssueFieldValue"))),
 				Description: "The issue field values that were created or updated.",
+			},
+		}
+	})
+}
+
+func (r *Registry) defineSetIssueStatusInput() {
+	r.input("SetIssueStatusInput", "Autogenerated input type of SetIssueStatus", func() graphql.InputObjectConfigFieldMap {
+		return graphql.InputObjectConfigFieldMap{
+			"clientMutationId": {
+				Type:        r.t("String"),
+				Description: "A unique identifier for the client performing the mutation.",
+			},
+			"duplicateIssueId": {
+				Type:        r.t("ID"),
+				Description: "The ID of the issue this issue duplicates. Required when closing an issue as a duplicate.",
+			},
+			"issueId": {
+				Type:        graphql.NewNonNull(r.t("ID")),
+				Description: "The ID of the issue to update.",
+			},
+			"statusId": {
+				Type:        graphql.NewNonNull(r.t("ID")),
+				Description: "The ID of the planning status to set.",
+			},
+		}
+	})
+}
+
+func (r *Registry) defineSetIssueStatusPayload() {
+	r.object("SetIssueStatusPayload", "Autogenerated return type of SetIssueStatus.", nil, func() graphql.Fields {
+		return graphql.Fields{
+			"clientMutationId": {
+				Type:        r.t("String"),
+				Description: "A unique identifier for the client performing the mutation.",
+			},
+			"issue": {
+				Type:        r.t("Issue"),
+				Description: "The updated issue.",
 			},
 		}
 	})
@@ -3560,793 +4255,6 @@ func (r *Registry) defineSponsorshipNewsletterEdge() {
 			"node": {
 				Type:        r.t("SponsorshipNewsletter"),
 				Description: "The item at the end of the edge.",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineSponsorshipNewsletterOrder() {
-	r.input("SponsorshipNewsletterOrder", "Ordering options for sponsorship newsletter connections.", func() graphql.InputObjectConfigFieldMap {
-		return graphql.InputObjectConfigFieldMap{
-			"direction": {
-				Type:        graphql.NewNonNull(r.t("OrderDirection")),
-				Description: "The ordering direction.",
-			},
-			"field": {
-				Type:        graphql.NewNonNull(r.t("SponsorshipNewsletterOrderField")),
-				Description: "The field to order sponsorship newsletters by.",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineSponsorshipNewsletterOrderField() {
-	r.enum("SponsorshipNewsletterOrderField", "Properties by which sponsorship update connections can be ordered.", graphql.EnumValueConfigMap{
-		"CREATED_AT": {
-			Value:       "CREATED_AT",
-			Description: "Order sponsorship newsletters by when they were created.",
-		},
-	})
-}
-
-func (r *Registry) defineSponsorshipOrder() {
-	r.input("SponsorshipOrder", "Ordering options for sponsorship connections.", func() graphql.InputObjectConfigFieldMap {
-		return graphql.InputObjectConfigFieldMap{
-			"direction": {
-				Type:        graphql.NewNonNull(r.t("OrderDirection")),
-				Description: "The ordering direction.",
-			},
-			"field": {
-				Type:        graphql.NewNonNull(r.t("SponsorshipOrderField")),
-				Description: "The field to order sponsorship by.",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineSponsorshipOrderField() {
-	r.enum("SponsorshipOrderField", "Properties by which sponsorship connections can be ordered.", graphql.EnumValueConfigMap{
-		"CREATED_AT": {
-			Value:       "CREATED_AT",
-			Description: "Order sponsorship by creation time.",
-		},
-	})
-}
-
-func (r *Registry) defineSponsorshipPaymentSource() {
-	r.enum("SponsorshipPaymentSource", "How payment was made for funding a GitHub Sponsors sponsorship.", graphql.EnumValueConfigMap{
-		"GITHUB": {
-			Value:       "GITHUB",
-			Description: "Payment was made through GitHub.",
-		},
-		"PATREON": {
-			Value:       "PATREON",
-			Description: "Payment was made through Patreon.",
-		},
-	})
-}
-
-func (r *Registry) defineSponsorshipPrivacy() {
-	r.enum("SponsorshipPrivacy", "The privacy of a sponsorship", graphql.EnumValueConfigMap{
-		"PRIVATE": {
-			Value:       "PRIVATE",
-			Description: "Private",
-		},
-		"PUBLIC": {
-			Value:       "PUBLIC",
-			Description: "Public",
-		},
-	})
-}
-
-func (r *Registry) defineSquashMergeCommitMessage() {
-	r.enum("SquashMergeCommitMessage", "The possible default commit messages for squash merges.", graphql.EnumValueConfigMap{
-		"BLANK": {
-			Value:       "BLANK",
-			Description: "Default to a blank commit message.",
-		},
-		"COMMIT_MESSAGES": {
-			Value:       "COMMIT_MESSAGES",
-			Description: "Default to the branch's commit messages.",
-		},
-		"PR_BODY": {
-			Value:       "PR_BODY",
-			Description: "Default to the pull request's body.",
-		},
-	})
-}
-
-func (r *Registry) defineSquashMergeCommitTitle() {
-	r.enum("SquashMergeCommitTitle", "The possible default commit titles for squash merges.", graphql.EnumValueConfigMap{
-		"COMMIT_OR_PR_TITLE": {
-			Value:       "COMMIT_OR_PR_TITLE",
-			Description: "Default to the commit's title (if only one commit) or the pull request's title (when more than one commit).",
-		},
-		"PR_TITLE": {
-			Value:       "PR_TITLE",
-			Description: "Default to the pull request's title.",
-		},
-	})
-}
-
-func (r *Registry) defineSshSignature() {
-	r.object("SshSignature", "Represents an SSH signature on a Commit or Tag.", []string{"GitSignature"}, func() graphql.Fields {
-		return graphql.Fields{
-			"email": {
-				Type:        graphql.NewNonNull(r.t("String")),
-				Description: "Email used to sign this object.",
-			},
-			"isValid": {
-				Type:        graphql.NewNonNull(r.t("Boolean")),
-				Description: "True if the signature is valid and verified by GitHub.",
-			},
-			"keyFingerprint": {
-				Type:        r.t("String"),
-				Description: "Hex-encoded fingerprint of the key that signed this object.",
-			},
-			"payload": {
-				Type:        graphql.NewNonNull(r.t("String")),
-				Description: "Payload for GPG signing object. Raw ODB object without the signature header.",
-			},
-			"signature": {
-				Type:        graphql.NewNonNull(r.t("String")),
-				Description: "ASCII-armored signature header from object.",
-			},
-			"signer": {
-				Type:        r.t("User"),
-				Description: "GitHub user corresponding to the email signing this commit.",
-			},
-			"state": {
-				Type:        graphql.NewNonNull(r.t("GitSignatureState")),
-				Description: "The state of this signature. `VALID` if signature is valid and verified by\nGitHub, otherwise represents reason why signature is considered invalid.",
-			},
-			"verifiedAt": {
-				Type:        r.t("DateTime"),
-				Description: "The date the signature was verified, if valid",
-			},
-			"wasSignedByGitHub": {
-				Type:        graphql.NewNonNull(r.t("Boolean")),
-				Description: "True if the signature was made with GitHub's signing key.",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineStarOrder() {
-	r.input("StarOrder", "Ways in which star connections can be ordered.", func() graphql.InputObjectConfigFieldMap {
-		return graphql.InputObjectConfigFieldMap{
-			"direction": {
-				Type:        graphql.NewNonNull(r.t("OrderDirection")),
-				Description: "The direction in which to order nodes.",
-			},
-			"field": {
-				Type:        graphql.NewNonNull(r.t("StarOrderField")),
-				Description: "The field in which to order nodes by.",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineStarOrderField() {
-	r.enum("StarOrderField", "Properties by which star connections can be ordered.", graphql.EnumValueConfigMap{
-		"STARRED_AT": {
-			Value:       "STARRED_AT",
-			Description: "Allows ordering a list of stars by when they were created.",
-		},
-	})
-}
-
-func (r *Registry) defineStargazerConnection() {
-	r.object("StargazerConnection", "The connection type for User.", nil, func() graphql.Fields {
-		return graphql.Fields{
-			"edges": {
-				Type:        graphql.NewList(r.t("StargazerEdge")),
-				Description: "A list of edges.",
-			},
-			"nodes": {
-				Type:        graphql.NewList(r.t("User")),
-				Description: "A list of nodes.",
-			},
-			"pageInfo": {
-				Type:        graphql.NewNonNull(r.t("PageInfo")),
-				Description: "Information to aid in pagination.",
-			},
-			"totalCount": {
-				Type:        graphql.NewNonNull(r.t("Int")),
-				Description: "Identifies the total count of items in the connection.",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineStargazerEdge() {
-	r.object("StargazerEdge", "Represents a user that's starred a repository.", nil, func() graphql.Fields {
-		return graphql.Fields{
-			"cursor": {
-				Type:        graphql.NewNonNull(r.t("String")),
-				Description: "A cursor for use in pagination.",
-			},
-			"node": {
-				Type: graphql.NewNonNull(r.t("User")),
-			},
-			"starredAt": {
-				Type:        graphql.NewNonNull(r.t("DateTime")),
-				Description: "Identifies when the item was starred.",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineStarrable() {
-	r.interfaceType("Starrable", "Things that can be starred.", func() graphql.Fields {
-		return graphql.Fields{
-			"id": {
-				Type:        graphql.NewNonNull(r.t("ID")),
-				Description: "The Node ID of the Starrable object",
-			},
-			"stargazerCount": {
-				Type:        graphql.NewNonNull(r.t("Int")),
-				Description: "Returns a count of how many stargazers there are on this object",
-			},
-			"stargazers": {
-				Type:        graphql.NewNonNull(r.t("StargazerConnection")),
-				Description: "A list of users who have starred this starrable.",
-				Args: graphql.FieldConfigArgument{
-					"after": {
-						Type:        r.t("String"),
-						Description: "Returns the elements in the list that come after the specified cursor.",
-					},
-					"before": {
-						Type:        r.t("String"),
-						Description: "Returns the elements in the list that come before the specified cursor.",
-					},
-					"first": {
-						Type:        r.t("Int"),
-						Description: "Returns the first _n_ elements from the list.",
-					},
-					"last": {
-						Type:        r.t("Int"),
-						Description: "Returns the last _n_ elements from the list.",
-					},
-					"orderBy": {
-						Type:        r.t("StarOrder"),
-						Description: "Order for connection",
-					},
-				},
-			},
-			"viewerHasStarred": {
-				Type:        graphql.NewNonNull(r.t("Boolean")),
-				Description: "Returns a boolean indicating whether the viewing user has starred this starrable.",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineStarredRepositoryConnection() {
-	r.object("StarredRepositoryConnection", "The connection type for Repository.", nil, func() graphql.Fields {
-		return graphql.Fields{
-			"edges": {
-				Type:        graphql.NewList(r.t("StarredRepositoryEdge")),
-				Description: "A list of edges.",
-			},
-			"isOverLimit": {
-				Type:        graphql.NewNonNull(r.t("Boolean")),
-				Description: "Is the list of stars for this user truncated? This is true for users that have many stars.",
-			},
-			"nodes": {
-				Type:        graphql.NewList(r.t("Repository")),
-				Description: "A list of nodes.",
-			},
-			"pageInfo": {
-				Type:        graphql.NewNonNull(r.t("PageInfo")),
-				Description: "Information to aid in pagination.",
-			},
-			"totalCount": {
-				Type:        graphql.NewNonNull(r.t("Int")),
-				Description: "Identifies the total count of items in the connection.",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineStarredRepositoryEdge() {
-	r.object("StarredRepositoryEdge", "Represents a starred repository.", nil, func() graphql.Fields {
-		return graphql.Fields{
-			"cursor": {
-				Type:        graphql.NewNonNull(r.t("String")),
-				Description: "A cursor for use in pagination.",
-			},
-			"node": {
-				Type: graphql.NewNonNull(r.t("Repository")),
-			},
-			"starredAt": {
-				Type:        graphql.NewNonNull(r.t("DateTime")),
-				Description: "Identifies when the item was starred.",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineStartOrganizationMigrationInput() {
-	r.input("StartOrganizationMigrationInput", "Autogenerated input type of StartOrganizationMigration", func() graphql.InputObjectConfigFieldMap {
-		return graphql.InputObjectConfigFieldMap{
-			"clientMutationId": {
-				Type:        r.t("String"),
-				Description: "A unique identifier for the client performing the mutation.",
-			},
-			"sourceAccessToken": {
-				Type:        graphql.NewNonNull(r.t("String")),
-				Description: "The migration source access token.",
-			},
-			"sourceOrgUrl": {
-				Type:        graphql.NewNonNull(r.t("URI")),
-				Description: "The URL of the organization to migrate.",
-			},
-			"targetEnterpriseId": {
-				Type:        graphql.NewNonNull(r.t("ID")),
-				Description: "The ID of the enterprise the target organization belongs to.",
-			},
-			"targetOrgName": {
-				Type:        graphql.NewNonNull(r.t("String")),
-				Description: "The name of the target organization.",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineStartOrganizationMigrationPayload() {
-	r.object("StartOrganizationMigrationPayload", "Autogenerated return type of StartOrganizationMigration.", nil, func() graphql.Fields {
-		return graphql.Fields{
-			"clientMutationId": {
-				Type:        r.t("String"),
-				Description: "A unique identifier for the client performing the mutation.",
-			},
-			"orgMigration": {
-				Type:        r.t("OrganizationMigration"),
-				Description: "The new organization migration.",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineStartRepositoryMigrationInput() {
-	r.input("StartRepositoryMigrationInput", "Autogenerated input type of StartRepositoryMigration", func() graphql.InputObjectConfigFieldMap {
-		return graphql.InputObjectConfigFieldMap{
-			"accessToken": {
-				Type:        r.t("String"),
-				Description: "The migration source access token.",
-			},
-			"clientMutationId": {
-				Type:        r.t("String"),
-				Description: "A unique identifier for the client performing the mutation.",
-			},
-			"continueOnError": {
-				Type:        r.t("Boolean"),
-				Description: "Whether to continue the migration on error. Defaults to `true`.",
-			},
-			"gitArchiveUrl": {
-				Type:        r.t("String"),
-				Description: "The signed URL to access the user-uploaded git archive.",
-			},
-			"githubPat": {
-				Type:        r.t("String"),
-				Description: "The GitHub personal access token of the user importing to the target repository.",
-			},
-			"lockSource": {
-				Type:        r.t("Boolean"),
-				Description: "Whether to lock the source repository.",
-			},
-			"metadataArchiveUrl": {
-				Type:        r.t("String"),
-				Description: "The signed URL to access the user-uploaded metadata archive.",
-			},
-			"ownerId": {
-				Type:        graphql.NewNonNull(r.t("ID")),
-				Description: "The ID of the organization that will own the imported repository.",
-			},
-			"repositoryName": {
-				Type:        graphql.NewNonNull(r.t("String")),
-				Description: "The name of the imported repository.",
-			},
-			"skipReleases": {
-				Type:        r.t("Boolean"),
-				Description: "Whether to skip migrating releases for the repository.",
-			},
-			"sourceId": {
-				Type:        graphql.NewNonNull(r.t("ID")),
-				Description: "The ID of the migration source.",
-			},
-			"sourceRepositoryUrl": {
-				Type:        graphql.NewNonNull(r.t("URI")),
-				Description: "The URL of the source repository.",
-			},
-			"targetRepoVisibility": {
-				Type:        r.t("String"),
-				Description: "The visibility of the imported repository.",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineStartRepositoryMigrationPayload() {
-	r.object("StartRepositoryMigrationPayload", "Autogenerated return type of StartRepositoryMigration.", nil, func() graphql.Fields {
-		return graphql.Fields{
-			"clientMutationId": {
-				Type:        r.t("String"),
-				Description: "A unique identifier for the client performing the mutation.",
-			},
-			"repositoryMigration": {
-				Type:        r.t("RepositoryMigration"),
-				Description: "The new repository migration.",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineStatus() {
-	r.object("Status", "Represents a commit status.", []string{"Node"}, func() graphql.Fields {
-		return graphql.Fields{
-			"combinedContexts": {
-				Type:        graphql.NewNonNull(r.t("StatusCheckRollupContextConnection")),
-				Description: "A list of status contexts and check runs for this commit.",
-				Args: graphql.FieldConfigArgument{
-					"after": {
-						Type:        r.t("String"),
-						Description: "Returns the elements in the list that come after the specified cursor.",
-					},
-					"before": {
-						Type:        r.t("String"),
-						Description: "Returns the elements in the list that come before the specified cursor.",
-					},
-					"first": {
-						Type:        r.t("Int"),
-						Description: "Returns the first _n_ elements from the list.",
-					},
-					"last": {
-						Type:        r.t("Int"),
-						Description: "Returns the last _n_ elements from the list.",
-					},
-				},
-			},
-			"commit": {
-				Type:        r.t("Commit"),
-				Description: "The commit this status is attached to.",
-			},
-			"context": {
-				Type:        r.t("StatusContext"),
-				Description: "Looks up an individual status context by context name.",
-				Args: graphql.FieldConfigArgument{
-					"name": {
-						Type:        graphql.NewNonNull(r.t("String")),
-						Description: "The context name.",
-					},
-				},
-			},
-			"contexts": {
-				Type:        graphql.NewNonNull(graphql.NewList(graphql.NewNonNull(r.t("StatusContext")))),
-				Description: "The individual status contexts for this commit.",
-			},
-			"id": {
-				Type:        graphql.NewNonNull(r.t("ID")),
-				Description: "The Node ID of the Status object",
-			},
-			"state": {
-				Type:        graphql.NewNonNull(r.t("StatusState")),
-				Description: "The combined commit status.",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineStatusCheckConfiguration() {
-	r.object("StatusCheckConfiguration", "Required status check", nil, func() graphql.Fields {
-		return graphql.Fields{
-			"context": {
-				Type:        graphql.NewNonNull(r.t("String")),
-				Description: "The status check context name that must be present on the commit.",
-			},
-			"integrationId": {
-				Type:        r.t("Int"),
-				Description: "The optional integration ID that this status check must originate from.",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineStatusCheckConfigurationInput() {
-	r.input("StatusCheckConfigurationInput", "Required status check", func() graphql.InputObjectConfigFieldMap {
-		return graphql.InputObjectConfigFieldMap{
-			"context": {
-				Type:        graphql.NewNonNull(r.t("String")),
-				Description: "The status check context name that must be present on the commit.",
-			},
-			"integrationId": {
-				Type:        r.t("Int"),
-				Description: "The optional integration ID that this status check must originate from.",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineStatusCheckRollup() {
-	r.object("StatusCheckRollup", "Represents the rollup for both the check runs and status for a commit.", []string{"Node"}, func() graphql.Fields {
-		return graphql.Fields{
-			"commit": {
-				Type:        r.t("Commit"),
-				Description: "The commit the status and check runs are attached to.",
-			},
-			"contexts": {
-				Type:        graphql.NewNonNull(r.t("StatusCheckRollupContextConnection")),
-				Description: "A list of status contexts and check runs for this commit.",
-				Args: graphql.FieldConfigArgument{
-					"after": {
-						Type:        r.t("String"),
-						Description: "Returns the elements in the list that come after the specified cursor.",
-					},
-					"before": {
-						Type:        r.t("String"),
-						Description: "Returns the elements in the list that come before the specified cursor.",
-					},
-					"first": {
-						Type:        r.t("Int"),
-						Description: "Returns the first _n_ elements from the list.",
-					},
-					"last": {
-						Type:        r.t("Int"),
-						Description: "Returns the last _n_ elements from the list.",
-					},
-				},
-			},
-			"id": {
-				Type:        graphql.NewNonNull(r.t("ID")),
-				Description: "The Node ID of the StatusCheckRollup object",
-			},
-			"state": {
-				Type:        graphql.NewNonNull(r.t("StatusState")),
-				Description: "The combined status for the commit.",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineStatusCheckRollupContext() {
-	r.union("StatusCheckRollupContext", "Types that can be inside a StatusCheckRollup context.", []string{"CheckRun", "StatusContext"})
-}
-
-func (r *Registry) defineStatusCheckRollupContextConnection() {
-	r.object("StatusCheckRollupContextConnection", "The connection type for StatusCheckRollupContext.", nil, func() graphql.Fields {
-		return graphql.Fields{
-			"checkRunCount": {
-				Type:        graphql.NewNonNull(r.t("Int")),
-				Description: "The number of check runs in this rollup.",
-			},
-			"checkRunCountsByState": {
-				Type:        graphql.NewList(graphql.NewNonNull(r.t("CheckRunStateCount"))),
-				Description: "Counts of check runs by state.",
-			},
-			"edges": {
-				Type:        graphql.NewList(r.t("StatusCheckRollupContextEdge")),
-				Description: "A list of edges.",
-			},
-			"nodes": {
-				Type:        graphql.NewList(r.t("StatusCheckRollupContext")),
-				Description: "A list of nodes.",
-			},
-			"pageInfo": {
-				Type:        graphql.NewNonNull(r.t("PageInfo")),
-				Description: "Information to aid in pagination.",
-			},
-			"statusContextCount": {
-				Type:        graphql.NewNonNull(r.t("Int")),
-				Description: "The number of status contexts in this rollup.",
-			},
-			"statusContextCountsByState": {
-				Type:        graphql.NewList(graphql.NewNonNull(r.t("StatusContextStateCount"))),
-				Description: "Counts of status contexts by state.",
-			},
-			"totalCount": {
-				Type:        graphql.NewNonNull(r.t("Int")),
-				Description: "Identifies the total count of items in the connection.",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineStatusCheckRollupContextEdge() {
-	r.object("StatusCheckRollupContextEdge", "An edge in a connection.", nil, func() graphql.Fields {
-		return graphql.Fields{
-			"cursor": {
-				Type:        graphql.NewNonNull(r.t("String")),
-				Description: "A cursor for use in pagination.",
-			},
-			"node": {
-				Type:        r.t("StatusCheckRollupContext"),
-				Description: "The item at the end of the edge.",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineStatusContext() {
-	r.object("StatusContext", "Represents an individual commit status context", []string{"Node", "RequirableByPullRequest"}, func() graphql.Fields {
-		return graphql.Fields{
-			"avatarUrl": {
-				Type:        r.t("URI"),
-				Description: "The avatar of the OAuth application or the user that created the status",
-				Args: graphql.FieldConfigArgument{
-					"size": {
-						Type:         r.t("Int"),
-						DefaultValue: 40,
-						Description:  "The size of the resulting square image.",
-					},
-				},
-			},
-			"commit": {
-				Type:        r.t("Commit"),
-				Description: "This commit this status context is attached to.",
-			},
-			"context": {
-				Type:        graphql.NewNonNull(r.t("String")),
-				Description: "The name of this status context.",
-			},
-			"createdAt": {
-				Type:        graphql.NewNonNull(r.t("DateTime")),
-				Description: "Identifies the date and time when the object was created.",
-			},
-			"creator": {
-				Type:        r.t("Actor"),
-				Description: "The actor who created this status context.",
-			},
-			"description": {
-				Type:        r.t("String"),
-				Description: "The description for this status context.",
-			},
-			"id": {
-				Type:        graphql.NewNonNull(r.t("ID")),
-				Description: "The Node ID of the StatusContext object",
-			},
-			"isRequired": {
-				Type:        graphql.NewNonNull(r.t("Boolean")),
-				Description: "Whether this is required to pass before merging for a specific pull request.",
-				Args: graphql.FieldConfigArgument{
-					"pullRequestId": {
-						Type:        r.t("ID"),
-						Description: "The id of the pull request this is required for",
-					},
-					"pullRequestNumber": {
-						Type:        r.t("Int"),
-						Description: "The number of the pull request this is required for",
-					},
-				},
-			},
-			"state": {
-				Type:        graphql.NewNonNull(r.t("StatusState")),
-				Description: "The state of this status context.",
-			},
-			"targetUrl": {
-				Type:        r.t("URI"),
-				Description: "The URL for this status context.",
-			},
-			"updatedAt": {
-				Type:        graphql.NewNonNull(r.t("DateTime")),
-				Description: "Identifies the date and time when the object was last updated.",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineStatusContextStateCount() {
-	r.object("StatusContextStateCount", "Represents a count of the state of a status context.", nil, func() graphql.Fields {
-		return graphql.Fields{
-			"count": {
-				Type:        graphql.NewNonNull(r.t("Int")),
-				Description: "The number of statuses with this state.",
-			},
-			"state": {
-				Type:        graphql.NewNonNull(r.t("StatusState")),
-				Description: "The state of a status context.",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineStatusState() {
-	r.enum("StatusState", "The possible commit status states.", graphql.EnumValueConfigMap{
-		"ERROR": {
-			Value:       "ERROR",
-			Description: "Status is errored.",
-		},
-		"EXPECTED": {
-			Value:       "EXPECTED",
-			Description: "Status is expected.",
-		},
-		"FAILURE": {
-			Value:       "FAILURE",
-			Description: "Status is failing.",
-		},
-		"PENDING": {
-			Value:       "PENDING",
-			Description: "Status is pending.",
-		},
-		"SUCCESS": {
-			Value:       "SUCCESS",
-			Description: "Status is successful.",
-		},
-	})
-}
-
-func (r *Registry) defineStripeConnectAccount() {
-	r.object("StripeConnectAccount", "A Stripe Connect account for receiving sponsorship funds from GitHub Sponsors.", nil, func() graphql.Fields {
-		return graphql.Fields{
-			"accountId": {
-				Type:        graphql.NewNonNull(r.t("String")),
-				Description: "The account number used to identify this Stripe Connect account.",
-			},
-			"billingCountryOrRegion": {
-				Type:        r.t("String"),
-				Description: "The name of the country or region of an external account, such as a bank\naccount, tied to the Stripe Connect account. Will only return a value when\nqueried by the maintainer of the associated GitHub Sponsors profile\nthemselves, or by an admin of the sponsorable organization.",
-			},
-			"countryOrRegion": {
-				Type:        r.t("String"),
-				Description: "The name of the country or region of the Stripe Connect account. Will only\nreturn a value when queried by the maintainer of the associated GitHub\nSponsors profile themselves, or by an admin of the sponsorable organization.",
-			},
-			"isActive": {
-				Type:        graphql.NewNonNull(r.t("Boolean")),
-				Description: "Whether this Stripe Connect account is currently in use for the associated GitHub Sponsors profile.",
-			},
-			"sponsorsListing": {
-				Type:        graphql.NewNonNull(r.t("SponsorsListing")),
-				Description: "The GitHub Sponsors profile associated with this Stripe Connect account.",
-			},
-			"stripeDashboardUrl": {
-				Type:        graphql.NewNonNull(r.t("URI")),
-				Description: "The URL to access this Stripe Connect account on Stripe's website.",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineSubIssueAddedEvent() {
-	r.object("SubIssueAddedEvent", "Represents a 'sub_issue_added' event on a given issue.", []string{"Node"}, func() graphql.Fields {
-		return graphql.Fields{
-			"actor": {
-				Type:        r.t("Actor"),
-				Description: "Identifies the actor who performed the event.",
-			},
-			"createdAt": {
-				Type:        graphql.NewNonNull(r.t("DateTime")),
-				Description: "Identifies the date and time when the object was created.",
-			},
-			"id": {
-				Type:        graphql.NewNonNull(r.t("ID")),
-				Description: "The Node ID of the SubIssueAddedEvent object",
-			},
-			"subIssue": {
-				Type:        r.t("Issue"),
-				Description: "The sub-issue added.",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineSubIssueRemovedEvent() {
-	r.object("SubIssueRemovedEvent", "Represents a 'sub_issue_removed' event on a given issue.", []string{"Node"}, func() graphql.Fields {
-		return graphql.Fields{
-			"actor": {
-				Type:        r.t("Actor"),
-				Description: "Identifies the actor who performed the event.",
-			},
-			"createdAt": {
-				Type:        graphql.NewNonNull(r.t("DateTime")),
-				Description: "Identifies the date and time when the object was created.",
-			},
-			"id": {
-				Type:        graphql.NewNonNull(r.t("ID")),
-				Description: "The Node ID of the SubIssueRemovedEvent object",
-			},
-			"subIssue": {
-				Type:        r.t("Issue"),
-				Description: "The sub-issue removed.",
 			},
 		}
 	})
