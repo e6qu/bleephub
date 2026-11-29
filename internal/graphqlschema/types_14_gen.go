@@ -1326,7 +1326,7 @@ func (r *Registry) defineUser() {
 			},
 			"planningStatuses": {
 				Type:        r.t("PlanningStatusConnection"),
-				Description: "The planning statuses issues in the user's repositories can be in, or null\nwhen issue statuses aren't available. Planning statuses are returned in\ndisplay order. Issue statuses are in preview and only available to accounts\nenrolled in the preview.",
+				Description: "The planning statuses issues in the user's repositories can be in, or null\nwhen issue statuses aren't available. Planning statuses are returned in\ndisplay order. Issue statuses are in public preview and subject to change.\nThey're rolling out gradually, so they might not be available in your\nrepositories yet.",
 				Args: graphql.FieldConfigArgument{
 					"after": {
 						Type:        r.t("String"),

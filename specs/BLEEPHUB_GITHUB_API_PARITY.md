@@ -74,7 +74,11 @@ The runner execution controller (`/internal/exec/...`) and operator diagnostics 
 
 ### GraphQL schema coverage is quantified
 
-The generated coverage report is intentionally blunt: the current official schema has 1,806 types and 8,341 object/input fields; Bleephub exposes 276 types, shares 210 official types, implements 782 official fields, and matches 546 field signatures exactly, with 319 compatibility gaps, 1,596 missing types, and 1,208 missing fields on shared types. Official-client query tests prove the consumer subset behaves, while [`graphql-schema-coverage.json`](graphql-schema-coverage.json) keeps that subset from being mistaken for full GitHub GraphQL coverage.
+The generated [coverage report](graphql-schema-coverage.json) records official
+and implemented types and fields, exact field signatures, and compatibility
+gaps. Official-client query tests exercise the supported operations. Rules
+whose stored types are unavailable in GraphQL render as `UNKNOWN`. The create
+and update mutations reject that value.
 
 ### REST semantic coverage is observed, not exhaustive
 

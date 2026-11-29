@@ -4213,7 +4213,7 @@ func (r *Registry) defineMutation() {
 			},
 			"setIssueStatus": {
 				Type:        r.t("SetIssueStatusPayload"),
-				Description: "Sets the status of an issue, closing or reopening it when the status calls for\nit. Issue statuses are in preview and only available to accounts enrolled in the preview.",
+				Description: "Sets the status of an issue, closing or reopening it when the status calls for\nit. Issue statuses are in public preview and subject to change. They're\nrolling out gradually, so they might not be available in your repositories yet.",
 				Args: graphql.FieldConfigArgument{
 					"input": {
 						Type:        graphql.NewNonNull(r.t("SetIssueStatusInput")),

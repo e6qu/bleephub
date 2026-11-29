@@ -603,7 +603,7 @@ func (s *Resolver) orgRulesetSource(ruleset *store.Ruleset, org *store.Org) map[
 	for i, rule := range ruleset.Rules {
 		rules = append(rules, map[string]interface{}{
 			"id":   "RR_" + strconv.Itoa(ruleset.ID) + "_" + strconv.Itoa(i),
-			"type": strings.ToUpper(rule.Type),
+			"type": repositoryRuleTypeForGraphQL(rule.Type),
 		})
 	}
 	return map[string]interface{}{

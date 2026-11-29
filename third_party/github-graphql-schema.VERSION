@@ -1,7 +1,7 @@
 vendored: GitHub GraphQL public schema
 source: https://docs.github.com/public/fpt/schema.docs.graphql
-content sha256: a70103efc655a6b81afa69cdbce8b27d90d8202270b19ea54130e95c650047b7
-gzip sha256: 5b793c2849a56c75ebadaaae0193865a7752e0b93645802df650764bdd3d952b
-lines: 76585
+content sha256: c0ea8ff1984019b145376bba47619f1cea236a9f669ca993107a7310a5e796cc
+gzip sha256: b0367e1b8823be42bdf526483e39db434c1ac64ca2854e6df3a404276b42c60a
+lines: 76600
 refreshed: 2026-11-29
 refresh: scripts/update-github-graphql-schema.sh

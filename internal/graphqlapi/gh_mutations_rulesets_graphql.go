@@ -335,14 +335,17 @@ func rulesetConditionsFromInput(input map[string]interface{}) (store.RulesetCond
 // rulesetRulesFromInput converts [RepositoryRuleInput!] to store rules; the
 // enum type lowers to the REST spelling, the camelCase parameters to the
 // snake_case parameter map.
-func rulesetRulesFromInput(input map[string]interface{}) ([]store.Rule, bool) {
+func rulesetRulesFromInput(input map[string]interface{}) ([]store.Rule, bool, error) {
 	if _, present := input["rules"]; !present {
-		return nil, false
+		return nil, false, nil
 	}
 	items := gqlInputObjects(input, "rules")
 	rules := make([]store.Rule, 0, len(items))
 	for _, item := range items {
 		ruleType, _ := item["type"].(string)
+		if ruleType == unknownRepositoryRuleType {
+			return nil, true, fmt.Errorf("rule type %s cannot be used to create or update a rule", ruleType)
+		}
 		if ruleType == "" {
 			continue
 		}
@@ -361,7 +364,7 @@ func rulesetRulesFromInput(input map[string]interface{}) ([]store.Rule, bool) {
 		}
 		rules = append(rules, rule)
 	}
-	return rules, true
+	return rules, true, nil
 }
 
 // snakeCaseParameterMap converts a camelCase GraphQL parameter object into
@@ -472,7 +475,10 @@ func (s *Resolver) resolveCreateRepositoryRuleset(p graphql.ResolveParams) (inte
 	enforcement, _ := gqlInputString(input, "enforcement")
 	target, _ := gqlInputString(input, "target")
 	conditions, _ := rulesetConditionsFromInput(input)
-	rules, _ := rulesetRulesFromInput(input)
+	rules, _, err := rulesetRulesFromInput(input)
+	if err != nil {
+		return nil, err
+	}
 	bypassActors, _ := s.rulesetBypassActorsFromInput(input)
 
 	body := &store.Ruleset{
@@ -522,7 +528,10 @@ func (s *Resolver) resolveUpdateRepositoryRuleset(p graphql.ResolveParams) (inte
 	enforcement, hasEnforcement := gqlInputString(input, "enforcement")
 	target, hasTarget := gqlInputString(input, "target")
 	conditions, hasConditions := rulesetConditionsFromInput(input)
-	rules, hasRules := rulesetRulesFromInput(input)
+	rules, hasRules, err := rulesetRulesFromInput(input)
+	if err != nil {
+		return nil, err
+	}
 	bypassActors, hasBypassActors := s.rulesetBypassActorsFromInput(input)
 
 	apply := func(rs *store.Ruleset) {

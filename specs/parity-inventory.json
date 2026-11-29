@@ -414,9 +414,9 @@
       "shared_types": 1817,
       "signature_exact_fields": 8393
     },
-    "introspection_snapshot_sha256": "fd0d3e2d5457de986acb10363e7ef9e55b25eb723499da08c9d5ba9e0ffc4b5d",
+    "introspection_snapshot_sha256": "85b06a09fd9b0022ce2bd74964e616e36071b95a46bba15d439b90ca8aefe23b",
     "official_schema": {
-      "content_sha256": "a70103efc655a6b81afa69cdbce8b27d90d8202270b19ea54130e95c650047b7",
+      "content_sha256": "c0ea8ff1984019b145376bba47619f1cea236a9f669ca993107a7310a5e796cc",
       "source": "https://docs.github.com/public/fpt/schema.docs.graphql"
     },
     "resolver_files": [

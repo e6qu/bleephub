@@ -2,10 +2,11 @@
 # Refresh GitHub's official public GraphQL schema behind an explicit digest pin.
 set -euo pipefail
 
-PIN_SHA256="a70103efc655a6b81afa69cdbce8b27d90d8202270b19ea54130e95c650047b7"
+PIN_SHA256="c0ea8ff1984019b145376bba47619f1cea236a9f669ca993107a7310a5e796cc"
 # Cached docs edges can still serve the previous reviewed schema during rollout.
-# The current schema adds planning statuses and Copilot code review settings.
-ROLLOUT_SHA256="3ed095654b22b1a8e7a88af36af2b28cb6d9613da332e9c57303e30476958d42"
+# The current schema documents public-preview planning statuses and adds the
+# output-only UNKNOWN repository rule type.
+ROLLOUT_SHA256="a70103efc655a6b81afa69cdbce8b27d90d8202270b19ea54130e95c650047b7"
 SOURCE_URL="https://docs.github.com/public/fpt/schema.docs.graphql"
 
 usage() {
@@ -56,7 +57,10 @@ VERSION="$ROOT/third_party/github-graphql-schema.VERSION"
 tmp="$(mktemp)"
 trap 'rm -f "$tmp"' EXIT
 
-curl --fail --location --silent --show-error "$SOURCE_URL" --output "$tmp"
+# Use a distinct cache key so an edge that still serves the previous schema
+# under the unqualified URL can return the reviewed bytes for this pin.
+curl --fail --location --silent --show-error --connect-timeout 10 --max-time 45 \
+  "$SOURCE_URL?pin=$PIN_SHA256" --output "$tmp"
 got="$(shasum -a 256 "$tmp" | awk '{print $1}')"
 if [[ "$got" != "$PIN_SHA256" ]]; then
   echo "error: current GitHub GraphQL schema hashes to $got, expected $PIN_SHA256" >&2

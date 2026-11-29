@@ -2,6 +2,7 @@ package bleephub
 
 import (
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/e6qu/bleephub/internal/store"
@@ -205,6 +206,51 @@ func TestGraphQLRulesetMutationsShareTheRESTRulesetStore(t *testing.T) {
 	gqlData(t, env)
 	if s.store.GetRuleset(databaseID) != nil {
 		t.Error("the ruleset survived deleteRepositoryRuleset")
+	}
+}
+
+func TestGraphQLUnknownRepositoryRuleTypeIsOutputOnly(t *testing.T) {
+	t.Parallel()
+	s := newIsolatedServer(t)
+	f := newGQLAuthzFixture(t, s.Server, "ruleset-unknown-type", true)
+	stored := s.store.CreateRuleset(f.repo, &store.Ruleset{
+		Name: "Existing rules", Target: "branch", Enforcement: "active",
+		Rules: []store.Rule{{Type: "unavailable_rule_type"}},
+	})
+	if stored == nil {
+		t.Fatal("could not store the existing ruleset")
+	}
+	env := s.gqlAuthzPost(t, f.ownerToken,
+		`query($owner:String!,$name:String!,$id:Int!){repository(owner:$owner,name:$name){ruleset(databaseId:$id){rules(first:5){nodes{type}}}}}`,
+		map[string]interface{}{"owner": f.owner.Login, "name": f.repo.Name, "id": stored.ID},
+	)
+	nodes := innerObject(t, gqlData(t, env), "repository", "ruleset", "rules")["nodes"].([]interface{})
+	if len(nodes) != 1 || nodes[0].(map[string]interface{})["type"] != "UNKNOWN" {
+		t.Fatalf("stored rule rendered as %v, want UNKNOWN", nodes)
+	}
+
+	unknownRule := []interface{}{map[string]interface{}{"type": "UNKNOWN"}}
+	create := s.gqlAuthzPost(t, f.ownerToken,
+		`mutation($input:CreateRepositoryRulesetInput!){createRepositoryRuleset(input:$input){ruleset{id}}}`,
+		map[string]interface{}{"input": map[string]interface{}{
+			"sourceId": f.repo.NodeID, "name": "Rejected rule", "target": "BRANCH", "enforcement": "ACTIVE", "rules": unknownRule,
+			"conditions": map[string]interface{}{
+				"refName": map[string]interface{}{"include": []interface{}{"~DEFAULT_BRANCH"}, "exclude": []interface{}{}},
+			},
+		}},
+	)
+	update := s.gqlAuthzPost(t, f.ownerToken,
+		`mutation($input:UpdateRepositoryRulesetInput!){updateRepositoryRuleset(input:$input){ruleset{id}}}`,
+		map[string]interface{}{"input": map[string]interface{}{"repositoryRulesetId": stored.NodeID, "rules": unknownRule}},
+	)
+	for _, response := range []map[string]interface{}{create, update} {
+		errs := gqlAuthzErrors(response)
+		if len(errs) != 1 || !strings.Contains(errs[0].(map[string]interface{})["message"].(string), "rule type UNKNOWN cannot be used") {
+			t.Fatalf("mutation with UNKNOWN returned %v", response)
+		}
+	}
+	if rulesets := s.store.ListRulesetsForRepository(f.repo, false); len(rulesets) != 1 || rulesets[0].Rules[0].Type != "unavailable_rule_type" {
+		t.Fatalf("rejected mutations changed the stored rulesets: %+v", rulesets)
 	}
 }
 

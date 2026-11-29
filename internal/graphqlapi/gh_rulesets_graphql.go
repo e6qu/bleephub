@@ -2,6 +2,7 @@ package graphqlapi
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -192,20 +193,30 @@ func (s *Resolver) repoFromGraphQLSource(source interface{}) (*store.Repo, error
 	return s.store.GetRepo(owner, name), nil
 }
 
-// sharedRepositoryRuleTypeEnum is RepositoryRule.type with every value GitHub
-// defines: the ruleset store keeps any rule type the REST API accepts, so each
-// stored type must have a value to render as.
+const unknownRepositoryRuleType = "UNKNOWN"
+
+var repositoryRuleTypes = []string{
+	"AUTHORIZATION", "BRANCH_NAME_PATTERN", "CODE_COVERAGE", "CODE_QUALITY", "CODE_SCANNING",
+	"COMMITTER_EMAIL_PATTERN", "COMMIT_AUTHOR_EMAIL_PATTERN", "COMMIT_MESSAGE_PATTERN",
+	"COPILOT_CODE_REVIEW", "CREATION", "DELETION", "FILE_EXTENSION_RESTRICTION",
+	"FILE_PATH_RESTRICTION", "LICENSE_COMPLIANCE_SCANNING", "LOCK_BRANCH", "MAX_FILE_PATH_LENGTH",
+	"MAX_FILE_SIZE", "MAX_REF_UPDATES", "MERGE_QUEUE", "MERGE_QUEUE_LOCKED_REF", "NON_FAST_FORWARD",
+	"PULL_REQUEST", "REQUIRED_DEPLOYMENTS", "REQUIRED_LINEAR_HISTORY",
+	"REQUIRED_REVIEW_THREAD_RESOLUTION", "REQUIRED_SIGNATURES", "REQUIRED_STATUS_CHECKS",
+	"REQUIRED_WORKFLOW_STATUS_CHECKS", "SECRET_SCANNING", "TAG", "TAG_NAME_PATTERN", unknownRepositoryRuleType, "UPDATE",
+	"WORKFLOWS", "WORKFLOW_UPDATES",
+}
+
 func (s *Resolver) sharedRepositoryRuleTypeEnum() *graphql.Enum {
-	return s.sharedEnum("RepositoryRuleType",
-		"AUTHORIZATION", "BRANCH_NAME_PATTERN", "CODE_COVERAGE", "CODE_QUALITY", "CODE_SCANNING",
-		"COMMITTER_EMAIL_PATTERN", "COMMIT_AUTHOR_EMAIL_PATTERN", "COMMIT_MESSAGE_PATTERN",
-		"COPILOT_CODE_REVIEW", "CREATION", "DELETION", "FILE_EXTENSION_RESTRICTION",
-		"FILE_PATH_RESTRICTION", "LICENSE_COMPLIANCE_SCANNING", "LOCK_BRANCH", "MAX_FILE_PATH_LENGTH",
-		"MAX_FILE_SIZE", "MAX_REF_UPDATES", "MERGE_QUEUE", "MERGE_QUEUE_LOCKED_REF", "NON_FAST_FORWARD",
-		"PULL_REQUEST", "REQUIRED_DEPLOYMENTS", "REQUIRED_LINEAR_HISTORY",
-		"REQUIRED_REVIEW_THREAD_RESOLUTION", "REQUIRED_SIGNATURES", "REQUIRED_STATUS_CHECKS",
-		"REQUIRED_WORKFLOW_STATUS_CHECKS", "SECRET_SCANNING", "TAG", "TAG_NAME_PATTERN", "UPDATE",
-		"WORKFLOWS", "WORKFLOW_UPDATES")
+	return s.sharedEnum("RepositoryRuleType", repositoryRuleTypes...)
+}
+
+func repositoryRuleTypeForGraphQL(stored string) string {
+	value := strings.ToUpper(stored)
+	if slices.Contains(repositoryRuleTypes, value) {
+		return value
+	}
+	return unknownRepositoryRuleType
 }
 
 // codeQualitySeverityEnum is CodeQualitySeverity; the REST rule stores the same
@@ -222,7 +233,7 @@ func (s *Resolver) rulesetToGraphQL(ruleset *store.Ruleset, repo *store.Repo) ma
 	for i, rule := range ruleset.Rules {
 		rules = append(rules, map[string]interface{}{
 			"id":   fmt.Sprintf("RR_%d_%d", ruleset.ID, i),
-			"type": strings.ToUpper(rule.Type),
+			"type": repositoryRuleTypeForGraphQL(rule.Type),
 			// Private keys backing RepositoryRule.parameters.
 			"_type":       rule.Type,
 			"_parameters": rule.Parameters,
