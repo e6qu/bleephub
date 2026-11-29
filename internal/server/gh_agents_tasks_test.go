@@ -1,7 +1,9 @@
 package bleephub
 
 import (
+	"slices"
 	"testing"
+	"time"
 )
 
 func TestAgentTasks_CreateAndReadBack(t *testing.T) {
@@ -111,11 +113,13 @@ func TestAgentTasks_CreateAndReadBack(t *testing.T) {
 func TestAgentTasks_Filters(t *testing.T) {
 	t.Parallel()
 	srv := newIsolatedServer(t)
+	clock := newMovableClock(srv, srv.store.CurrentTime())
 	repo := srv.seedRepo(t, "agent-tasks-filter", false)
 	repoBase := "/api/v3/agents/repos/" + repo.FullName + "/tasks"
 
 	resp := srv.post(t, repoBase, defaultToken, map[string]interface{}{"prompt": "task one"})
 	mustStatus(t, resp, 201, "create task one")
+	clock.advance(time.Second)
 	resp = srv.post(t, repoBase, defaultToken, map[string]interface{}{"prompt": "task two"})
 	mustStatus(t, resp, 201, "create task two")
 
@@ -148,6 +152,25 @@ func TestAgentTasks_Filters(t *testing.T) {
 	}
 	if tasks[0].(map[string]interface{})["name"] != "task one" {
 		t.Fatalf("first sorted task = %v, want task one", tasks[0].(map[string]interface{})["name"])
+	}
+
+	// Two tasks can share a timestamp. Their IDs fix the order across requests.
+	created := decodeBody(t, srv.post(t, repoBase, defaultToken, map[string]interface{}{"prompt": "task three"}), 201)
+	want := []string{tasks[1].(map[string]interface{})["id"].(string), created["id"].(string)}
+	slices.Sort(want)
+	for _, direction := range []string{"asc", "desc"} {
+		list := decodeBody(t, srv.get(t, repoBase+"?sort=updated_at&direction="+direction, defaultToken), 200)
+		var tied []string
+		for _, item := range list["tasks"].([]interface{}) {
+			task := item.(map[string]interface{})
+			if task["name"] != "task one" {
+				tied = append(tied, task["id"].(string))
+			}
+		}
+		if !slices.Equal(tied, want) {
+			t.Errorf("equal timestamp order (%s) = %v, want %v", direction, tied, want)
+		}
+		slices.Reverse(want)
 	}
 }
 

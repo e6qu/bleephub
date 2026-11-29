@@ -1,7 +1,7 @@
 package store
 
 import (
-	"sort"
+	"slices"
 	"strings"
 	"time"
 
@@ -151,17 +151,20 @@ func (st *Store) ListAgentTasks(f AgentTaskFilter) (tasks []*AgentTask, totalAct
 		tasks = append(tasks, t)
 	}
 
-	sort.SliceStable(tasks, func(i, j int) bool {
-		var less bool
+	slices.SortFunc(tasks, func(a, b *AgentTask) int {
+		var order int
 		if f.SortField == "created_at" {
-			less = tasks[i].CreatedAt.Before(tasks[j].CreatedAt)
+			order = a.CreatedAt.Compare(b.CreatedAt)
 		} else {
-			less = tasks[i].UpdatedAt.Before(tasks[j].UpdatedAt)
+			order = a.UpdatedAt.Compare(b.UpdatedAt)
+		}
+		if order == 0 {
+			order = strings.Compare(a.ID, b.ID)
 		}
 		if f.Direction == "asc" {
-			return less
+			return order
 		}
-		return !less
+		return -order
 	})
 	return tasks, totalActive, totalArchived
 }
