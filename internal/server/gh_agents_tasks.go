@@ -13,6 +13,8 @@ import (
 // created task stays "queued" — nothing dequeues it.
 
 func (s *Server) registerGHAgentsTasksRoutes() {
+	s.registerAgentAutomationRoutes()
+	s.registerAgentMergeRoutes()
 	s.route("GET /api/v3/agents/tasks", s.handleListAgentTasks)
 	s.route("GET /api/v3/agents/tasks/{task_id}", s.handleGetAgentTask)
 	s.route("GET /api/v3/agents/repos/{owner}/{repo}/tasks", s.handleListAgentTasksForRepo)
@@ -148,7 +150,7 @@ func (s *Server) handleGetAgentTask(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	task := s.store.GetAgentTask(r.PathValue("task_id"))
-	if task == nil {
+	if task == nil || task.PersonalAutomation && task.CreatorID != user.ID {
 		writeGHError(w, http.StatusNotFound, "Not Found")
 		return
 	}
@@ -173,6 +175,7 @@ func (s *Server) handleListAgentTasksForRepo(w http.ResponseWriter, r *http.Requ
 	}
 	f := parseAgentTaskFilter(r)
 	f.RepoID = repo.ID
+	f.ViewerID = user.ID
 	s.writeAgentTaskList(w, r, f)
 }
 
@@ -231,7 +234,7 @@ func (s *Server) handleGetAgentTaskInRepo(w http.ResponseWriter, r *http.Request
 		return
 	}
 	task := s.store.GetAgentTask(r.PathValue("task_id"))
-	if task == nil || task.RepoID != repo.ID {
+	if task == nil || task.RepoID != repo.ID || task.PersonalAutomation && task.CreatorID != user.ID {
 		writeGHError(w, http.StatusNotFound, "Not Found")
 		return
 	}

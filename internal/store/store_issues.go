@@ -82,6 +82,9 @@ type Issue struct {
 	LinkedBranches []LinkedBranch
 	// DuplicateOfID is the issue this one was closed as a duplicate of (0 = none).
 	DuplicateOfID int
+
+	Artifacts          []IssueArtifact `json:"artifacts,omitempty"`
+	NextArtifactNumber int             `json:"next_artifact_number,omitempty"`
 }
 
 // Comment is a conversation comment on an issue or PR. GitHub stores both in
@@ -756,6 +759,7 @@ func cloneIssue(i *Issue) *Issue {
 		return nil
 	}
 	clone := *i
+	clone.Artifacts = cloneIssueArtifacts(i.Artifacts)
 	if i.AssigneeIDs != nil {
 		clone.AssigneeIDs = append([]int(nil), i.AssigneeIDs...)
 	}

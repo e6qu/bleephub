@@ -139,6 +139,8 @@ type EnterpriseSettings struct {
 	ActionsDisableSelfHostedRunners bool                         `json:"actions_disable_self_hosted_runners"`
 
 	// Copilot coding agent policy. "" = never set.
+	CopilotCodeReviewPolicy string `json:"copilot_code_review_policy,omitempty"`
+
 	CopilotCodingAgentPolicy string   `json:"copilot_coding_agent_policy"`
 	CopilotCodingAgentOrgs   []string `json:"copilot_coding_agent_orgs"`
 }

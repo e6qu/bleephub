@@ -10,6 +10,7 @@ import (
 )
 
 func (s *Server) registerGHIssueRoutes() {
+	s.registerIssueArtifactRoutes()
 	// issues:write covers labels, as real GitHub conflates the two.
 	s.route("POST /api/v3/repos/{owner}/{repo}/labels", s.requirePerm(store.ScopeIssues, store.PermWrite, s.handleCreateLabel))
 	s.route("GET /api/v3/repos/{owner}/{repo}/labels", s.handleListLabels)

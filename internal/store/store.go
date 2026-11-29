@@ -759,15 +759,17 @@ type Store struct {
 
 	// agents-codescan: GitHub Copilot coding agent secrets/variables/tasks
 	// and CodeQL databases/variant analyses.
-	AgentsRepoSecrets           map[string]map[string]*Secret          // "owner/repo" → NAME → secret
-	AgentsOrgSecrets            map[string]map[string]*OrgSecret       // org login → NAME → org secret
-	AgentsRepoVariables         map[string]map[string]*ActionsVariable // "owner/repo" → NAME → variable
-	AgentsOrgVariables          map[string]map[string]*ActionsVariable // org login → NAME → org variable
-	AgentTasks                  map[string]*AgentTask                  // task ID (UUID) → task
-	CodeScanningAutofixes       map[string]*CodeScanningAutofix        // autofixKey(repoKey, number) → autofix
-	CodeQLDatabases             map[int]*CodeQLDatabase                // id → database
-	CodeQLDatabasesByRepo       map[string]map[string]*CodeQLDatabase  // repoKey → language → database
-	CodeQLVariantAnalyses       map[int]*CodeQLVariantAnalysis         // id → variant analysis
+	AgentsRepoSecrets   map[string]map[string]*Secret          // "owner/repo" → NAME → secret
+	AgentsOrgSecrets    map[string]map[string]*OrgSecret       // org login → NAME → org secret
+	AgentsRepoVariables map[string]map[string]*ActionsVariable // "owner/repo" → NAME → variable
+	AgentsOrgVariables  map[string]map[string]*ActionsVariable // org login → NAME → org variable
+	AgentAutomations    map[string]*AgentAutomation
+
+	AgentTasks                  map[string]*AgentTask                 // task ID (UUID) → task
+	CodeScanningAutofixes       map[string]*CodeScanningAutofix       // autofixKey(repoKey, number) → autofix
+	CodeQLDatabases             map[int]*CodeQLDatabase               // id → database
+	CodeQLDatabasesByRepo       map[string]map[string]*CodeQLDatabase // repoKey → language → database
+	CodeQLVariantAnalyses       map[int]*CodeQLVariantAnalysis        // id → variant analysis
 	NextCodeQLDatabaseID        int
 	NextCodeQLVariantAnalysisID int
 	// teams-people
@@ -1263,10 +1265,12 @@ func NewStore() *Store {
 		OrgOIDCPropertyInclusions: map[string][]string{},
 
 		// agents-codescan
-		AgentsRepoSecrets:           make(map[string]map[string]*Secret),
-		AgentsOrgSecrets:            make(map[string]map[string]*OrgSecret),
-		AgentsRepoVariables:         make(map[string]map[string]*ActionsVariable),
-		AgentsOrgVariables:          make(map[string]map[string]*ActionsVariable),
+		AgentsRepoSecrets:   make(map[string]map[string]*Secret),
+		AgentsOrgSecrets:    make(map[string]map[string]*OrgSecret),
+		AgentsRepoVariables: make(map[string]map[string]*ActionsVariable),
+		AgentsOrgVariables:  make(map[string]map[string]*ActionsVariable),
+		AgentAutomations:    make(map[string]*AgentAutomation),
+
 		AgentTasks:                  make(map[string]*AgentTask),
 		CodeScanningAutofixes:       make(map[string]*CodeScanningAutofix),
 		CodeQLDatabases:             make(map[int]*CodeQLDatabase),
@@ -3513,6 +3517,14 @@ func (st *Store) loadFromPersistence() error {
 				return err
 			}
 			st.AgentsOrgVariables[key] = m
+			return nil
+		}},
+		{"agent_automations", func(key string, raw []byte) error {
+			var automation AgentAutomation
+			if err := LoadJSON(raw, &automation); err != nil {
+				return err
+			}
+			st.AgentAutomations[key] = &automation
 			return nil
 		}},
 		{"agent_tasks", func(key string, raw []byte) error {

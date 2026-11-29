@@ -18,6 +18,8 @@ import (
 )
 
 type Repo struct {
+	CopilotReview CopilotRepoReviewSettings `json:"copilot_review,omitzero"`
+
 	ID            int    `json:"id"`
 	NodeID        string `json:"node_id"`
 	Name          string `json:"name"`
@@ -438,6 +440,10 @@ func cloneRepo(repo *Repo) *Repo {
 		return nil
 	}
 	clone := *repo
+	if repo.CopilotReview.CustomInstructions != nil {
+		enabled := *repo.CopilotReview.CustomInstructions
+		clone.CopilotReview.CustomInstructions = &enabled
+	}
 	clone.ArchivedAt = cloneTimePtr(repo.ArchivedAt)
 	clone.InteractionLimitExpiry = cloneTimePtr(repo.InteractionLimitExpiry)
 	if repo.HasDiscussions != nil {
