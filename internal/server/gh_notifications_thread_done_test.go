@@ -29,12 +29,20 @@ func TestNotificationThreadMarkDone(t *testing.T) {
 		t.Fatalf("mark-done status = %d, want 204", del.StatusCode)
 	}
 
-	// The dismissed thread no longer appears, even with all=true.
-	resp = s.get(t, "/api/v3/notifications?all=true", defaultToken)
-	threads := decodeJSONArray(t, resp)
-	for _, th := range threads {
-		if th["id"] == threadID {
-			t.Fatal("thread still listed after DELETE")
+	for query, want := range map[string]bool{
+		"":                        false,
+		"?is_done=true":           false,
+		"?all=true&is_done=false": false,
+		"?all=true&is_done=true":  true,
+		"?all=true":               true,
+	} {
+		threads := decodeJSONArray(t, s.get(t, "/api/v3/notifications"+query, defaultToken))
+		found := false
+		for _, thread := range threads {
+			found = found || thread["id"] == threadID
+		}
+		if found != want {
+			t.Fatalf("with %q, found dismissed thread = %t, wanted %t", query, found, want)
 		}
 	}
 

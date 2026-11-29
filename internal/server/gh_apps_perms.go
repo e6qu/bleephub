@@ -834,6 +834,13 @@ func (s *Server) enforceFineGrainedPATResource(pattern string, next http.Handler
 			return
 		}
 		if classic {
+			if strings.HasPrefix(pattern[strings.IndexByte(pattern, ' ')+1:], "/api/v3/orgs/{org}/copilot/") &&
+				(strings.HasSuffix(pattern, "/policies/code-review") || strings.Contains(pattern, "/copilot/code-review/")) {
+				// Code review settings accept manage_billing:copilot in addition to
+				// org scopes. Their handlers enforce the precise scope and org role.
+				next(w, r)
+				return
+			}
 			if classicScopeGateApplies(r, level) && !classicScopeCovers(scopes, scope, level) {
 				denyMissingScope(w, scope)
 				return
@@ -874,6 +881,9 @@ func fineGrainedPATPermissionForPattern(pattern, method string) (store.PermScope
 	}
 	if strings.Contains(lower, "/planning-statuses") {
 		return store.ScopeIssues, level
+	}
+	if strings.HasSuffix(lower, "/teams/{team_slug}/copilot/customizations") {
+		return store.ScopeOrgCopilotAgentSettings, level
 	}
 	if strings.Contains(lower, "/copilot-spaces") {
 		return store.ScopeCopilotSpaces, level
@@ -1077,7 +1087,8 @@ var classicScopeGrants = map[store.PermScope][]classicScopeGrant{
 		{"admin:org", store.PermWrite}, {"write:org", store.PermWrite}, {"read:org", store.PermRead},
 		{"user", store.PermWrite}, {"read:user", store.PermRead}, {"repo", store.PermWrite},
 	},
-	store.ScopeOrgExternalProperties: {{"admin:org", store.PermAdmin}},
+	store.ScopeOrgCopilotAgentSettings: {{"admin:org", store.PermAdmin}, {"read:org", store.PermRead}},
+	store.ScopeOrgExternalProperties:   {{"admin:org", store.PermAdmin}},
 	store.ScopeRepositoryAdvisories: {
 		{"repo", store.PermWrite}, {"repository_advisories:read", store.PermRead}, {"repository_advisories:write", store.PermWrite},
 	},
@@ -1091,7 +1102,7 @@ var allPermScopes = []store.PermScope{
 	store.ScopeChecks, store.ScopeSecrets, store.ScopeDeployments, store.ScopeAdministration, store.ScopeMembers,
 	store.ScopeOrgAdministration, store.ScopeOrganizationHooks, store.ScopeSecurityEvents, store.ScopeDependabotSecrets, store.ScopeCodespaces,
 	store.ScopeReactions, store.ScopeProjects, store.ScopePages, store.ScopePATRequests, store.ScopePATs, store.ScopeCopilotSpaces,
-	store.ScopeOrgExternalProperties, store.ScopeRepositoryAdvisories,
+	store.ScopeOrgExternalProperties, store.ScopeRepositoryAdvisories, store.ScopeOrgCopilotAgentSettings,
 }
 
 func init() {

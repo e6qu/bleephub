@@ -1,7 +1,6 @@
 package store
 
 import (
-	"net/http"
 	"sort"
 	"strings"
 	"time"
@@ -9,36 +8,38 @@ import (
 
 // CodeSecurityConfiguration is an organization code security configuration.
 type CodeSecurityConfiguration struct {
-	ID                                  int       `json:"id"`
-	OrgLogin                            string    `json:"org_login"`
-	Name                                string    `json:"name"`
-	Description                         string    `json:"description"`
-	TargetType                          string    `json:"target_type"`
-	AdvancedSecurity                    string    `json:"advanced_security"`
-	DependencyGraph                     string    `json:"dependency_graph"`
-	DependencyGraphAutosubmitAction     string    `json:"dependency_graph_autosubmit_action"`
-	DependencyGraphAutosubmitLabeled    *bool     `json:"dependency_graph_autosubmit_labeled"`
-	DependabotAlerts                    string    `json:"dependabot_alerts"`
-	DependabotSecurityUpdates           string    `json:"dependabot_security_updates"`
-	DependabotDelegatedAlertDismissal   string    `json:"dependabot_delegated_alert_dismissal"`
-	CodeScanningDefaultSetup            string    `json:"code_scanning_default_setup"`
-	CodeScanningRunnerType              *string   `json:"code_scanning_runner_type"`
-	CodeScanningRunnerLabel             *string   `json:"code_scanning_runner_label"`
-	CodeScanningDelegatedAlertDismissal string    `json:"code_scanning_delegated_alert_dismissal"`
-	SecretScanning                      string    `json:"secret_scanning"`
-	SecretScanningPushProtection        string    `json:"secret_scanning_push_protection"`
-	SecretScanningDelegatedBypass       string    `json:"secret_scanning_delegated_bypass"`
-	SecretScanningValidityChecks        string    `json:"secret_scanning_validity_checks"`
-	SecretScanningNonProviderPatterns   string    `json:"secret_scanning_non_provider_patterns"`
-	SecretScanningGenericSecrets        string    `json:"secret_scanning_generic_secrets"`
-	SecretScanningDelegatedDismissal    string    `json:"secret_scanning_delegated_alert_dismissal"`
-	SecretScanningExtendedMetadata      string    `json:"secret_scanning_extended_metadata"`
-	CodeScanningAllowAdvanced           *bool     `json:"code_scanning_allow_advanced"`
-	PrivateVulnerabilityReporting       string    `json:"private_vulnerability_reporting"`
-	Enforcement                         string    `json:"enforcement"`
-	DefaultForNewRepos                  string    `json:"default_for_new_repos"`
-	CreatedAt                           time.Time `json:"created_at"`
-	UpdatedAt                           time.Time `json:"updated_at"`
+	ID                                         int       `json:"id"`
+	OrgLogin                                   string    `json:"org_login"`
+	Name                                       string    `json:"name"`
+	Description                                string    `json:"description"`
+	TargetType                                 string    `json:"target_type"`
+	AdvancedSecurity                           string    `json:"advanced_security"`
+	DependencyGraph                            string    `json:"dependency_graph"`
+	DependencyGraphAutosubmitAction            string    `json:"dependency_graph_autosubmit_action"`
+	DependencyGraphAutosubmitLabeled           *bool     `json:"dependency_graph_autosubmit_labeled"`
+	DependabotAlerts                           string    `json:"dependabot_alerts"`
+	DependabotSecurityUpdates                  string    `json:"dependabot_security_updates"`
+	DependabotReachability                     string    `json:"dependabot_reachability"`
+	DependabotDelegatedAlertDismissal          string    `json:"dependabot_delegated_alert_dismissal"`
+	CodeScanningDefaultSetup                   string    `json:"code_scanning_default_setup"`
+	CodeScanningRunnerType                     *string   `json:"code_scanning_runner_type"`
+	CodeScanningRunnerLabel                    *string   `json:"code_scanning_runner_label"`
+	CodeScanningDelegatedAlertDismissal        string    `json:"code_scanning_delegated_alert_dismissal"`
+	SecretScanning                             string    `json:"secret_scanning"`
+	SecretScanningPushProtection               string    `json:"secret_scanning_push_protection"`
+	SecretScanningDelegatedBypass              string    `json:"secret_scanning_delegated_bypass"`
+	SecretScanningValidityChecks               string    `json:"secret_scanning_validity_checks"`
+	SecretScanningNonProviderPatterns          string    `json:"secret_scanning_non_provider_patterns"`
+	SecretScanningGenericSecrets               string    `json:"secret_scanning_generic_secrets"`
+	SecretScanningGenericSecretsPushProtection string    `json:"secret_scanning_generic_secrets_push_protection"`
+	SecretScanningDelegatedDismissal           string    `json:"secret_scanning_delegated_alert_dismissal"`
+	SecretScanningExtendedMetadata             string    `json:"secret_scanning_extended_metadata"`
+	CodeScanningAllowAdvanced                  *bool     `json:"code_scanning_allow_advanced"`
+	PrivateVulnerabilityReporting              string    `json:"private_vulnerability_reporting"`
+	Enforcement                                string    `json:"enforcement"`
+	DefaultForNewRepos                         string    `json:"default_for_new_repos"`
+	CreatedAt                                  time.Time `json:"created_at"`
+	UpdatedAt                                  time.Time `json:"updated_at"`
 }
 
 // cloneCodeSecurityConfiguration returns a detached snapshot (STORE-021); the
@@ -106,29 +107,31 @@ func (st *Store) CreateCodeSecurityConfiguration(orgLogin string, req *CodeSecur
 	defer st.Mu.Unlock()
 	now := time.Now().UTC()
 	c := &CodeSecurityConfiguration{
-		ID:                                  st.NextCodeSecurityConfigID,
-		OrgLogin:                            orgLogin,
-		TargetType:                          "organization",
-		AdvancedSecurity:                    "disabled",
-		DependencyGraph:                     "enabled",
-		DependencyGraphAutosubmitAction:     "disabled",
-		DependabotAlerts:                    "disabled",
-		DependabotSecurityUpdates:           "disabled",
-		DependabotDelegatedAlertDismissal:   "disabled",
-		CodeScanningDefaultSetup:            "disabled",
-		CodeScanningDelegatedAlertDismissal: "not_set",
-		SecretScanning:                      "disabled",
-		SecretScanningPushProtection:        "disabled",
-		SecretScanningDelegatedBypass:       "disabled",
-		SecretScanningValidityChecks:        "disabled",
-		SecretScanningNonProviderPatterns:   "disabled",
-		SecretScanningGenericSecrets:        "disabled",
-		SecretScanningDelegatedDismissal:    "disabled",
-		PrivateVulnerabilityReporting:       "disabled",
-		Enforcement:                         "enforced",
-		DefaultForNewRepos:                  "none",
-		CreatedAt:                           now,
-		UpdatedAt:                           now,
+		ID:                                         st.NextCodeSecurityConfigID,
+		OrgLogin:                                   orgLogin,
+		TargetType:                                 "organization",
+		AdvancedSecurity:                           "disabled",
+		DependencyGraph:                            "enabled",
+		DependencyGraphAutosubmitAction:            "disabled",
+		DependabotAlerts:                           "disabled",
+		DependabotSecurityUpdates:                  "disabled",
+		DependabotReachability:                     "disabled",
+		DependabotDelegatedAlertDismissal:          "disabled",
+		CodeScanningDefaultSetup:                   "disabled",
+		CodeScanningDelegatedAlertDismissal:        "not_set",
+		SecretScanning:                             "disabled",
+		SecretScanningPushProtection:               "disabled",
+		SecretScanningDelegatedBypass:              "disabled",
+		SecretScanningValidityChecks:               "disabled",
+		SecretScanningNonProviderPatterns:          "disabled",
+		SecretScanningGenericSecrets:               "disabled",
+		SecretScanningGenericSecretsPushProtection: "disabled",
+		SecretScanningDelegatedDismissal:           "disabled",
+		PrivateVulnerabilityReporting:              "disabled",
+		Enforcement:                                "enforced",
+		DefaultForNewRepos:                         "none",
+		CreatedAt:                                  now,
+		UpdatedAt:                                  now,
 	}
 	st.NextCodeSecurityConfigID++
 	req.apply(c)
@@ -326,70 +329,70 @@ type CodeSecurityConfigurationRequest struct {
 	} `json:"dependency_graph_autosubmit_action_options"`
 	DependabotAlerts                  *string `json:"dependabot_alerts"`
 	DependabotSecurityUpdates         *string `json:"dependabot_security_updates"`
+	DependabotReachability            *string `json:"dependabot_reachability"`
 	DependabotDelegatedAlertDismissal *string `json:"dependabot_delegated_alert_dismissal"`
 	CodeScanningDefaultSetup          *string `json:"code_scanning_default_setup"`
 	CodeScanningDefaultSetupOptions   *struct {
 		RunnerType  *string `json:"runner_type"`
 		RunnerLabel *string `json:"runner_label"`
 	} `json:"code_scanning_default_setup_options"`
-	CodeScanningDelegatedAlertDismissal *string `json:"code_scanning_delegated_alert_dismissal"`
-	SecretScanning                      *string `json:"secret_scanning"`
-	SecretScanningPushProtection        *string `json:"secret_scanning_push_protection"`
-	SecretScanningDelegatedBypass       *string `json:"secret_scanning_delegated_bypass"`
-	SecretScanningValidityChecks        *string `json:"secret_scanning_validity_checks"`
-	SecretScanningNonProviderPatterns   *string `json:"secret_scanning_non_provider_patterns"`
-	SecretScanningGenericSecrets        *string `json:"secret_scanning_generic_secrets"`
-	SecretScanningDelegatedDismissal    *string `json:"secret_scanning_delegated_alert_dismissal"`
-	SecretScanningExtendedMetadata      *string `json:"secret_scanning_extended_metadata"`
-	CodeScanningOptions                 *struct {
+	CodeScanningDelegatedAlertDismissal        *string `json:"code_scanning_delegated_alert_dismissal"`
+	SecretScanning                             *string `json:"secret_scanning"`
+	SecretScanningPushProtection               *string `json:"secret_scanning_push_protection"`
+	SecretScanningDelegatedBypass              *string `json:"secret_scanning_delegated_bypass"`
+	SecretScanningValidityChecks               *string `json:"secret_scanning_validity_checks"`
+	SecretScanningNonProviderPatterns          *string `json:"secret_scanning_non_provider_patterns"`
+	SecretScanningGenericSecrets               *string `json:"secret_scanning_generic_secrets"`
+	SecretScanningGenericSecretsPushProtection *string `json:"secret_scanning_generic_secrets_push_protection"`
+	SecretScanningDelegatedDismissal           *string `json:"secret_scanning_delegated_alert_dismissal"`
+	SecretScanningExtendedMetadata             *string `json:"secret_scanning_extended_metadata"`
+	CodeScanningOptions                        *struct {
 		AllowAdvanced *bool `json:"allow_advanced"`
 	} `json:"code_scanning_options"`
 	PrivateVulnerabilityReporting *string `json:"private_vulnerability_reporting"`
 	Enforcement                   *string `json:"enforcement"`
 }
 
-// ValidateEnums checks every provided enum member, writing a validation error
-// and returning false on the first invalid one.
-func (req *CodeSecurityConfigurationRequest) ValidateEnums(w http.ResponseWriter) bool {
+// InvalidEnum returns the name of an invalid enum field, or an empty string.
+func (req *CodeSecurityConfigurationRequest) InvalidEnum() string {
 	enums := map[string]*string{
-		"code_security":                             req.CodeSecurity,
-		"secret_protection":                         req.SecretProtection,
-		"dependency_graph":                          req.DependencyGraph,
-		"dependency_graph_autosubmit_action":        req.DependencyGraphAutosubmitAction,
-		"dependabot_alerts":                         req.DependabotAlerts,
-		"dependabot_security_updates":               req.DependabotSecurityUpdates,
-		"dependabot_delegated_alert_dismissal":      req.DependabotDelegatedAlertDismissal,
-		"code_scanning_default_setup":               req.CodeScanningDefaultSetup,
-		"code_scanning_delegated_alert_dismissal":   req.CodeScanningDelegatedAlertDismissal,
-		"secret_scanning":                           req.SecretScanning,
-		"secret_scanning_push_protection":           req.SecretScanningPushProtection,
-		"secret_scanning_delegated_bypass":          req.SecretScanningDelegatedBypass,
-		"secret_scanning_validity_checks":           req.SecretScanningValidityChecks,
-		"secret_scanning_non_provider_patterns":     req.SecretScanningNonProviderPatterns,
-		"secret_scanning_generic_secrets":           req.SecretScanningGenericSecrets,
-		"secret_scanning_delegated_alert_dismissal": req.SecretScanningDelegatedDismissal,
-		"secret_scanning_extended_metadata":         req.SecretScanningExtendedMetadata,
-		"private_vulnerability_reporting":           req.PrivateVulnerabilityReporting,
+		"code_security":                                   req.CodeSecurity,
+		"secret_protection":                               req.SecretProtection,
+		"dependency_graph":                                req.DependencyGraph,
+		"dependency_graph_autosubmit_action":              req.DependencyGraphAutosubmitAction,
+		"dependabot_alerts":                               req.DependabotAlerts,
+		"dependabot_security_updates":                     req.DependabotSecurityUpdates,
+		"dependabot_reachability":                         req.DependabotReachability,
+		"dependabot_delegated_alert_dismissal":            req.DependabotDelegatedAlertDismissal,
+		"code_scanning_default_setup":                     req.CodeScanningDefaultSetup,
+		"code_scanning_delegated_alert_dismissal":         req.CodeScanningDelegatedAlertDismissal,
+		"secret_scanning":                                 req.SecretScanning,
+		"secret_scanning_push_protection":                 req.SecretScanningPushProtection,
+		"secret_scanning_delegated_bypass":                req.SecretScanningDelegatedBypass,
+		"secret_scanning_validity_checks":                 req.SecretScanningValidityChecks,
+		"secret_scanning_non_provider_patterns":           req.SecretScanningNonProviderPatterns,
+		"secret_scanning_generic_secrets":                 req.SecretScanningGenericSecrets,
+		"secret_scanning_generic_secrets_push_protection": req.SecretScanningGenericSecretsPushProtection,
+		"secret_scanning_delegated_alert_dismissal":       req.SecretScanningDelegatedDismissal,
+		"secret_scanning_extended_metadata":               req.SecretScanningExtendedMetadata,
+		"private_vulnerability_reporting":                 req.PrivateVulnerabilityReporting,
 	}
 	for field, v := range enums {
 		if v != nil && !codeSecurityEnablement[*v] {
-			WriteGHValidationError(w, "CodeSecurityConfiguration", field, "invalid")
-			return false
+			return field
 		}
 	}
 	if req.AdvancedSecurity != nil {
 		switch *req.AdvancedSecurity {
 		case "enabled", "disabled", "code_security", "secret_protection":
 		default:
-			WriteGHValidationError(w, "CodeSecurityConfiguration", "advanced_security", "invalid")
-			return false
+			return "advanced_security"
 		}
 	}
 	if req.Enforcement != nil && *req.Enforcement != "enforced" && *req.Enforcement != "unenforced" {
-		WriteGHValidationError(w, "CodeSecurityConfiguration", "enforcement", "invalid")
-		return false
+		return "enforcement"
 	}
-	return true
+	return ""
 }
 
 // apply copies every provided member onto the configuration and reports whether
@@ -435,6 +438,7 @@ func (req *CodeSecurityConfigurationRequest) apply(c *CodeSecurityConfiguration)
 	}
 	setStr(&c.DependabotAlerts, req.DependabotAlerts)
 	setStr(&c.DependabotSecurityUpdates, req.DependabotSecurityUpdates)
+	setStr(&c.DependabotReachability, req.DependabotReachability)
 	setStr(&c.DependabotDelegatedAlertDismissal, req.DependabotDelegatedAlertDismissal)
 	setStr(&c.CodeScanningDefaultSetup, req.CodeScanningDefaultSetup)
 	if req.CodeScanningDefaultSetupOptions != nil {
@@ -458,6 +462,7 @@ func (req *CodeSecurityConfigurationRequest) apply(c *CodeSecurityConfiguration)
 	setStr(&c.SecretScanningValidityChecks, req.SecretScanningValidityChecks)
 	setStr(&c.SecretScanningNonProviderPatterns, req.SecretScanningNonProviderPatterns)
 	setStr(&c.SecretScanningGenericSecrets, req.SecretScanningGenericSecrets)
+	setStr(&c.SecretScanningGenericSecretsPushProtection, req.SecretScanningGenericSecretsPushProtection)
 	setStr(&c.SecretScanningDelegatedDismissal, req.SecretScanningDelegatedDismissal)
 	setStr(&c.SecretScanningExtendedMetadata, req.SecretScanningExtendedMetadata)
 	if req.CodeScanningOptions != nil && req.CodeScanningOptions.AllowAdvanced != nil {

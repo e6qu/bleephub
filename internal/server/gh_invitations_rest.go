@@ -69,6 +69,10 @@ func (s *Server) handleUpdateRepoInvitation(w http.ResponseWriter, r *http.Reque
 		return
 	}
 
+	if !validCollaboratorPermission(req.Permissions) {
+		store.WriteGHValidationError(w, "RepositoryInvitation", "permissions", "invalid")
+		return
+	}
 	updated := s.store.UpdateRepoInvitation(repo.FullName, id, req.Permissions)
 	if updated == nil {
 		writeGHError(w, http.StatusNotFound, "Not Found")
@@ -184,6 +188,9 @@ func invitationJSON(inv *store.RepoInvitation, repo *store.Repo, st *store.Store
 		perm = "pull"
 	}
 	roleName := githubRoleName(perm)
+	if roleName == "triage_plus" {
+		roleName = "moderate"
+	}
 
 	return map[string]interface{}{
 		"id":          inv.ID,

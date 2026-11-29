@@ -2506,7 +2506,7 @@ func normalizeRepoPermission(p string) string {
 		return "push"
 	case "triage":
 		return "triage"
-	case "triage_plus":
+	case "triage_plus", "moderate":
 		return "triage_plus"
 	case "pull", "read", "":
 		return "pull"

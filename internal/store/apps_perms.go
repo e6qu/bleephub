@@ -23,14 +23,15 @@ const (
 
 	ScopeRepositoryAdvisories PermScope = "repository_advisories"
 
-	ScopeDependabotSecrets PermScope = "dependabot_secrets" // #nosec G101 -- permission name, not a secret
-	ScopeCodespaces        PermScope = "codespaces"
-	ScopeReactions         PermScope = "reactions"
-	ScopeProjects          PermScope = "projects"
-	ScopePages             PermScope = "pages"
-	ScopePATRequests       PermScope = "organization_personal_access_token_requests"
-	ScopePATs              PermScope = "organization_personal_access_tokens"
-	ScopeCopilotSpaces     PermScope = "copilot_spaces"
+	ScopeDependabotSecrets       PermScope = "dependabot_secrets" // #nosec G101 -- permission name, not a secret
+	ScopeCodespaces              PermScope = "codespaces"
+	ScopeReactions               PermScope = "reactions"
+	ScopeProjects                PermScope = "projects"
+	ScopePages                   PermScope = "pages"
+	ScopePATRequests             PermScope = "organization_personal_access_token_requests"
+	ScopePATs                    PermScope = "organization_personal_access_tokens"
+	ScopeCopilotSpaces           PermScope = "copilot_spaces"
+	ScopeOrgCopilotAgentSettings PermScope = "organization_copilot_agent_settings"
 	// ScopeOrgExternalProperties governs the external custom properties a
 	// registered app installation keeps for an organization's repositories.
 	ScopeOrgExternalProperties PermScope = "organization_external_properties_for_repos"

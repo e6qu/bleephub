@@ -111,7 +111,7 @@
       },
       {
         "event": "issue_comment",
-        "line": 716,
+        "line": 748,
         "producer": "emitWebhookEvent",
         "source": "internal/server/gh_issues_rest.go"
       },
@@ -141,7 +141,7 @@
       },
       {
         "event": "issues",
-        "line": 100,
+        "line": 114,
         "producer": "emitWebhookEvent",
         "source": "internal/server/gh_issues_rest.go"
       },
@@ -165,7 +165,7 @@
       },
       {
         "event": "member",
-        "line": 142,
+        "line": 146,
         "producer": "emitWebhookEvent",
         "source": "internal/server/gh_invitations_rest.go"
       },
@@ -409,14 +409,14 @@
       "bleephub_types": 1824,
       "compatibility_gap_count": 9,
       "implemented_fields": 8394,
-      "official_fields": 8420,
-      "official_types": 1824,
+      "official_fields": 8549,
+      "official_types": 1867,
       "shared_types": 1817,
       "signature_exact_fields": 8393
     },
     "introspection_snapshot_sha256": "fd0d3e2d5457de986acb10363e7ef9e55b25eb723499da08c9d5ba9e0ffc4b5d",
     "official_schema": {
-      "content_sha256": "3ed095654b22b1a8e7a88af36af2b28cb6d9613da332e9c57303e30476958d42",
+      "content_sha256": "a70103efc655a6b81afa69cdbce8b27d90d8202270b19ea54130e95c650047b7",
       "source": "https://docs.github.com/public/fpt/schema.docs.graphql"
     },
     "resolver_files": [
@@ -593,7 +593,7 @@
         "id": "PAR-012",
         "location": "scripts/check-github-openapi-drift.sh, third_party/github-openapi.VERSION",
         "severity": "B",
-        "status": "partial \u2014 PR #685 registers all 49 operations against the refreshed snapshot and persists the new settings, artifacts, enrollment and manual task requests. Automatic execution of agent automations and Copilot review remains open. Finish the changed contracts on existing operations and run the full parity and response-shape gates. The live GraphQL schema also drifted and requires regeneration and compatibility verification.",
+        "status": "partial \u2014 PR #685 registers all 49 operations against the refreshed snapshot and persists the new settings, artifacts, enrollment and manual task requests. Automatic execution of agent automations and Copilot review remains open. The GraphQL snapshot and coverage report are current. Existing REST changes now include issue planning status transitions, restricted issue-field input, done notification filtering, anonymous registries, moderation roles and code security configuration validation. Verify the full response-shape gate and finish the rule-suite metadata and repository-template property changes.",
         "status_kind": "partial"
       }
     ],

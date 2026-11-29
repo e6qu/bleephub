@@ -30,32 +30,34 @@ type EnterpriseTeam struct {
 // code-security-configuration schema with target_type "enterprise". Feature
 // fields hold enabled/disabled/not_set enum values.
 type EnterpriseCodeSecurityConfiguration struct {
-	ID                                    int       `json:"id"`
-	Name                                  string    `json:"name"`
-	Description                           string    `json:"description"`
-	AdvancedSecurity                      string    `json:"advanced_security"`
-	DependencyGraph                       string    `json:"dependency_graph"`
-	DependencyGraphAutosubmitAction       string    `json:"dependency_graph_autosubmit_action"`
-	DependencyGraphAutosubmitLabeled      bool      `json:"dependency_graph_autosubmit_labeled_runners"`
-	DependabotAlerts                      string    `json:"dependabot_alerts"`
-	DependabotSecurityUpdates             string    `json:"dependabot_security_updates"`
-	CodeScanningAllowAdvanced             *bool     `json:"code_scanning_allow_advanced"`
-	CodeScanningDefaultSetup              string    `json:"code_scanning_default_setup"`
-	CodeScanningRunnerType                *string   `json:"code_scanning_runner_type"`
-	CodeScanningRunnerLabel               *string   `json:"code_scanning_runner_label"`
-	CodeScanningDelegatedAlertDismissal   string    `json:"code_scanning_delegated_alert_dismissal"`
-	SecretScanning                        string    `json:"secret_scanning"`
-	SecretScanningPushProtection          string    `json:"secret_scanning_push_protection"`
-	SecretScanningValidityChecks          string    `json:"secret_scanning_validity_checks"`
-	SecretScanningNonProviderPatterns     string    `json:"secret_scanning_non_provider_patterns"`
-	SecretScanningGenericSecrets          string    `json:"secret_scanning_generic_secrets"`
-	SecretScanningDelegatedAlertDismissal string    `json:"secret_scanning_delegated_alert_dismissal"`
-	SecretScanningExtendedMetadata        string    `json:"secret_scanning_extended_metadata"`
-	PrivateVulnerabilityReporting         string    `json:"private_vulnerability_reporting"`
-	Enforcement                           string    `json:"enforcement"`
-	DefaultForNewRepos                    string    `json:"default_for_new_repos"` // "none" unless set via the defaults endpoint
-	CreatedAt                             time.Time `json:"created_at"`
-	UpdatedAt                             time.Time `json:"updated_at"`
+	ID                                         int       `json:"id"`
+	Name                                       string    `json:"name"`
+	Description                                string    `json:"description"`
+	AdvancedSecurity                           string    `json:"advanced_security"`
+	DependencyGraph                            string    `json:"dependency_graph"`
+	DependencyGraphAutosubmitAction            string    `json:"dependency_graph_autosubmit_action"`
+	DependencyGraphAutosubmitLabeled           bool      `json:"dependency_graph_autosubmit_labeled_runners"`
+	DependabotAlerts                           string    `json:"dependabot_alerts"`
+	DependabotSecurityUpdates                  string    `json:"dependabot_security_updates"`
+	DependabotReachability                     string    `json:"dependabot_reachability"`
+	CodeScanningAllowAdvanced                  *bool     `json:"code_scanning_allow_advanced"`
+	CodeScanningDefaultSetup                   string    `json:"code_scanning_default_setup"`
+	CodeScanningRunnerType                     *string   `json:"code_scanning_runner_type"`
+	CodeScanningRunnerLabel                    *string   `json:"code_scanning_runner_label"`
+	CodeScanningDelegatedAlertDismissal        string    `json:"code_scanning_delegated_alert_dismissal"`
+	SecretScanning                             string    `json:"secret_scanning"`
+	SecretScanningPushProtection               string    `json:"secret_scanning_push_protection"`
+	SecretScanningValidityChecks               string    `json:"secret_scanning_validity_checks"`
+	SecretScanningNonProviderPatterns          string    `json:"secret_scanning_non_provider_patterns"`
+	SecretScanningGenericSecrets               string    `json:"secret_scanning_generic_secrets"`
+	SecretScanningGenericSecretsPushProtection string    `json:"secret_scanning_generic_secrets_push_protection"`
+	SecretScanningDelegatedAlertDismissal      string    `json:"secret_scanning_delegated_alert_dismissal"`
+	SecretScanningExtendedMetadata             string    `json:"secret_scanning_extended_metadata"`
+	PrivateVulnerabilityReporting              string    `json:"private_vulnerability_reporting"`
+	Enforcement                                string    `json:"enforcement"`
+	DefaultForNewRepos                         string    `json:"default_for_new_repos"` // "none" unless set via the defaults endpoint
+	CreatedAt                                  time.Time `json:"created_at"`
+	UpdatedAt                                  time.Time `json:"updated_at"`
 }
 
 // EnterpriseCodeSecurityAttachment persists one repo's config attachment. A

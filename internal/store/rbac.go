@@ -197,7 +197,7 @@ func repoBaseRoleForOrgRoleLocked(st *Store, orgLogin string, roleID int) string
 // grants no more than read for access purposes and maintain no more than write.
 func orgRoleBaseGrants(baseRole, required string) bool {
 	switch baseRole {
-	case "read", "triage", "triage_plus":
+	case "read", "triage", "triage_plus", "moderate":
 		return repositoryPermissionAtLeast("read", required)
 	case "write", "maintain":
 		return repositoryPermissionAtLeast("write", required)

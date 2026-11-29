@@ -1,6 +1,7 @@
 package bleephub
 
 import (
+	"encoding/json"
 	"net/http"
 	"regexp"
 	"sort"
@@ -35,12 +36,13 @@ func (s *Server) handleCreateIssue(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var req struct {
-		Title       string   `json:"title"`
-		Body        string   `json:"body"`
-		Labels      []string `json:"labels"`
-		Assignees   []string `json:"assignees"`
-		Milestone   int      `json:"milestone"` // milestone number
-		IssueTypeID *int     `json:"issue_type_id"`
+		Title       string          `json:"title"`
+		Body        string          `json:"body"`
+		Labels      []string        `json:"labels"`
+		Assignees   []string        `json:"assignees"`
+		Milestone   int             `json:"milestone"` // milestone number
+		IssueTypeID *int            `json:"issue_type_id"`
+		Status      json.RawMessage `json:"status"`
 	}
 	if !decodeJSONBody(w, r, &req) {
 		return
@@ -85,16 +87,28 @@ func (s *Server) handleCreateIssue(w http.ResponseWriter, r *http.Request) {
 		issueTypeID = it.ID
 	}
 
-	issue := s.store.CreateIssue(repo.ID, user.ID, req.Title, req.Body, labelIDs, assigneeIDs, milestoneID)
+	options := store.IssueCreationOptions{IssueTypeID: issueTypeID}
+	if req.Status != nil && repo.HasIssues && s.viewerHasRepoPermission(r.Context(), repo, store.ScopeIssues, store.PermWrite) {
+		var name string
+		if json.Unmarshal(req.Status, &name) != nil {
+			store.WriteGHValidationError(w, "Issue", "status", "invalid")
+			return
+		}
+		status := planningStatusByName(name)
+		if status == nil {
+			store.WriteGHValidationError(w, "Issue", "status", "invalid")
+			return
+		}
+		if state, _ := status.issueState(); state != "open" {
+			store.WriteGHValidationError(w, "Issue", "status", "invalid")
+			return
+		}
+		options.PlanningStatusID = status.ID
+	}
+	issue := s.store.CreateIssueWithOptions(repo.ID, user.ID, req.Title, req.Body, labelIDs, assigneeIDs, milestoneID, options)
 	if issue == nil {
 		writeGHError(w, http.StatusUnprocessableEntity, "Issue creation failed")
 		return
-	}
-	if issueTypeID > 0 {
-		s.store.UpdateIssue(issue.ID, func(i *store.Issue) {
-			i.IssueTypeID = issueTypeID
-		})
-		issue = s.store.GetIssue(issue.ID)
 	}
 	repoKey := owner + "/" + name
 	s.emitWebhookEvent(repoKey, "issues", "opened", buildIssuesPayload(s.store, repo, issue, user, "opened", s.baseURL(r)))
@@ -530,11 +544,16 @@ func (s *Server) handleUpdateIssue(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	status, duplicateID, ok := s.resolveIssuePlanningUpdate(w, r, repo, issue, req)
+	if !ok {
+		return
+	}
+
 	// GitHub restricts state_reason to a fixed set (null clears it); anything
 	// else is a 422 rather than being stored verbatim.
 	if v, ok := req["state_reason"].(string); ok && v != "" {
 		switch strings.ToLower(v) {
-		case "completed", "not_planned", "reopened":
+		case "completed", "not_planned", "duplicate", "reopened":
 		default:
 			store.WriteGHValidationError(w, "Issue", "state_reason", "invalid")
 			return
@@ -545,6 +564,7 @@ func (s *Server) handleUpdateIssue(w http.ResponseWriter, r *http.Request) {
 	previousState := issue.State
 	s.store.Mu.RUnlock()
 	s.store.UpdateIssue(issue.ID, func(i *store.Issue) {
+		beforeState, beforeReason := i.State, i.StateReason
 		if v, ok := req["title"].(string); ok {
 			i.Title = v
 		}
@@ -566,21 +586,33 @@ func (s *Server) handleUpdateIssue(w http.ResponseWriter, r *http.Request) {
 		if v, ok := req["state"].(string); ok {
 			switch v {
 			case "closed":
-				i.State = "CLOSED"
-				now := time.Now()
-				i.ClosedAt = &now
-				if i.StateReason == "" {
+				if i.State != "CLOSED" {
+					now := s.store.CurrentTime()
+					i.ClosedAt = &now
 					i.StateReason = "COMPLETED"
+					i.PlanningStatusID = 0
 				}
+				i.State = "CLOSED"
 			case "open":
+				if i.State != "OPEN" {
+					// A genuine reopen starts in Backlog.
+					i.StateReason = "REOPENED"
+					i.PlanningStatusID = 0
+				}
 				i.State = "OPEN"
 				i.ClosedAt = nil
-				// GitHub stamps state_reason "reopened" on reopen, not null.
-				i.StateReason = "REOPENED"
 			}
 		}
 		if v, ok := req["state_reason"].(string); ok {
 			i.StateReason = strings.ToUpper(v)
+		}
+		if status != nil {
+			i.PlanningStatusID = status.ID
+		}
+		if duplicateID != 0 {
+			i.DuplicateOfID = duplicateID
+		} else if (i.State != beforeState || i.StateReason != beforeReason) && i.StateReason != "DUPLICATE" {
+			i.DuplicateOfID = 0
 		}
 	})
 
@@ -1514,6 +1546,10 @@ func issueToJSON(issue *store.Issue, st *store.Store, baseURL, repoFullName stri
 	rawState := issue.State
 	// StateReason is stored upper-case (GraphQL form); REST is lower-case (PAR-010).
 	stateReason := strings.ToLower(issue.StateReason)
+	var status *planningStatus
+	if repo != nil && repo.HasIssues {
+		status = issuePlanningStatus(issue)
+	}
 	locked := issue.Locked
 	activeLockReason := issue.ActiveLockReason
 	createdAt := issue.CreatedAt
@@ -1580,6 +1616,7 @@ func issueToJSON(issue *store.Issue, st *store.Store, baseURL, repoFullName stri
 		"body":               body,
 		"state":              state,
 		"state_reason":       nullIfEmpty(stateReason),
+		"status":             status,
 		"user":               authorJSON,
 		"labels":             labels,
 		"assignee":           assignee,

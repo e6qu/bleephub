@@ -47,6 +47,19 @@ func (s *Server) handleListIssueFields(w http.ResponseWriter, r *http.Request, o
 	writeJSON(w, http.StatusOK, out)
 }
 
+// Organization fields retain the original response spelling in existing API versions.
+func normalizeRESTIssueFieldVisibility(owner, visibility string) (string, bool) {
+	restricted := issueFieldRestrictedVisibility(owner)
+	switch visibility {
+	case "all":
+		return visibility, true
+	case "restricted", restricted:
+		return restricted, true
+	default:
+		return "", false
+	}
+}
+
 func (s *Server) handleCreateIssueField(w http.ResponseWriter, r *http.Request, owner string) {
 	var req struct {
 		Name        *string                         `json:"name"`
@@ -68,11 +81,12 @@ func (s *Server) handleCreateIssueField(w http.ResponseWriter, r *http.Request, 
 	}
 	visibility := issueFieldRestrictedVisibility(owner)
 	if req.Visibility != nil {
-		if *req.Visibility != issueFieldRestrictedVisibility(owner) && *req.Visibility != "all" {
-			writeGHValidationErrorSimple(w, "visibility must be "+issueFieldRestrictedVisibility(owner)+" or all")
+		var ok bool
+		visibility, ok = normalizeRESTIssueFieldVisibility(owner, *req.Visibility)
+		if !ok {
+			writeGHValidationErrorSimple(w, "visibility must be restricted or all")
 			return
 		}
-		visibility = *req.Visibility
 	}
 	if issueFieldIsSelect(*req.DataType) && len(req.Options) == 0 {
 		writeGHValidationErrorSimple(w, "options are required for single_select and multi_select fields")
@@ -115,9 +129,13 @@ func (s *Server) handleUpdateIssueField(w http.ResponseWriter, r *http.Request, 
 	if !decodeJSONBody(w, r, &req) {
 		return
 	}
-	if req.Visibility != nil && *req.Visibility != issueFieldRestrictedVisibility(owner) && *req.Visibility != "all" {
-		writeGHValidationErrorSimple(w, "visibility must be "+issueFieldRestrictedVisibility(owner)+" or all")
-		return
+	if req.Visibility != nil {
+		visibility, ok := normalizeRESTIssueFieldVisibility(owner, *req.Visibility)
+		if !ok {
+			writeGHValidationErrorSimple(w, "visibility must be restricted or all")
+			return
+		}
+		req.Visibility = &visibility
 	}
 	existing := s.store.GetIssueField(owner, id)
 	if existing == nil {

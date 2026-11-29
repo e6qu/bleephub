@@ -24,7 +24,21 @@ func (s *Server) handleCopilotTeamCustomization(w http.ResponseWriter, r *http.R
 	}
 	ctx := r.Context()
 	viewer := ghUserFromContext(ctx)
-	if viewer == nil || ghInstallationTokenFromContext(ctx) != nil {
+	if viewer == nil || ghInstallationTokenFromContext(ctx) != nil || ghJobTokenFromContext(ctx) != nil {
+		writeGHError(w, http.StatusForbidden, "Forbidden")
+		return
+	}
+	level := store.PermWrite
+	if r.Method == http.MethodGet {
+		level = store.PermRead
+	}
+	if scopes, classic := classicOAuthScopesOffered(ctx); classic &&
+		!classicScopeCovers(scopes, store.ScopeOrgCopilotAgentSettings, level) {
+		writeGHError(w, http.StatusForbidden, "Forbidden")
+		return
+	}
+	if token := ghUserToServerTokenFromContext(ctx); token != nil && token.AppID != 0 &&
+		!s.userToServerReachesAccount(token, store.OrganizationAccount, login, store.ScopeOrgCopilotAgentSettings, level) {
 		writeGHError(w, http.StatusForbidden, "Forbidden")
 		return
 	}
