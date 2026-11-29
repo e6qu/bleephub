@@ -165,8 +165,9 @@ func TestRulesetRequiredCheckUsesLatestRunPerName(t *testing.T) {
 	// Loop: the buggy first-seen rollup pulled a random run from a map, so the old
 	// failure would satisfy/miss the check about half the time.
 	for i := 0; i < 50; i++ {
-		if missing := s.missingRulesetStatusChecks(repo, sha, params); len(missing) != 0 {
-			t.Fatalf("iteration %d: required check reported missing %v; the latest run for ci/test is success", i, missing)
+		missing, checks := s.evaluateRulesetStatusChecks(repo, sha, params)
+		if len(missing) != 0 || len(checks) != 1 || checks[0].ID != fresh.ID || checks[0].State != "success" {
+			t.Fatalf("iteration %d: missing = %v, checks = %v, want the latest successful check", i, missing, checks)
 		}
 	}
 }

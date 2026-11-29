@@ -17,6 +17,7 @@ import (
 
 // Copilot plan types, matching the copilot-organization-details schema.
 const (
+	CopilotPlanAccess     = "access"
 	CopilotPlanBusiness   = "business"
 	CopilotPlanEnterprise = "enterprise"
 	CopilotPlanIndividual = "individual"
@@ -204,7 +205,7 @@ func (cs *CopilotPolicyStore) SetCopilotOrgPolicy(orgLogin string, patch Copilot
 		allowed []string
 		name    string
 	}{
-		{patch.PlanType, &policy.PlanType, []string{CopilotPlanBusiness, CopilotPlanEnterprise, CopilotPlanIndividual, CopilotPlanUnknown}, "plan_type"},
+		{patch.PlanType, &policy.PlanType, []string{CopilotPlanAccess, CopilotPlanBusiness, CopilotPlanEnterprise, CopilotPlanIndividual, CopilotPlanUnknown}, "plan_type"},
 		{patch.SeatManagementSetting, &policy.SeatManagementSetting, []string{CopilotSeatsAssignAll, CopilotSeatsAssignSelected, CopilotSeatsDisabled, CopilotSeatsUnconfigured}, "seat_management_setting"},
 		{patch.PublicCodeSuggestions, &policy.PublicCodeSuggestions, []string{CopilotSuggestionsAllow, CopilotSuggestionsBlock, CopilotFeatureUnconfigured}, "public_code_suggestions"},
 		{patch.IDEChat, &policy.IDEChat, []string{CopilotFeatureEnabled, CopilotFeatureDisabled, CopilotFeatureUnconfigured}, "ide_chat"},

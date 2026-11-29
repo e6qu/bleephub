@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"net/http"
 	"strconv"
-	"strings"
 	"time"
 
 	"github.com/e6qu/bleephub/internal/store"
@@ -15,13 +14,13 @@ import (
 
 func (s *Server) registerGHIssueFieldRoutes() {
 	s.route("GET /api/v3/orgs/{org}/issue-fields",
-		s.requirePerm(store.ScopeOrgAdministration, store.PermRead, s.orgGated(s.handleListOrgIssueFields)))
+		s.requirePerm(store.ScopeOrgAdministration, store.PermRead, s.orgGated(orgIssueCatalog(s.handleListIssueFields))))
 	s.route("POST /api/v3/orgs/{org}/issue-fields",
-		s.requirePerm(store.ScopeOrgAdministration, store.PermWrite, s.orgGated(s.handleCreateOrgIssueField)))
+		s.requirePerm(store.ScopeOrgAdministration, store.PermWrite, s.orgGated(orgIssueCatalog(s.handleCreateIssueField))))
 	s.route("PATCH /api/v3/orgs/{org}/issue-fields/{issue_field_id}",
-		s.requirePerm(store.ScopeOrgAdministration, store.PermWrite, s.orgGated(s.handleUpdateOrgIssueField)))
+		s.requirePerm(store.ScopeOrgAdministration, store.PermWrite, s.orgGated(orgIssueCatalog(s.handleUpdateIssueField))))
 	s.route("DELETE /api/v3/orgs/{org}/issue-fields/{issue_field_id}",
-		s.requirePerm(store.ScopeOrgAdministration, store.PermWrite, s.orgGated(s.handleDeleteOrgIssueField)))
+		s.requirePerm(store.ScopeOrgAdministration, store.PermWrite, s.orgGated(orgIssueCatalog(s.handleDeleteIssueField))))
 
 	// The per-issue GET route dispatches through the shared two-segment issue
 	// GET handler (gh_labels_rest.go).
@@ -39,9 +38,8 @@ func issueFieldIsSelect(dataType string) bool {
 	return dataType == "single_select" || dataType == "multi_select"
 }
 
-func (s *Server) handleListOrgIssueFields(w http.ResponseWriter, r *http.Request) {
-	org := r.PathValue("org")
-	fields := s.store.ListIssueFields(org)
+func (s *Server) handleListIssueFields(w http.ResponseWriter, r *http.Request, owner string) {
+	fields := s.store.ListIssueFields(owner)
 	out := make([]map[string]interface{}, 0, len(fields))
 	for _, f := range fields {
 		out = append(out, issueFieldJSON(f))
@@ -49,8 +47,20 @@ func (s *Server) handleListOrgIssueFields(w http.ResponseWriter, r *http.Request
 	writeJSON(w, http.StatusOK, out)
 }
 
-func (s *Server) handleCreateOrgIssueField(w http.ResponseWriter, r *http.Request) {
-	org := r.PathValue("org")
+// Organization fields retain the original response spelling in existing API versions.
+func normalizeRESTIssueFieldVisibility(owner, visibility string) (string, bool) {
+	restricted := issueFieldRestrictedVisibility(owner)
+	switch visibility {
+	case "all":
+		return visibility, true
+	case "restricted", restricted:
+		return restricted, true
+	default:
+		return "", false
+	}
+}
+
+func (s *Server) handleCreateIssueField(w http.ResponseWriter, r *http.Request, owner string) {
 	var req struct {
 		Name        *string                         `json:"name"`
 		Description *string                         `json:"description"`
@@ -69,13 +79,14 @@ func (s *Server) handleCreateOrgIssueField(w http.ResponseWriter, r *http.Reques
 		writeGHValidationErrorSimple(w, "data_type must be one of text, date, single_select, multi_select, number")
 		return
 	}
-	visibility := "organization_members_only"
+	visibility := issueFieldRestrictedVisibility(owner)
 	if req.Visibility != nil {
-		if *req.Visibility != "organization_members_only" && *req.Visibility != "all" {
-			writeGHValidationErrorSimple(w, "visibility must be organization_members_only or all")
+		var ok bool
+		visibility, ok = normalizeRESTIssueFieldVisibility(owner, *req.Visibility)
+		if !ok {
+			writeGHValidationErrorSimple(w, "visibility must be restricted or all")
 			return
 		}
-		visibility = *req.Visibility
 	}
 	if issueFieldIsSelect(*req.DataType) && len(req.Options) == 0 {
 		writeGHValidationErrorSimple(w, "options are required for single_select and multi_select fields")
@@ -94,13 +105,16 @@ func (s *Server) handleCreateOrgIssueField(w http.ResponseWriter, r *http.Reques
 			writeGHValidationErrorSimple(w, "option color is required and must be a supported color")
 			return
 		}
+		if issueFieldRestrictedVisibility(owner) == "restricted" && opt.Priority == nil {
+			writeGHValidationErrorSimple(w, "option priority is required")
+			return
+		}
 	}
-	f := s.store.CreateIssueField(org, *req.Name, req.Description, *req.DataType, visibility, req.Options)
+	f := s.store.CreateIssueField(owner, *req.Name, req.Description, *req.DataType, visibility, req.Options)
 	writeJSON(w, http.StatusOK, issueFieldJSON(f))
 }
 
-func (s *Server) handleUpdateOrgIssueField(w http.ResponseWriter, r *http.Request) {
-	org := r.PathValue("org")
+func (s *Server) handleUpdateIssueField(w http.ResponseWriter, r *http.Request, owner string) {
 	id, err := strconv.Atoi(r.PathValue("issue_field_id"))
 	if err != nil {
 		writeGHError(w, http.StatusNotFound, "Not Found")
@@ -115,11 +129,15 @@ func (s *Server) handleUpdateOrgIssueField(w http.ResponseWriter, r *http.Reques
 	if !decodeJSONBody(w, r, &req) {
 		return
 	}
-	if req.Visibility != nil && *req.Visibility != "organization_members_only" && *req.Visibility != "all" {
-		writeGHValidationErrorSimple(w, "visibility must be organization_members_only or all")
-		return
+	if req.Visibility != nil {
+		visibility, ok := normalizeRESTIssueFieldVisibility(owner, *req.Visibility)
+		if !ok {
+			writeGHValidationErrorSimple(w, "visibility must be restricted or all")
+			return
+		}
+		req.Visibility = &visibility
 	}
-	existing := s.store.GetIssueField(org, id)
+	existing := s.store.GetIssueField(owner, id)
 	if existing == nil {
 		writeGHError(w, http.StatusNotFound, "Not Found")
 		return
@@ -142,7 +160,7 @@ func (s *Server) handleUpdateOrgIssueField(w http.ResponseWriter, r *http.Reques
 			return
 		}
 	}
-	f := s.store.UpdateIssueField(org, id, req.Name, req.Description, req.Visibility, req.Options)
+	f := s.store.UpdateIssueField(owner, id, req.Name, req.Description, req.Visibility, req.Options)
 	if f == nil {
 		writeGHError(w, http.StatusNotFound, "Not Found")
 		return
@@ -150,14 +168,13 @@ func (s *Server) handleUpdateOrgIssueField(w http.ResponseWriter, r *http.Reques
 	writeJSON(w, http.StatusOK, issueFieldJSON(f))
 }
 
-func (s *Server) handleDeleteOrgIssueField(w http.ResponseWriter, r *http.Request) {
-	org := r.PathValue("org")
+func (s *Server) handleDeleteIssueField(w http.ResponseWriter, r *http.Request, owner string) {
 	id, err := strconv.Atoi(r.PathValue("issue_field_id"))
 	if err != nil {
 		writeGHError(w, http.StatusNotFound, "Not Found")
 		return
 	}
-	if !s.store.DeleteIssueField(org, id) {
+	if !s.store.DeleteIssueField(owner, id) {
 		writeGHError(w, http.StatusNotFound, "Not Found")
 		return
 	}
@@ -228,23 +245,16 @@ func (s *Server) resolveIssueForFieldValues(w http.ResponseWriter, r *http.Reque
 	return repo, issue, true
 }
 
-// issueFieldsOrg returns the owning org login, or "" for a user-owned repo
-// (which has no org issue fields).
-func issueFieldsOrg(st *store.Store, repo *store.Repo) string {
-	orgLogin, _, _ := strings.Cut(repo.FullName, "/")
-	if st.GetOrg(orgLogin) == nil {
-		return ""
-	}
-	return orgLogin
-}
-
 func (s *Server) handleListIssueFieldValues(w http.ResponseWriter, r *http.Request) {
 	repo, issue, ok := s.resolveIssueForFieldValues(w, r)
 	if !ok {
 		return
 	}
-	org := issueFieldsOrg(s.store, repo)
-	values := s.store.ListIssueFieldValues(org, issue.ID)
+	owner := store.IssueCatalogOwnerForRepo(repo)
+	user := ghUserFromContext(r.Context())
+	includeRestricted := user != nil && (user.ID == repo.OwnerID ||
+		s.store.GetRepoCollaboratorPermission(r.PathValue("owner"), r.PathValue("repo"), user.Login) != "")
+	values := s.store.ListIssueFieldValues(owner, issue.ID, includeRestricted)
 	values = paginateAndLink(w, r, values)
 	writeJSON(w, http.StatusOK, values)
 }
@@ -296,7 +306,7 @@ func (s *Server) applyIssueFieldValues(w http.ResponseWriter, r *http.Request, r
 	if !decodeJSONBody(w, r, &req) {
 		return
 	}
-	org := issueFieldsOrg(s.store, repo)
+	owner := store.IssueCatalogOwnerForRepo(repo)
 
 	updates := map[int]interface{}{}
 	for _, v := range req.IssueFieldValues {
@@ -304,7 +314,7 @@ func (s *Server) applyIssueFieldValues(w http.ResponseWriter, r *http.Request, r
 			store.WriteGHValidationError(w, "IssueFieldValue", "field_id", "missing_field")
 			return
 		}
-		field := s.store.GetIssueField(org, *v.FieldID)
+		field := s.store.GetIssueField(owner, *v.FieldID)
 		if field == nil {
 			store.WriteGHValidationError(w, "IssueFieldValue", "field_id", "invalid")
 			return
@@ -324,7 +334,7 @@ func (s *Server) applyIssueFieldValues(w http.ResponseWriter, r *http.Request, r
 	} else {
 		s.store.AddIssueFieldValues(issue.ID, updates)
 	}
-	writeJSON(w, http.StatusOK, s.store.ListIssueFieldValues(org, issue.ID))
+	writeJSON(w, http.StatusOK, s.store.ListIssueFieldValues(owner, issue.ID, true))
 }
 
 // normalizeIssueFieldValue validates a raw JSON value against the field's

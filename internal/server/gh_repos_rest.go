@@ -1725,7 +1725,7 @@ func collaboratorPermissionRank(perm string) int {
 		return 5
 	case "push", "write":
 		return 4
-	case "triage_plus":
+	case "triage_plus", "moderate":
 		return 3
 	case "triage":
 		return 2
@@ -1773,7 +1773,7 @@ func (s *Server) collaboratorReadNeedsPush(ctx context.Context) bool {
 // PUT accepts; anything else is a 422 (not a silent downgrade to pull).
 func validCollaboratorPermission(p string) bool {
 	switch strings.ToLower(p) {
-	case "pull", "read", "triage", "triage_plus", "push", "write", "maintain", "admin":
+	case "pull", "read", "triage", "triage_plus", "moderate", "push", "write", "maintain", "admin":
 		return true
 	}
 	return false

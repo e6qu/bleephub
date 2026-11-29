@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-// IssueField is an organization-level issue field definition.
+// IssueField is an account-level issue field definition.
 type IssueField struct {
 	ID          int                 `json:"id"`
 	NodeID      string              `json:"node_id"`
@@ -216,7 +216,7 @@ func (st *Store) DeleteIssueFieldValue(issueID, fieldID int) bool {
 // ListIssueFieldValues renders an issue's field values in the REST
 // issue-field-value shape, sorted by field ID. Values whose field definition
 // no longer exists are skipped.
-func (st *Store) ListIssueFieldValues(orgLogin string, issueID int) []map[string]interface{} {
+func (st *Store) ListIssueFieldValues(orgLogin string, issueID int, includeRestricted bool) []map[string]interface{} {
 	st.Mu.RLock()
 	defer st.Mu.RUnlock()
 	values := st.IssueFieldValues[issueID]
@@ -228,7 +228,7 @@ func (st *Store) ListIssueFieldValues(orgLogin string, issueID int) []map[string
 	out := make([]map[string]interface{}, 0, len(fieldIDs))
 	for _, id := range fieldIDs {
 		field := st.OrgIssueFields[orgLogin][id]
-		if field == nil {
+		if field == nil || (field.Visibility == "restricted" && !includeRestricted) {
 			continue
 		}
 		out = append(out, issueFieldValueJSON(field, issueID, values[id]))

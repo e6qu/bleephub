@@ -17,6 +17,7 @@ import (
 // health, commit/contributor/statistics aggregations over git history, git ref
 // reads, source archives, activity/events, and traffic.
 func (s *Server) registerGHRepoReadsRoutes() {
+	s.route("GET /api/v3/repos/{owner}/{repo}/planning-statuses", s.handleListPlanningStatuses)
 	// People, watching, access.
 	s.route("GET /api/v3/repos/{owner}/{repo}/subscribers", s.handleListRepoSubscribers)
 	s.route("GET /api/v3/repos/{owner}/{repo}/subscription", s.requirePerm(store.ScopeContents, store.PermRead, s.handleGetRepoSubscription))

@@ -111,7 +111,7 @@
       },
       {
         "event": "issue_comment",
-        "line": 716,
+        "line": 748,
         "producer": "emitWebhookEvent",
         "source": "internal/server/gh_issues_rest.go"
       },
@@ -141,31 +141,31 @@
       },
       {
         "event": "issues",
-        "line": 100,
+        "line": 114,
         "producer": "emitWebhookEvent",
         "source": "internal/server/gh_issues_rest.go"
       },
       {
         "event": "label",
-        "line": 139,
+        "line": 140,
         "producer": "emitWebhookEvent",
         "source": "internal/server/gh_labels_rest.go"
       },
       {
         "event": "label",
-        "line": 241,
+        "line": 242,
         "producer": "emitWebhookEvent",
         "source": "internal/server/gh_labels_rest.go"
       },
       {
         "event": "label",
-        "line": 271,
+        "line": 272,
         "producer": "emitWebhookEvent",
         "source": "internal/server/gh_labels_rest.go"
       },
       {
         "event": "member",
-        "line": 142,
+        "line": 146,
         "producer": "emitWebhookEvent",
         "source": "internal/server/gh_invitations_rest.go"
       },
@@ -177,19 +177,19 @@
       },
       {
         "event": "milestone",
-        "line": 323,
+        "line": 324,
         "producer": "emitWebhookEvent",
         "source": "internal/server/gh_labels_rest.go"
       },
       {
         "event": "milestone",
-        "line": 455,
+        "line": 456,
         "producer": "emitWebhookEvent",
         "source": "internal/server/gh_labels_rest.go"
       },
       {
         "event": "milestone",
-        "line": 492,
+        "line": 493,
         "producer": "emitWebhookEvent",
         "source": "internal/server/gh_labels_rest.go"
       },
@@ -409,14 +409,14 @@
       "bleephub_types": 1824,
       "compatibility_gap_count": 9,
       "implemented_fields": 8394,
-      "official_fields": 8420,
-      "official_types": 1824,
+      "official_fields": 8549,
+      "official_types": 1867,
       "shared_types": 1817,
       "signature_exact_fields": 8393
     },
-    "introspection_snapshot_sha256": "5f73434807f1ccb347729e098d965eb30004a49f463d711c076ee4a9ef3d0583",
+    "introspection_snapshot_sha256": "fd0d3e2d5457de986acb10363e7ef9e55b25eb723499da08c9d5ba9e0ffc4b5d",
     "official_schema": {
-      "content_sha256": "3ed095654b22b1a8e7a88af36af2b28cb6d9613da332e9c57303e30476958d42",
+      "content_sha256": "a70103efc655a6b81afa69cdbce8b27d90d8202270b19ea54130e95c650047b7",
       "source": "https://docs.github.com/public/fpt/schema.docs.graphql"
     },
     "resolver_files": [
@@ -586,10 +586,25 @@
         "severity": "M",
         "status": "false-positive \u2014 the stated harm cannot occur: an AST scan finds zero single-value type assertions inside any goroutine body (the only context whose panic escapes recovery to crash the binary), and the 60 production assertions all read values the code just constructed, so converting ~1,780 safe assertions to comma-ok is churn with no safety gain \u2014 a fix that should never be made.",
         "status_kind": "false-positive"
+      },
+      {
+        "category": "PAR",
+        "finding": "Upstream REST description d560905bbf50d79e40d6a006ce2e5834cfd86a31 adds 49 operations beyond the pinned 58b1e0c snapshot, covering agent automations/merge enrollment, Copilot policies/customizations, user issue fields/types, issue artifacts, advisory comments, planning statuses and Dependabot runners, with additional existing-operation changes",
+        "id": "PAR-012",
+        "location": "scripts/check-github-openapi-drift.sh, third_party/github-openapi.VERSION",
+        "severity": "B",
+        "status": "partial \u2014 PR #685 registers all 49 operations against the refreshed snapshot and persists the new settings, artifacts, enrollment and manual task requests. Automatic execution of agent automations and Copilot review remains open. The GraphQL snapshot and coverage report are current. Existing REST changes now include issue planning status transitions, restricted issue-field input, done notification filtering, anonymous registries, moderation roles and code security configuration validation. Rule-suite requests can include captured check metadata, and template generation validates and applies custom properties. The full response-shape and CI gates must pass. Copilot review execution, automation event dispatch, and Agent Merge execution still require a worker and lifecycle design.",
+        "status_kind": "partial"
       }
     ],
     "summary": {
       "categories": {
+        "PAR": {
+          "status": {
+            "partial": 1
+          },
+          "total": 1
+        },
         "TEST": {
           "status": {
             "false-positive": 1
@@ -604,14 +619,15 @@
         }
       },
       "severity": {
-        "blocker": 0,
+        "blocker": 1,
         "major": 3,
         "minor": 0
       },
       "status": {
-        "false-positive": 3
+        "false-positive": 3,
+        "partial": 1
       },
-      "total": 3
+      "total": 4
     }
   },
   "rest": {
@@ -641,6 +657,188 @@
         "statuses": [
           "200",
           "404"
+        ]
+      },
+      {
+        "method": "GET",
+        "operation_id": "agent-automations/list-automations",
+        "path": "/agents/automations",
+        "statuses": [
+          "200",
+          "400",
+          "401"
+        ]
+      },
+      {
+        "method": "GET",
+        "operation_id": "agent-automations/list-repo-automations",
+        "path": "/agents/repos/{owner}/{repo}/automations",
+        "statuses": [
+          "200",
+          "400",
+          "401",
+          "404"
+        ]
+      },
+      {
+        "method": "POST",
+        "operation_id": "agent-automations/create-repo-automation",
+        "path": "/agents/repos/{owner}/{repo}/automations",
+        "statuses": [
+          "201",
+          "400",
+          "401",
+          "403",
+          "404",
+          "422"
+        ]
+      },
+      {
+        "method": "GET",
+        "operation_id": "agent-automations/list-available-repo-automation-tools",
+        "path": "/agents/repos/{owner}/{repo}/automations/available-tools",
+        "statuses": [
+          "200",
+          "401",
+          "404"
+        ]
+      },
+      {
+        "method": "GET",
+        "operation_id": "agent-automations/list-available-repo-automation-triggers",
+        "path": "/agents/repos/{owner}/{repo}/automations/available-triggers",
+        "statuses": [
+          "200",
+          "401",
+          "404"
+        ]
+      },
+      {
+        "method": "DELETE",
+        "operation_id": "agent-automations/delete-repo-automation",
+        "path": "/agents/repos/{owner}/{repo}/automations/{automation_id}",
+        "statuses": [
+          "204",
+          "400",
+          "401",
+          "404",
+          "503"
+        ]
+      },
+      {
+        "method": "GET",
+        "operation_id": "agent-automations/get-repo-automation",
+        "path": "/agents/repos/{owner}/{repo}/automations/{automation_id}",
+        "statuses": [
+          "200",
+          "400",
+          "401",
+          "404"
+        ]
+      },
+      {
+        "method": "PATCH",
+        "operation_id": "agent-automations/edit-repo-automation",
+        "path": "/agents/repos/{owner}/{repo}/automations/{automation_id}",
+        "statuses": [
+          "200",
+          "400",
+          "401",
+          "404",
+          "422"
+        ]
+      },
+      {
+        "method": "GET",
+        "operation_id": "agent-automations/list-automation-revisions",
+        "path": "/agents/repos/{owner}/{repo}/automations/{automation_id}/revisions",
+        "statuses": [
+          "200",
+          "400",
+          "401",
+          "404"
+        ]
+      },
+      {
+        "method": "GET",
+        "operation_id": "agent-automations/get-automation-revision",
+        "path": "/agents/repos/{owner}/{repo}/automations/{automation_id}/revisions/{revision_id}",
+        "statuses": [
+          "200",
+          "401",
+          "404"
+        ]
+      },
+      {
+        "method": "GET",
+        "operation_id": "agent-automations/list-repo-automation-tasks",
+        "path": "/agents/repos/{owner}/{repo}/automations/{automation_id}/tasks",
+        "statuses": [
+          "200",
+          "401",
+          "404",
+          "422"
+        ]
+      },
+      {
+        "method": "POST",
+        "operation_id": "agent-automations/create-repo-automation-task",
+        "path": "/agents/repos/{owner}/{repo}/automations/{automation_id}/tasks",
+        "statuses": [
+          "202",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "503"
+        ]
+      },
+      {
+        "method": "DELETE",
+        "operation_id": "agent-merge/delete-agent-merge-enrollment",
+        "path": "/agents/repos/{owner}/{repo}/pulls/{pull_number}/agent-merge",
+        "statuses": [
+          "204",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429",
+          "503"
+        ]
+      },
+      {
+        "method": "GET",
+        "operation_id": "agent-merge/get-agent-merge-enrollment",
+        "path": "/agents/repos/{owner}/{repo}/pulls/{pull_number}/agent-merge",
+        "statuses": [
+          "200",
+          "401",
+          "403",
+          "404",
+          "422",
+          "429",
+          "503"
+        ]
+      },
+      {
+        "method": "PUT",
+        "operation_id": "agent-merge/put-agent-merge-enrollment",
+        "path": "/agents/repos/{owner}/{repo}/pulls/{pull_number}/agent-merge",
+        "statuses": [
+          "200",
+          "201",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429",
+          "503"
         ]
       },
       {
@@ -1073,7 +1271,8 @@
           "201",
           "400",
           "403",
-          "404"
+          "404",
+          "422"
         ]
       },
       {
@@ -1114,9 +1313,11 @@
         "statuses": [
           "200",
           "304",
+          "400",
           "403",
           "404",
-          "409"
+          "409",
+          "422"
         ]
       },
       {
@@ -1127,7 +1328,8 @@
           "202",
           "403",
           "404",
-          "409"
+          "409",
+          "422"
         ]
       },
       {
@@ -1137,7 +1339,8 @@
         "statuses": [
           "200",
           "403",
-          "404"
+          "404",
+          "422"
         ]
       },
       {
@@ -1146,6 +1349,7 @@
         "path": "/enterprises/{enterprise}/code-security/configurations/{configuration_id}/repositories",
         "statuses": [
           "200",
+          "400",
           "403",
           "404"
         ]
@@ -1215,6 +1419,30 @@
           "403",
           "404",
           "500"
+        ]
+      },
+      {
+        "method": "GET",
+        "operation_id": "copilot/get-enterprise-code-review-policy",
+        "path": "/enterprises/{enterprise}/copilot/policies/code-review",
+        "statuses": [
+          "200",
+          "401",
+          "403",
+          "404"
+        ]
+      },
+      {
+        "method": "PUT",
+        "operation_id": "copilot/set-enterprise-code-review-policy",
+        "path": "/enterprises/{enterprise}/copilot/policies/code-review",
+        "statuses": [
+          "204",
+          "400",
+          "401",
+          "403",
+          "404",
+          "422"
         ]
       },
       {
@@ -1538,7 +1766,8 @@
           "200",
           "304",
           "401",
-          "403"
+          "403",
+          "422"
         ]
       },
       {
@@ -3210,7 +3439,11 @@
         "operation_id": "code-security/create-configuration",
         "path": "/orgs/{org}/code-security/configurations",
         "statuses": [
-          "201"
+          "201",
+          "400",
+          "403",
+          "404",
+          "422"
         ]
       },
       {
@@ -3265,7 +3498,12 @@
         "path": "/orgs/{org}/code-security/configurations/{configuration_id}",
         "statuses": [
           "200",
-          "204"
+          "204",
+          "400",
+          "403",
+          "404",
+          "409",
+          "422"
         ]
       },
       {
@@ -3274,7 +3512,11 @@
         "path": "/orgs/{org}/code-security/configurations/{configuration_id}/attach",
         "statuses": [
           "202",
-          "403"
+          "400",
+          "403",
+          "404",
+          "409",
+          "422"
         ]
       },
       {
@@ -3284,7 +3526,8 @@
         "statuses": [
           "200",
           "403",
-          "404"
+          "404",
+          "422"
         ]
       },
       {
@@ -3293,8 +3536,10 @@
         "path": "/orgs/{org}/code-security/configurations/{configuration_id}/repositories",
         "statuses": [
           "200",
+          "400",
           "403",
-          "404"
+          "404",
+          "422"
         ]
       },
       {
@@ -3661,6 +3906,59 @@
       },
       {
         "method": "GET",
+        "operation_id": "copilot/get-organization-code-review-runner",
+        "path": "/orgs/{org}/copilot/code-review/runner",
+        "statuses": [
+          "200",
+          "401",
+          "403",
+          "404",
+          "503"
+        ]
+      },
+      {
+        "method": "PUT",
+        "operation_id": "copilot/set-organization-code-review-runner",
+        "path": "/orgs/{org}/copilot/code-review/runner",
+        "statuses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "422",
+          "503"
+        ]
+      },
+      {
+        "method": "GET",
+        "operation_id": "copilot/get-organization-code-review-settings",
+        "path": "/orgs/{org}/copilot/code-review/settings",
+        "statuses": [
+          "200",
+          "401",
+          "403",
+          "404",
+          "503"
+        ]
+      },
+      {
+        "method": "PATCH",
+        "operation_id": "copilot/update-organization-code-review-settings",
+        "path": "/orgs/{org}/copilot/code-review/settings",
+        "statuses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "503"
+        ]
+      },
+      {
+        "method": "GET",
         "operation_id": "copilot/get-copilot-coding-agent-permissions-organization",
         "path": "/orgs/{org}/copilot/coding-agent/permissions",
         "statuses": [
@@ -3832,6 +4130,31 @@
           "403",
           "404",
           "500"
+        ]
+      },
+      {
+        "method": "GET",
+        "operation_id": "copilot/get-organization-code-review-policy",
+        "path": "/orgs/{org}/copilot/policies/code-review",
+        "statuses": [
+          "200",
+          "401",
+          "403",
+          "404"
+        ]
+      },
+      {
+        "method": "PUT",
+        "operation_id": "copilot/set-organization-code-review-policy",
+        "path": "/orgs/{org}/copilot/policies/code-review",
+        "statuses": [
+          "204",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422"
         ]
       },
       {
@@ -5558,6 +5881,51 @@
         ]
       },
       {
+        "method": "DELETE",
+        "operation_id": "copilot/delete-copilot-team-customizations",
+        "path": "/orgs/{org}/teams/{team_slug}/copilot/customizations",
+        "statuses": [
+          "204",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "500",
+          "503"
+        ]
+      },
+      {
+        "method": "GET",
+        "operation_id": "copilot/get-copilot-team-customizations",
+        "path": "/orgs/{org}/teams/{team_slug}/copilot/customizations",
+        "statuses": [
+          "200",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "500",
+          "503"
+        ]
+      },
+      {
+        "method": "PUT",
+        "operation_id": "copilot/set-copilot-team-customizations",
+        "path": "/orgs/{org}/teams/{team_slug}/copilot/customizations",
+        "statuses": [
+          "200",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "500",
+          "503"
+        ]
+      },
+      {
         "method": "GET",
         "operation_id": "teams/list-pending-invitations-in-org",
         "path": "/orgs/{org}/teams/{team_slug}/invitations",
@@ -6190,7 +6558,8 @@
         "operation_id": "actions/list-workflow-runs-for-repo",
         "path": "/repos/{owner}/{repo}/actions/runs",
         "statuses": [
-          "200"
+          "200",
+          "304"
         ]
       },
       {
@@ -7846,6 +8215,30 @@
       },
       {
         "method": "GET",
+        "operation_id": "copilot/get-repository-code-review-settings",
+        "path": "/repos/{owner}/{repo}/copilot/code-review/settings",
+        "statuses": [
+          "200",
+          "401",
+          "403",
+          "404"
+        ]
+      },
+      {
+        "method": "PATCH",
+        "operation_id": "copilot/update-repository-code-review-settings",
+        "path": "/repos/{owner}/{repo}/copilot/code-review/settings",
+        "statuses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "422"
+        ]
+      },
+      {
+        "method": "GET",
         "operation_id": "dependabot/list-alerts-for-repo",
         "path": "/repos/{owner}/{repo}/dependabot/alerts",
         "statuses": [
@@ -7880,6 +8273,31 @@
           "404",
           "409",
           "410",
+          "422",
+          "503"
+        ]
+      },
+      {
+        "method": "GET",
+        "operation_id": "dependabot/get-repository-runner-settings",
+        "path": "/repos/{owner}/{repo}/dependabot/runner-settings",
+        "statuses": [
+          "200",
+          "401",
+          "403",
+          "404"
+        ]
+      },
+      {
+        "method": "PUT",
+        "operation_id": "dependabot/set-repository-runner-settings",
+        "path": "/repos/{owner}/{repo}/dependabot/runner-settings",
+        "statuses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
           "422"
         ]
       },
@@ -8926,6 +9344,71 @@
         ]
       },
       {
+        "method": "GET",
+        "operation_id": "issues/list-issue-artifacts",
+        "path": "/repos/{owner}/{repo}/issues/{issue_number}/artifacts",
+        "statuses": [
+          "200",
+          "404",
+          "410",
+          "503"
+        ]
+      },
+      {
+        "method": "POST",
+        "operation_id": "issues/create-issue-artifact",
+        "path": "/repos/{owner}/{repo}/issues/{issue_number}/artifacts",
+        "statuses": [
+          "201",
+          "403",
+          "404",
+          "410",
+          "422",
+          "429",
+          "500",
+          "503"
+        ]
+      },
+      {
+        "method": "DELETE",
+        "operation_id": "issues/delete-issue-artifact",
+        "path": "/repos/{owner}/{repo}/issues/{issue_number}/artifacts/{artifact_number}",
+        "statuses": [
+          "204",
+          "403",
+          "404",
+          "410",
+          "429",
+          "503"
+        ]
+      },
+      {
+        "method": "GET",
+        "operation_id": "issues/get-issue-artifact",
+        "path": "/repos/{owner}/{repo}/issues/{issue_number}/artifacts/{artifact_number}",
+        "statuses": [
+          "200",
+          "301",
+          "404",
+          "410",
+          "503"
+        ]
+      },
+      {
+        "method": "PATCH",
+        "operation_id": "issues/update-issue-artifact",
+        "path": "/repos/{owner}/{repo}/issues/{issue_number}/artifacts/{artifact_number}",
+        "statuses": [
+          "200",
+          "403",
+          "404",
+          "410",
+          "422",
+          "429",
+          "503"
+        ]
+      },
+      {
         "method": "DELETE",
         "operation_id": "issues/remove-assignees",
         "path": "/repos/{owner}/{repo}/issues/{issue_number}/assignees",
@@ -9625,6 +10108,15 @@
         ]
       },
       {
+        "method": "GET",
+        "operation_id": "repos/list-planning-statuses",
+        "path": "/repos/{owner}/{repo}/planning-statuses",
+        "statuses": [
+          "200",
+          "404"
+        ]
+      },
+      {
         "method": "DELETE",
         "operation_id": "repos/disable-private-vulnerability-reporting",
         "path": "/repos/{owner}/{repo}/private-vulnerability-reporting",
@@ -9824,6 +10316,21 @@
         "path": "/repos/{owner}/{repo}/pulls/{pull_number}/commits",
         "statuses": [
           "200"
+        ]
+      },
+      {
+        "method": "POST",
+        "operation_id": "pulls/request-copilot-code-review",
+        "path": "/repos/{owner}/{repo}/pulls/{pull_number}/copilot-code-review",
+        "statuses": [
+          "201",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429",
+          "503"
         ]
       },
       {
@@ -10431,6 +10938,48 @@
         "method": "PATCH",
         "operation_id": "security-advisories/update-repository-advisory",
         "path": "/repos/{owner}/{repo}/security-advisories/{ghsa_id}",
+        "statuses": [
+          "200",
+          "403",
+          "404",
+          "422"
+        ]
+      },
+      {
+        "method": "GET",
+        "operation_id": "security-advisories/list-repository-advisory-comments",
+        "path": "/repos/{owner}/{repo}/security-advisories/{ghsa_id}/comments",
+        "statuses": [
+          "200",
+          "403",
+          "404"
+        ]
+      },
+      {
+        "method": "POST",
+        "operation_id": "security-advisories/create-repository-advisory-comment",
+        "path": "/repos/{owner}/{repo}/security-advisories/{ghsa_id}/comments",
+        "statuses": [
+          "201",
+          "403",
+          "404",
+          "422"
+        ]
+      },
+      {
+        "method": "GET",
+        "operation_id": "security-advisories/get-repository-advisory-comment",
+        "path": "/repos/{owner}/{repo}/security-advisories/{ghsa_id}/comments/{comment_id}",
+        "statuses": [
+          "200",
+          "403",
+          "404"
+        ]
+      },
+      {
+        "method": "PATCH",
+        "operation_id": "security-advisories/update-repository-advisory-comment",
+        "path": "/repos/{owner}/{repo}/security-advisories/{ghsa_id}/comments/{comment_id}",
         "statuses": [
           "200",
           "403",
@@ -11540,6 +12089,84 @@
         "path": "/user/interaction-limits",
         "statuses": [
           "200",
+          "422"
+        ]
+      },
+      {
+        "method": "GET",
+        "operation_id": "users/list-issue-fields-for-authenticated-user",
+        "path": "/user/issue-fields",
+        "statuses": [
+          "200",
+          "404"
+        ]
+      },
+      {
+        "method": "POST",
+        "operation_id": "users/create-issue-field-for-authenticated-user",
+        "path": "/user/issue-fields",
+        "statuses": [
+          "200",
+          "404",
+          "422"
+        ]
+      },
+      {
+        "method": "DELETE",
+        "operation_id": "users/delete-issue-field-for-authenticated-user",
+        "path": "/user/issue-fields/{issue_field_id}",
+        "statuses": [
+          "204",
+          "404",
+          "422"
+        ]
+      },
+      {
+        "method": "PATCH",
+        "operation_id": "users/update-issue-field-for-authenticated-user",
+        "path": "/user/issue-fields/{issue_field_id}",
+        "statuses": [
+          "200",
+          "404",
+          "422"
+        ]
+      },
+      {
+        "method": "GET",
+        "operation_id": "users/list-issue-types-for-authenticated-user",
+        "path": "/user/issue-types",
+        "statuses": [
+          "200",
+          "404"
+        ]
+      },
+      {
+        "method": "POST",
+        "operation_id": "users/create-issue-type-for-authenticated-user",
+        "path": "/user/issue-types",
+        "statuses": [
+          "200",
+          "404",
+          "422"
+        ]
+      },
+      {
+        "method": "DELETE",
+        "operation_id": "users/delete-issue-type-for-authenticated-user",
+        "path": "/user/issue-types/{issue_type_id}",
+        "statuses": [
+          "204",
+          "404",
+          "422"
+        ]
+      },
+      {
+        "method": "PUT",
+        "operation_id": "users/update-issue-type-for-authenticated-user",
+        "path": "/user/issue-types/{issue_type_id}",
+        "statuses": [
+          "200",
+          "404",
           "422"
         ]
       },
@@ -12754,16 +13381,35 @@
           "represented_operations": 1190
         },
         "ghec": {
-          "documented_operations": 1508,
+          "documented_operations": 1578,
           "missing_operations": [
             "DELETE /enterprises/{}/actions/policies/{}",
             "DELETE /enterprises/{}/credential-authorizations",
             "GET /enterprises/{}/actions/policies",
             "GET /enterprises/{}/actions/policies/{}",
             "GET /enterprises/{}/actions/runners/deprecations/{}",
+            "GET /enterprises/{}/copilot/apps/model-policies",
+            "GET /enterprises/{}/copilot/feature-policies",
+            "GET /enterprises/{}/copilot/fusion/model-policies",
+            "GET /enterprises/{}/copilot/model-policies",
             "GET /enterprises/{}/credentials",
             "GET /enterprises/{}/credentials/exports/{}",
             "GET /enterprises/{}/credentials/{}",
+            "GET /enterprises/{}/license-compliance/policies/{}",
+            "GET /enterprises/{}/secret-scanning/public-monitoring-alerts",
+            "GET /enterprises/{}/secret-scanning/public-monitoring-alerts/{}",
+            "GET /enterprises/{}/settings/billing/cost-centers/memberships",
+            "GET /enterprises/{}/teams/{}/copilot/model-policies",
+            "GET /orgs/{}/copilot/feature-policies",
+            "GET /orgs/{}/copilot/model-policies",
+            "PATCH /enterprises/{}/copilot/apps/model-policies",
+            "PATCH /enterprises/{}/copilot/feature-policies",
+            "PATCH /enterprises/{}/copilot/fusion/model-policies",
+            "PATCH /enterprises/{}/copilot/model-policies",
+            "PATCH /enterprises/{}/secret-scanning/public-monitoring-alerts/{}",
+            "PATCH /enterprises/{}/teams/{}/copilot/model-policies",
+            "PATCH /orgs/{}/copilot/feature-policies",
+            "PATCH /orgs/{}/copilot/model-policies",
             "POST /enterprises/{}/actions/policies",
             "POST /enterprises/{}/credential-authorizations",
             "POST /enterprises/{}/credentials/exports",
@@ -12771,9 +13417,11 @@
             "POST /orgs/{}/credential-authorizations/revoke-credential-type",
             "POST /orgs/{}/credential-authorizations/{}/revoke",
             "POST /orgs/{}/credential-authorizations/{}/revoke-credential-type",
-            "PUT /enterprises/{}/actions/policies/{}"
+            "POST /repos/{}/{}/license-compliance/package-checks",
+            "PUT /enterprises/{}/actions/policies/{}",
+            "PUT /enterprises/{}/license-compliance/policies/{}"
           ],
-          "represented_operations": 1492
+          "represented_operations": 1541
         },
         "ghes-2.22": {
           "documented_operations": 642,
@@ -13147,6 +13795,18 @@
         "method": "DELETE",
         "path": "/api/v3/admin/users/{username}/authorizations",
         "source": "internal/server/gh_ghes_admin_stats.go"
+      },
+      {
+        "line": 0,
+        "method": "DELETE",
+        "path": "/api/v3/agents/repos/{owner}/{repo}/automations/{automation_id}",
+        "source": "runtime route table (programmatic registration)"
+      },
+      {
+        "line": 0,
+        "method": "DELETE",
+        "path": "/api/v3/agents/repos/{owner}/{repo}/pulls/{number}/agent-merge",
+        "source": "runtime route table (programmatic registration)"
       },
       {
         "line": 27,
@@ -13677,13 +14337,13 @@
         "source": "internal/server/gh_org_governance.go"
       },
       {
-        "line": 44,
+        "line": 48,
         "method": "DELETE",
         "path": "/api/v3/orgs/{org}/dependabot/secrets/{secret_name}",
         "source": "internal/server/gh_dependabot.go"
       },
       {
-        "line": 52,
+        "line": 56,
         "method": "DELETE",
         "path": "/api/v3/orgs/{org}/dependabot/secrets/{secret_name}/repositories/{repository_id}",
         "source": "internal/server/gh_dependabot.go"
@@ -13707,7 +14367,7 @@
         "source": "internal/server/gh_orgs_people_rest.go"
       },
       {
-        "line": 23,
+        "line": 22,
         "method": "DELETE",
         "path": "/api/v3/orgs/{org}/issue-fields/{issue_field_id}",
         "source": "internal/server/gh_issue_fields.go"
@@ -13867,6 +14527,12 @@
         "method": "DELETE",
         "path": "/api/v3/orgs/{org}/teams/{team_slug}",
         "source": "internal/server/gh_teams_rest.go"
+      },
+      {
+        "line": 0,
+        "method": "DELETE",
+        "path": "/api/v3/orgs/{org}/teams/{team_slug}/copilot/customizations",
+        "source": "runtime route table (programmatic registration)"
       },
       {
         "line": 29,
@@ -14109,7 +14775,7 @@
         "source": "internal/server/gh_repos_objects.go"
       },
       {
-        "line": 32,
+        "line": 36,
         "method": "DELETE",
         "path": "/api/v3/repos/{owner}/{repo}/dependabot/secrets/{secret_name}",
         "source": "internal/server/gh_dependabot.go"
@@ -14205,37 +14871,43 @@
         "source": "internal/server/gh_reactions.go"
       },
       {
-        "line": 58,
+        "line": 0,
+        "method": "DELETE",
+        "path": "/api/v3/repos/{owner}/{repo}/issues/{number}/artifacts/{artifact_number}",
+        "source": "runtime route table (programmatic registration)"
+      },
+      {
+        "line": 59,
         "method": "DELETE",
         "path": "/api/v3/repos/{owner}/{repo}/issues/{number}/assignees",
         "source": "internal/server/gh_labels_rest.go"
       },
       {
-        "line": 68,
+        "line": 69,
         "method": "DELETE",
         "path": "/api/v3/repos/{owner}/{repo}/issues/{number}/dependencies/blocked_by/{issue_id}",
         "source": "internal/server/gh_labels_rest.go"
       },
       {
-        "line": 50,
+        "line": 51,
         "method": "DELETE",
         "path": "/api/v3/repos/{owner}/{repo}/issues/{number}/labels",
         "source": "internal/server/gh_labels_rest.go"
       },
       {
-        "line": 70,
+        "line": 71,
         "method": "DELETE",
         "path": "/api/v3/repos/{owner}/{repo}/issues/{number}/relates_to/{issue_id}",
         "source": "internal/server/gh_labels_rest.go"
       },
       {
-        "line": 44,
+        "line": 45,
         "method": "DELETE",
         "path": "/api/v3/repos/{owner}/{repo}/issues/{p1}/{p2}",
         "source": "internal/server/gh_labels_rest.go"
       },
       {
-        "line": 74,
+        "line": 75,
         "method": "DELETE",
         "path": "/api/v3/repos/{owner}/{repo}/issues/{p1}/{p2}/{p3}",
         "source": "internal/server/gh_labels_rest.go"
@@ -14247,7 +14919,7 @@
         "source": "internal/server/gh_repos_rest.go"
       },
       {
-        "line": 18,
+        "line": 19,
         "method": "DELETE",
         "path": "/api/v3/repos/{owner}/{repo}/labels/{name}",
         "source": "internal/server/gh_labels_rest.go"
@@ -14259,7 +14931,7 @@
         "source": "internal/server/gh_enterprise_remainder.go"
       },
       {
-        "line": 26,
+        "line": 27,
         "method": "DELETE",
         "path": "/api/v3/repos/{owner}/{repo}/milestones/{number}",
         "source": "internal/server/gh_labels_rest.go"
@@ -14451,6 +15123,18 @@
         "source": "internal/server/gh_user_surface.go"
       },
       {
+        "line": 68,
+        "method": "DELETE",
+        "path": "/api/v3/user/issue-fields/{issue_field_id}",
+        "source": "internal/server/gh_user_issue_catalog.go"
+      },
+      {
+        "line": 72,
+        "method": "DELETE",
+        "path": "/api/v3/user/issue-types/{issue_type_id}",
+        "source": "internal/server/gh_user_issue_catalog.go"
+      },
+      {
         "line": 32,
         "method": "DELETE",
         "path": "/api/v3/user/keys/{key_id}",
@@ -14639,23 +15323,77 @@
       {
         "line": 18,
         "method": "GET",
+        "path": "/api/v3/agents/automations",
+        "source": "internal/server/gh_agent_automations.go"
+      },
+      {
+        "line": 0,
+        "method": "GET",
+        "path": "/api/v3/agents/repos/{owner}/{repo}/automations",
+        "source": "runtime route table (programmatic registration)"
+      },
+      {
+        "line": 0,
+        "method": "GET",
+        "path": "/api/v3/agents/repos/{owner}/{repo}/automations/available-tools",
+        "source": "runtime route table (programmatic registration)"
+      },
+      {
+        "line": 0,
+        "method": "GET",
+        "path": "/api/v3/agents/repos/{owner}/{repo}/automations/available-triggers",
+        "source": "runtime route table (programmatic registration)"
+      },
+      {
+        "line": 0,
+        "method": "GET",
+        "path": "/api/v3/agents/repos/{owner}/{repo}/automations/{automation_id}",
+        "source": "runtime route table (programmatic registration)"
+      },
+      {
+        "line": 0,
+        "method": "GET",
+        "path": "/api/v3/agents/repos/{owner}/{repo}/automations/{automation_id}/revisions",
+        "source": "runtime route table (programmatic registration)"
+      },
+      {
+        "line": 0,
+        "method": "GET",
+        "path": "/api/v3/agents/repos/{owner}/{repo}/automations/{automation_id}/revisions/{revision_id}",
+        "source": "runtime route table (programmatic registration)"
+      },
+      {
+        "line": 0,
+        "method": "GET",
+        "path": "/api/v3/agents/repos/{owner}/{repo}/automations/{automation_id}/tasks",
+        "source": "runtime route table (programmatic registration)"
+      },
+      {
+        "line": 0,
+        "method": "GET",
+        "path": "/api/v3/agents/repos/{owner}/{repo}/pulls/{number}/agent-merge",
+        "source": "runtime route table (programmatic registration)"
+      },
+      {
+        "line": 20,
+        "method": "GET",
         "path": "/api/v3/agents/repos/{owner}/{repo}/tasks",
         "source": "internal/server/gh_agents_tasks.go"
       },
       {
-        "line": 20,
+        "line": 22,
         "method": "GET",
         "path": "/api/v3/agents/repos/{owner}/{repo}/tasks/{task_id}",
         "source": "internal/server/gh_agents_tasks.go"
       },
       {
-        "line": 16,
+        "line": 18,
         "method": "GET",
         "path": "/api/v3/agents/tasks",
         "source": "internal/server/gh_agents_tasks.go"
       },
       {
-        "line": 17,
+        "line": 19,
         "method": "GET",
         "path": "/api/v3/agents/tasks/{task_id}",
         "source": "internal/server/gh_agents_tasks.go"
@@ -15231,6 +15969,12 @@
         "source": "internal/server/gh_enterprise_copilot.go"
       },
       {
+        "line": 0,
+        "method": "GET",
+        "path": "/api/v3/enterprises/{enterprise}/copilot/policies/code-review",
+        "source": "runtime route table (programmatic registration)"
+      },
+      {
         "line": 40,
         "method": "GET",
         "path": "/api/v3/enterprises/{enterprise}/copilot/usage-records",
@@ -15597,7 +16341,7 @@
         "source": "internal/server/gh_apps_rest.go"
       },
       {
-        "line": 18,
+        "line": 19,
         "method": "GET",
         "path": "/api/v3/issues",
         "source": "internal/server/gh_user_issues.go"
@@ -15657,7 +16401,7 @@
         "source": "internal/server/gh_misc_endpoints.go"
       },
       {
-        "line": 60,
+        "line": 61,
         "method": "GET",
         "path": "/api/v3/networks/{owner}/{repo}/events",
         "source": "internal/server/gh_repos_reads.go"
@@ -16245,6 +16989,18 @@
         "source": "internal/server/gh_copilot.go"
       },
       {
+        "line": 0,
+        "method": "GET",
+        "path": "/api/v3/orgs/{org}/copilot/code-review/runner",
+        "source": "runtime route table (programmatic registration)"
+      },
+      {
+        "line": 0,
+        "method": "GET",
+        "path": "/api/v3/orgs/{org}/copilot/code-review/settings",
+        "source": "runtime route table (programmatic registration)"
+      },
+      {
         "line": 35,
         "method": "GET",
         "path": "/api/v3/orgs/{org}/copilot/coding-agent/permissions",
@@ -16305,6 +17061,12 @@
         "source": "internal/server/gh_copilot.go"
       },
       {
+        "line": 0,
+        "method": "GET",
+        "path": "/api/v3/orgs/{org}/copilot/policies/code-review",
+        "source": "runtime route table (programmatic registration)"
+      },
+      {
         "line": 18,
         "method": "GET",
         "path": "/api/v3/orgs/{org}/credential-authorizations",
@@ -16329,37 +17091,37 @@
         "source": "internal/server/gh_org_governance.go"
       },
       {
-        "line": 56,
+        "line": 60,
         "method": "GET",
         "path": "/api/v3/orgs/{org}/dependabot/alerts",
         "source": "internal/server/gh_dependabot.go"
       },
       {
-        "line": 58,
+        "line": 62,
         "method": "GET",
         "path": "/api/v3/orgs/{org}/dependabot/repository-access",
         "source": "internal/server/gh_dependabot.go"
       },
       {
-        "line": 36,
+        "line": 40,
         "method": "GET",
         "path": "/api/v3/orgs/{org}/dependabot/secrets",
         "source": "internal/server/gh_dependabot.go"
       },
       {
-        "line": 38,
+        "line": 42,
         "method": "GET",
         "path": "/api/v3/orgs/{org}/dependabot/secrets/public-key",
         "source": "internal/server/gh_dependabot.go"
       },
       {
-        "line": 40,
+        "line": 44,
         "method": "GET",
         "path": "/api/v3/orgs/{org}/dependabot/secrets/{secret_name}",
         "source": "internal/server/gh_dependabot.go"
       },
       {
-        "line": 46,
+        "line": 50,
         "method": "GET",
         "path": "/api/v3/orgs/{org}/dependabot/secrets/{secret_name}/repositories",
         "source": "internal/server/gh_dependabot.go"
@@ -16539,7 +17301,7 @@
         "source": "internal/server/gh_orgs_people_rest.go"
       },
       {
-        "line": 17,
+        "line": 16,
         "method": "GET",
         "path": "/api/v3/orgs/{org}/issue-fields",
         "source": "internal/server/gh_issue_fields.go"
@@ -16551,7 +17313,7 @@
         "source": "internal/server/gh_issue_types.go"
       },
       {
-        "line": 31,
+        "line": 32,
         "method": "GET",
         "path": "/api/v3/orgs/{org}/issues",
         "source": "internal/server/gh_labels_rest.go"
@@ -16869,7 +17631,7 @@
         "source": "internal/server/gh_secret_scanning.go"
       },
       {
-        "line": 22,
+        "line": 23,
         "method": "GET",
         "path": "/api/v3/orgs/{org}/security-advisories",
         "source": "internal/server/gh_security_advisories.go"
@@ -16939,6 +17701,12 @@
         "method": "GET",
         "path": "/api/v3/orgs/{org}/teams/{team_slug}",
         "source": "internal/server/gh_teams_rest.go"
+      },
+      {
+        "line": 0,
+        "method": "GET",
+        "path": "/api/v3/orgs/{org}/teams/{team_slug}/copilot/customizations",
+        "source": "runtime route table (programmatic registration)"
       },
       {
         "line": 27,
@@ -17325,7 +18093,7 @@
         "source": "internal/server/gh_actions_run_control.go"
       },
       {
-        "line": 58,
+        "line": 59,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/activity",
         "source": "internal/server/gh_repos_reads.go"
@@ -17373,13 +18141,13 @@
         "source": "internal/server/gh_agents_secrets.go"
       },
       {
-        "line": 24,
+        "line": 25,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/assignees",
         "source": "internal/server/gh_repos_reads.go"
       },
       {
-        "line": 25,
+        "line": 26,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/assignees/{assignee}",
         "source": "internal/server/gh_repos_reads.go"
@@ -17631,7 +18399,7 @@
         "source": "internal/server/gh_code_security_configurations.go"
       },
       {
-        "line": 33,
+        "line": 34,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/codeowners/errors",
         "source": "internal/server/gh_repos_reads.go"
@@ -17691,7 +18459,7 @@
         "source": "internal/server/gh_repos_rest.go"
       },
       {
-        "line": 26,
+        "line": 27,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/collaborators/{username}",
         "source": "internal/server/gh_repos_reads.go"
@@ -17727,7 +18495,7 @@
         "source": "internal/server/gh_repos_objects.go"
       },
       {
-        "line": 39,
+        "line": 40,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/commits/{commit_sha}/branches-where-head",
         "source": "internal/server/gh_repos_reads.go"
@@ -17739,13 +18507,13 @@
         "source": "internal/server/gh_commit_comments_rest.go"
       },
       {
-        "line": 38,
+        "line": 39,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/commits/{commit_sha}/pulls",
         "source": "internal/server/gh_repos_reads.go"
       },
       {
-        "line": 37,
+        "line": 38,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/commits/{ref...}",
         "source": "internal/server/gh_repos_reads.go"
@@ -17775,7 +18543,7 @@
         "source": "internal/server/gh_checks_rest.go"
       },
       {
-        "line": 32,
+        "line": 33,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/community/profile",
         "source": "internal/server/gh_repos_reads.go"
@@ -17793,7 +18561,7 @@
         "source": "internal/server/gh_repos_objects.go"
       },
       {
-        "line": 40,
+        "line": 41,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/contributors",
         "source": "internal/server/gh_repos_reads.go"
@@ -17805,31 +18573,43 @@
         "source": "internal/server/gh_copilot.go"
       },
       {
-        "line": 16,
+        "line": 0,
+        "method": "GET",
+        "path": "/api/v3/repos/{owner}/{repo}/copilot/code-review/settings",
+        "source": "runtime route table (programmatic registration)"
+      },
+      {
+        "line": 20,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/dependabot/alerts",
         "source": "internal/server/gh_dependabot.go"
       },
       {
-        "line": 18,
+        "line": 22,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/dependabot/alerts/{alert_number}",
         "source": "internal/server/gh_dependabot.go"
       },
       {
-        "line": 24,
+        "line": 0,
+        "method": "GET",
+        "path": "/api/v3/repos/{owner}/{repo}/dependabot/runner-settings",
+        "source": "runtime route table (programmatic registration)"
+      },
+      {
+        "line": 28,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/dependabot/secrets",
         "source": "internal/server/gh_dependabot.go"
       },
       {
-        "line": 26,
+        "line": 30,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/dependabot/secrets/public-key",
         "source": "internal/server/gh_dependabot.go"
       },
       {
-        "line": 28,
+        "line": 32,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/dependabot/secrets/{secret_name}",
         "source": "internal/server/gh_dependabot.go"
@@ -17991,7 +18771,7 @@
         "source": "internal/server/variables.go"
       },
       {
-        "line": 59,
+        "line": 60,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/events",
         "source": "internal/server/gh_repos_reads.go"
@@ -18015,13 +18795,13 @@
         "source": "internal/server/gh_repos_git.go"
       },
       {
-        "line": 49,
+        "line": 50,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/git/matching-refs/{ref...}",
         "source": "internal/server/gh_repos_reads.go"
       },
       {
-        "line": 48,
+        "line": 49,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/git/ref/{ref...}",
         "source": "internal/server/gh_repos_reads.go"
@@ -18045,7 +18825,7 @@
         "source": "internal/server/gh_repos_git.go"
       },
       {
-        "line": 29,
+        "line": 30,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/hash-algorithm",
         "source": "internal/server/gh_repos_reads.go"
@@ -18141,19 +18921,19 @@
         "source": "internal/server/gh_issue_types.go"
       },
       {
-        "line": 30,
+        "line": 31,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/issues",
         "source": "internal/server/gh_labels_rest.go"
       },
       {
-        "line": 53,
+        "line": 54,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/issues/comments",
         "source": "internal/server/gh_labels_rest.go"
       },
       {
-        "line": 61,
+        "line": 62,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/issues/events",
         "source": "internal/server/gh_labels_rest.go"
@@ -18165,19 +18945,31 @@
         "source": "internal/server/gh_pull_extensions.go"
       },
       {
-        "line": 32,
+        "line": 33,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/issues/{number}",
         "source": "internal/server/gh_labels_rest.go"
       },
       {
-        "line": 37,
+        "line": 0,
+        "method": "GET",
+        "path": "/api/v3/repos/{owner}/{repo}/issues/{number}/artifacts",
+        "source": "runtime route table (programmatic registration)"
+      },
+      {
+        "line": 0,
+        "method": "GET",
+        "path": "/api/v3/repos/{owner}/{repo}/issues/{number}/artifacts/{artifact_number}",
+        "source": "runtime route table (programmatic registration)"
+      },
+      {
+        "line": 38,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/issues/{p1}/{p2}",
         "source": "internal/server/gh_labels_rest.go"
       },
       {
-        "line": 77,
+        "line": 78,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/issues/{p1}/{p2}/{p3}",
         "source": "internal/server/gh_labels_rest.go"
@@ -18195,13 +18987,13 @@
         "source": "internal/server/gh_repos_rest.go"
       },
       {
-        "line": 15,
+        "line": 16,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/labels",
         "source": "internal/server/gh_labels_rest.go"
       },
       {
-        "line": 16,
+        "line": 17,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/labels/{name}",
         "source": "internal/server/gh_labels_rest.go"
@@ -18213,25 +19005,25 @@
         "source": "internal/server/gh_repos_rest.go"
       },
       {
-        "line": 30,
+        "line": 31,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/license",
         "source": "internal/server/gh_repos_reads.go"
       },
       {
-        "line": 22,
+        "line": 23,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/milestones",
         "source": "internal/server/gh_labels_rest.go"
       },
       {
-        "line": 24,
+        "line": 25,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/milestones/{number}",
         "source": "internal/server/gh_labels_rest.go"
       },
       {
-        "line": 23,
+        "line": 24,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/milestones/{number}/labels",
         "source": "internal/server/gh_labels_rest.go"
@@ -18277,6 +19069,12 @@
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/pages/health",
         "source": "internal/server/gh_pages_deployments.go"
+      },
+      {
+        "line": 20,
+        "method": "GET",
+        "path": "/api/v3/repos/{owner}/{repo}/planning-statuses",
+        "source": "internal/server/gh_repos_reads.go"
       },
       {
         "line": 32,
@@ -18387,7 +19185,7 @@
         "source": "internal/server/gh_repos_objects.go"
       },
       {
-        "line": 31,
+        "line": 32,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/readme/{dir...}",
         "source": "internal/server/gh_repos_reads.go"
@@ -18507,16 +19305,28 @@
         "source": "internal/server/gh_secret_scanning.go"
       },
       {
-        "line": 14,
+        "line": 15,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/security-advisories",
         "source": "internal/server/gh_security_advisories.go"
       },
       {
-        "line": 16,
+        "line": 17,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/security-advisories/{ghsa_id}",
         "source": "internal/server/gh_security_advisories.go"
+      },
+      {
+        "line": 0,
+        "method": "GET",
+        "path": "/api/v3/repos/{owner}/{repo}/security-advisories/{ghsa_id}/comments",
+        "source": "runtime route table (programmatic registration)"
+      },
+      {
+        "line": 0,
+        "method": "GET",
+        "path": "/api/v3/repos/{owner}/{repo}/security-advisories/{ghsa_id}/comments/{comment_id}",
+        "source": "runtime route table (programmatic registration)"
       },
       {
         "line": 29,
@@ -18549,43 +19359,43 @@
         "source": "internal/server/gh_repos_rest.go"
       },
       {
-        "line": 42,
+        "line": 43,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/stats/code_frequency",
         "source": "internal/server/gh_repos_reads.go"
       },
       {
-        "line": 43,
+        "line": 44,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/stats/commit_activity",
         "source": "internal/server/gh_repos_reads.go"
       },
       {
-        "line": 41,
+        "line": 42,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/stats/contributors",
         "source": "internal/server/gh_repos_reads.go"
       },
       {
-        "line": 44,
+        "line": 45,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/stats/participation",
         "source": "internal/server/gh_repos_reads.go"
       },
       {
-        "line": 45,
+        "line": 46,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/stats/punch_card",
         "source": "internal/server/gh_repos_reads.go"
       },
       {
-        "line": 21,
+        "line": 22,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/subscribers",
         "source": "internal/server/gh_repos_reads.go"
       },
       {
-        "line": 22,
+        "line": 23,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/subscription",
         "source": "internal/server/gh_repos_reads.go"
@@ -18597,13 +19407,13 @@
         "source": "internal/server/gh_repos_refs.go"
       },
       {
-        "line": 54,
+        "line": 55,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/tarball/{ref...}",
         "source": "internal/server/gh_repos_reads.go"
       },
       {
-        "line": 23,
+        "line": 24,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/teams",
         "source": "internal/server/gh_repos_reads.go"
@@ -18615,25 +19425,25 @@
         "source": "internal/server/gh_repos_rest.go"
       },
       {
-        "line": 62,
+        "line": 63,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/traffic/clones",
         "source": "internal/server/gh_repos_reads.go"
       },
       {
-        "line": 63,
+        "line": 64,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/traffic/popular/paths",
         "source": "internal/server/gh_repos_reads.go"
       },
       {
-        "line": 64,
+        "line": 65,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/traffic/popular/referrers",
         "source": "internal/server/gh_repos_reads.go"
       },
       {
-        "line": 61,
+        "line": 62,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/traffic/views",
         "source": "internal/server/gh_repos_reads.go"
@@ -18645,13 +19455,13 @@
         "source": "internal/server/gh_repos_rest.go"
       },
       {
-        "line": 55,
+        "line": 56,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/zipball/{ref...}",
         "source": "internal/server/gh_repos_reads.go"
       },
       {
-        "line": 34,
+        "line": 35,
         "method": "GET",
         "path": "/api/v3/repositories",
         "source": "internal/server/gh_repos_reads.go"
@@ -18931,6 +19741,18 @@
         "method": "GET",
         "path": "/api/v3/user/interaction-limits",
         "source": "internal/server/gh_user_surface.go"
+      },
+      {
+        "line": 65,
+        "method": "GET",
+        "path": "/api/v3/user/issue-fields",
+        "source": "internal/server/gh_user_issue_catalog.go"
+      },
+      {
+        "line": 69,
+        "method": "GET",
+        "path": "/api/v3/user/issue-types",
+        "source": "internal/server/gh_user_issue_catalog.go"
       },
       {
         "line": 41,
@@ -19407,6 +20229,12 @@
         "source": "internal/server/gh_misc_endpoints.go"
       },
       {
+        "line": 0,
+        "method": "PATCH",
+        "path": "/api/v3/agents/repos/{owner}/{repo}/automations/{automation_id}",
+        "source": "runtime route table (programmatic registration)"
+      },
+      {
         "line": 17,
         "method": "PATCH",
         "path": "/api/v3/app/hook/config",
@@ -19629,6 +20457,12 @@
         "source": "internal/server/gh_code_security_configurations.go"
       },
       {
+        "line": 0,
+        "method": "PATCH",
+        "path": "/api/v3/orgs/{org}/copilot/code-review/settings",
+        "source": "runtime route table (programmatic registration)"
+      },
+      {
         "line": 84,
         "method": "PATCH",
         "path": "/api/v3/orgs/{org}/custom-repository-roles/{role_id}",
@@ -19641,7 +20475,7 @@
         "source": "internal/server/gh_org_governance.go"
       },
       {
-        "line": 60,
+        "line": 64,
         "method": "PATCH",
         "path": "/api/v3/orgs/{org}/dependabot/repository-access",
         "source": "internal/server/gh_dependabot.go"
@@ -19665,7 +20499,7 @@
         "source": "internal/server/gh_pull_extensions.go"
       },
       {
-        "line": 21,
+        "line": 20,
         "method": "PATCH",
         "path": "/api/v3/orgs/{org}/issue-fields/{issue_field_id}",
         "source": "internal/server/gh_issue_fields.go"
@@ -19857,7 +20691,13 @@
         "source": "internal/server/gh_commit_comments_rest.go"
       },
       {
-        "line": 20,
+        "line": 0,
+        "method": "PATCH",
+        "path": "/api/v3/repos/{owner}/{repo}/copilot/code-review/settings",
+        "source": "runtime route table (programmatic registration)"
+      },
+      {
+        "line": 24,
         "method": "PATCH",
         "path": "/api/v3/repos/{owner}/{repo}/dependabot/alerts/{alert_number}",
         "source": "internal/server/gh_dependabot.go"
@@ -19935,31 +20775,37 @@
         "source": "internal/server/gh_invitations_rest.go"
       },
       {
-        "line": 40,
+        "line": 41,
         "method": "PATCH",
         "path": "/api/v3/repos/{owner}/{repo}/issues/comments/{comment_id}",
         "source": "internal/server/gh_labels_rest.go"
       },
       {
-        "line": 33,
+        "line": 34,
         "method": "PATCH",
         "path": "/api/v3/repos/{owner}/{repo}/issues/{number}",
         "source": "internal/server/gh_labels_rest.go"
       },
       {
-        "line": 66,
+        "line": 0,
+        "method": "PATCH",
+        "path": "/api/v3/repos/{owner}/{repo}/issues/{number}/artifacts/{artifact_number}",
+        "source": "runtime route table (programmatic registration)"
+      },
+      {
+        "line": 67,
         "method": "PATCH",
         "path": "/api/v3/repos/{owner}/{repo}/issues/{number}/sub_issues/priority",
         "source": "internal/server/gh_labels_rest.go"
       },
       {
-        "line": 17,
+        "line": 18,
         "method": "PATCH",
         "path": "/api/v3/repos/{owner}/{repo}/labels/{name}",
         "source": "internal/server/gh_labels_rest.go"
       },
       {
-        "line": 25,
+        "line": 26,
         "method": "PATCH",
         "path": "/api/v3/repos/{owner}/{repo}/milestones/{number}",
         "source": "internal/server/gh_labels_rest.go"
@@ -20013,10 +20859,16 @@
         "source": "internal/server/gh_secret_scanning.go"
       },
       {
-        "line": 17,
+        "line": 18,
         "method": "PATCH",
         "path": "/api/v3/repos/{owner}/{repo}/security-advisories/{ghsa_id}",
         "source": "internal/server/gh_security_advisories.go"
+      },
+      {
+        "line": 0,
+        "method": "PATCH",
+        "path": "/api/v3/repos/{owner}/{repo}/security-advisories/{ghsa_id}/comments/{comment_id}",
+        "source": "runtime route table (programmatic registration)"
       },
       {
         "line": 35,
@@ -20065,6 +20917,12 @@
         "method": "PATCH",
         "path": "/api/v3/user/email/visibility",
         "source": "internal/server/gh_user_surface.go"
+      },
+      {
+        "line": 67,
+        "method": "PATCH",
+        "path": "/api/v3/user/issue-fields/{issue_field_id}",
+        "source": "internal/server/gh_user_issue_catalog.go"
       },
       {
         "line": 25,
@@ -20151,7 +21009,19 @@
         "source": "internal/server/gh_ghes_admin_stats.go"
       },
       {
-        "line": 19,
+        "line": 0,
+        "method": "POST",
+        "path": "/api/v3/agents/repos/{owner}/{repo}/automations",
+        "source": "runtime route table (programmatic registration)"
+      },
+      {
+        "line": 0,
+        "method": "POST",
+        "path": "/api/v3/agents/repos/{owner}/{repo}/automations/{automation_id}/tasks",
+        "source": "runtime route table (programmatic registration)"
+      },
+      {
+        "line": 21,
         "method": "POST",
         "path": "/api/v3/agents/repos/{owner}/{repo}/tasks",
         "source": "internal/server/gh_agents_tasks.go"
@@ -20625,7 +21495,7 @@
         "source": "internal/server/gh_orgs_people_rest.go"
       },
       {
-        "line": 19,
+        "line": 18,
         "method": "POST",
         "path": "/api/v3/orgs/{org}/issue-fields",
         "source": "internal/server/gh_issue_fields.go"
@@ -21111,7 +21981,7 @@
         "source": "runtime route table (programmatic registration)"
       },
       {
-        "line": 29,
+        "line": 30,
         "method": "POST",
         "path": "/api/v3/repos/{owner}/{repo}/issues",
         "source": "internal/server/gh_labels_rest.go"
@@ -21135,31 +22005,37 @@
         "source": "internal/server/gh_pull_extensions.go"
       },
       {
-        "line": 57,
+        "line": 0,
+        "method": "POST",
+        "path": "/api/v3/repos/{owner}/{repo}/issues/{number}/artifacts",
+        "source": "runtime route table (programmatic registration)"
+      },
+      {
+        "line": 58,
         "method": "POST",
         "path": "/api/v3/repos/{owner}/{repo}/issues/{number}/assignees",
         "source": "internal/server/gh_labels_rest.go"
       },
       {
-        "line": 39,
+        "line": 40,
         "method": "POST",
         "path": "/api/v3/repos/{owner}/{repo}/issues/{number}/comments",
         "source": "internal/server/gh_labels_rest.go"
       },
       {
-        "line": 67,
+        "line": 68,
         "method": "POST",
         "path": "/api/v3/repos/{owner}/{repo}/issues/{number}/dependencies/blocked_by",
         "source": "internal/server/gh_labels_rest.go"
       },
       {
-        "line": 28,
+        "line": 27,
         "method": "POST",
         "path": "/api/v3/repos/{owner}/{repo}/issues/{number}/issue-field-values",
         "source": "internal/server/gh_issue_fields.go"
       },
       {
-        "line": 48,
+        "line": 49,
         "method": "POST",
         "path": "/api/v3/repos/{owner}/{repo}/issues/{number}/labels",
         "source": "internal/server/gh_labels_rest.go"
@@ -21171,13 +22047,13 @@
         "source": "internal/server/gh_reactions.go"
       },
       {
-        "line": 69,
+        "line": 70,
         "method": "POST",
         "path": "/api/v3/repos/{owner}/{repo}/issues/{number}/relates_to",
         "source": "internal/server/gh_labels_rest.go"
       },
       {
-        "line": 65,
+        "line": 66,
         "method": "POST",
         "path": "/api/v3/repos/{owner}/{repo}/issues/{number}/sub_issues",
         "source": "internal/server/gh_labels_rest.go"
@@ -21189,7 +22065,7 @@
         "source": "internal/server/gh_repos_rest.go"
       },
       {
-        "line": 14,
+        "line": 15,
         "method": "POST",
         "path": "/api/v3/repos/{owner}/{repo}/labels",
         "source": "internal/server/gh_labels_rest.go"
@@ -21207,7 +22083,7 @@
         "source": "internal/server/gh_repos_rest.go"
       },
       {
-        "line": 21,
+        "line": 22,
         "method": "POST",
         "path": "/api/v3/repos/{owner}/{repo}/milestones",
         "source": "internal/server/gh_labels_rest.go"
@@ -21259,6 +22135,12 @@
         "method": "POST",
         "path": "/api/v3/repos/{owner}/{repo}/pulls/{number}/comments/{comment_id}/replies",
         "source": "internal/server/gh_pr_comments.go"
+      },
+      {
+        "line": 26,
+        "method": "POST",
+        "path": "/api/v3/repos/{owner}/{repo}/pulls/{number}/copilot-code-review",
+        "source": "internal/server/gh_copilot_code_review.go"
       },
       {
         "line": 40,
@@ -21339,25 +22221,31 @@
         "source": "internal/server/gh_secret_scanning.go"
       },
       {
-        "line": 15,
+        "line": 16,
         "method": "POST",
         "path": "/api/v3/repos/{owner}/{repo}/security-advisories",
         "source": "internal/server/gh_security_advisories.go"
       },
       {
-        "line": 21,
+        "line": 22,
         "method": "POST",
         "path": "/api/v3/repos/{owner}/{repo}/security-advisories/{ghsa_id}",
         "source": "internal/server/gh_security_advisories.go"
       },
       {
-        "line": 18,
+        "line": 0,
+        "method": "POST",
+        "path": "/api/v3/repos/{owner}/{repo}/security-advisories/{ghsa_id}/comments",
+        "source": "runtime route table (programmatic registration)"
+      },
+      {
+        "line": 19,
         "method": "POST",
         "path": "/api/v3/repos/{owner}/{repo}/security-advisories/{ghsa_id}/cve",
         "source": "internal/server/gh_security_advisories.go"
       },
       {
-        "line": 19,
+        "line": 20,
         "method": "POST",
         "path": "/api/v3/repos/{owner}/{repo}/security-advisories/{ghsa_id}/forks",
         "source": "internal/server/gh_security_advisories.go"
@@ -21457,6 +22345,18 @@
         "method": "POST",
         "path": "/api/v3/user/gpg_keys",
         "source": "internal/server/gh_misc_endpoints.go"
+      },
+      {
+        "line": 66,
+        "method": "POST",
+        "path": "/api/v3/user/issue-fields",
+        "source": "internal/server/gh_user_issue_catalog.go"
+      },
+      {
+        "line": 70,
+        "method": "POST",
+        "path": "/api/v3/user/issue-types",
+        "source": "internal/server/gh_user_issue_catalog.go"
       },
       {
         "line": 30,
@@ -21565,6 +22465,12 @@
         "method": "POST",
         "path": "/api/v3/users/{username}/projectsV2/{project_number}/items",
         "source": "internal/server/gh_projects_v2_rest.go"
+      },
+      {
+        "line": 0,
+        "method": "PUT",
+        "path": "/api/v3/agents/repos/{owner}/{repo}/pulls/{number}/agent-merge",
+        "source": "runtime route table (programmatic registration)"
       },
       {
         "line": 28,
@@ -21709,6 +22615,12 @@
         "method": "PUT",
         "path": "/api/v3/enterprises/{enterprise}/copilot/custom-agents/source",
         "source": "internal/server/gh_enterprise_copilot_v2.go"
+      },
+      {
+        "line": 0,
+        "method": "PUT",
+        "path": "/api/v3/enterprises/{enterprise}/copilot/policies/code-review",
+        "source": "runtime route table (programmatic registration)"
       },
       {
         "line": 11,
@@ -22029,6 +22941,12 @@
         "source": "runtime route table (programmatic registration)"
       },
       {
+        "line": 0,
+        "method": "PUT",
+        "path": "/api/v3/orgs/{org}/copilot/code-review/runner",
+        "source": "runtime route table (programmatic registration)"
+      },
+      {
         "line": 36,
         "method": "PUT",
         "path": "/api/v3/orgs/{org}/copilot/coding-agent/permissions",
@@ -22053,25 +22971,31 @@
         "source": "internal/server/gh_copilot.go"
       },
       {
-        "line": 62,
+        "line": 0,
+        "method": "PUT",
+        "path": "/api/v3/orgs/{org}/copilot/policies/code-review",
+        "source": "runtime route table (programmatic registration)"
+      },
+      {
+        "line": 66,
         "method": "PUT",
         "path": "/api/v3/orgs/{org}/dependabot/repository-access/default-level",
         "source": "internal/server/gh_dependabot.go"
       },
       {
-        "line": 42,
+        "line": 46,
         "method": "PUT",
         "path": "/api/v3/orgs/{org}/dependabot/secrets/{secret_name}",
         "source": "internal/server/gh_dependabot.go"
       },
       {
-        "line": 48,
+        "line": 52,
         "method": "PUT",
         "path": "/api/v3/orgs/{org}/dependabot/secrets/{secret_name}/repositories",
         "source": "internal/server/gh_dependabot.go"
       },
       {
-        "line": 50,
+        "line": 54,
         "method": "PUT",
         "path": "/api/v3/orgs/{org}/dependabot/secrets/{secret_name}/repositories/{repository_id}",
         "source": "internal/server/gh_dependabot.go"
@@ -22153,6 +23077,12 @@
         "method": "PUT",
         "path": "/api/v3/orgs/{org}/settings/immutable-releases/repositories/{repository_id}",
         "source": "internal/server/gh_immutable_releases.go"
+      },
+      {
+        "line": 0,
+        "method": "PUT",
+        "path": "/api/v3/orgs/{org}/teams/{team_slug}/copilot/customizations",
+        "source": "runtime route table (programmatic registration)"
       },
       {
         "line": 24,
@@ -22317,7 +23247,13 @@
         "source": "internal/server/gh_repos_objects.go"
       },
       {
-        "line": 30,
+        "line": 0,
+        "method": "PUT",
+        "path": "/api/v3/repos/{owner}/{repo}/dependabot/runner-settings",
+        "source": "runtime route table (programmatic registration)"
+      },
+      {
+        "line": 34,
         "method": "PUT",
         "path": "/api/v3/repos/{owner}/{repo}/dependabot/secrets/{secret_name}",
         "source": "internal/server/gh_dependabot.go"
@@ -22365,25 +23301,25 @@
         "source": "internal/server/gh_pull_extensions.go"
       },
       {
-        "line": 54,
+        "line": 55,
         "method": "PUT",
         "path": "/api/v3/repos/{owner}/{repo}/issues/comments/{comment_id}/pin",
         "source": "internal/server/gh_labels_rest.go"
       },
       {
-        "line": 30,
+        "line": 29,
         "method": "PUT",
         "path": "/api/v3/repos/{owner}/{repo}/issues/{number}/issue-field-values",
         "source": "internal/server/gh_issue_fields.go"
       },
       {
-        "line": 49,
+        "line": 50,
         "method": "PUT",
         "path": "/api/v3/repos/{owner}/{repo}/issues/{number}/labels",
         "source": "internal/server/gh_labels_rest.go"
       },
       {
-        "line": 45,
+        "line": 46,
         "method": "PUT",
         "path": "/api/v3/repos/{owner}/{repo}/issues/{number}/lock",
         "source": "internal/server/gh_labels_rest.go"
@@ -22551,6 +23487,12 @@
         "source": "internal/server/gh_user_surface.go"
       },
       {
+        "line": 71,
+        "method": "PUT",
+        "path": "/api/v3/user/issue-types/{issue_type_id}",
+        "source": "internal/server/gh_user_issue_catalog.go"
+      },
+      {
         "line": 37,
         "method": "PUT",
         "path": "/api/v3/user/starred/{owner}/{repo}",
@@ -22587,7 +23529,7 @@
         "source": "internal/server/gh_misc_endpoints.go"
       }
     ],
-    "vendored_openapi_sha256": "48077bd976716dd5af769a946b60683a51af8a26920c0da40b74b79f7c10bdf9"
+    "vendored_openapi_sha256": "5a16d4228de0e3180b30c254edbe6db24b2347036fd9ad112ba773ff1d29674f"
   },
   "schema_version": 1,
   "sources": {

@@ -5,6 +5,233 @@ package graphqlschema
 
 import "github.com/graphql-go/graphql"
 
+func (r *Registry) defineEnterpriseBillingInfo() {
+	r.object("EnterpriseBillingInfo", "Enterprise billing information visible to enterprise billing managers and owners.", nil, func() graphql.Fields {
+		return graphql.Fields{
+			"allLicensableUsersCount": {
+				Type:        graphql.NewNonNull(r.t("Int")),
+				Description: "The number of licenseable users/emails across the enterprise.",
+			},
+			"assetPacks": {
+				Type:              graphql.NewNonNull(r.t("Int")),
+				Description:       "The number of data packs used by all organizations owned by the enterprise. Data packs are deprecated, always returns 0.",
+				DeprecationReason: "LFS data packs have been removed. Always returns 0.",
+			},
+			"bandwidthQuota": {
+				Type:              graphql.NewNonNull(r.t("Float")),
+				Description:       "The bandwidth quota in GB for all organizations owned by the enterprise. May return 0 while deprecation in progress.",
+				DeprecationReason: "Quotas based on LFS data packs have been removed. May return 0.",
+			},
+			"bandwidthUsage": {
+				Type:              graphql.NewNonNull(r.t("Float")),
+				Description:       "The bandwidth usage in GB for all organizations owned by the enterprise. May return 0 while deprecation in progress.",
+				DeprecationReason: "LFS bandwidth usage is now reported through the REST API. May return 0.",
+			},
+			"bandwidthUsagePercentage": {
+				Type:              graphql.NewNonNull(r.t("Int")),
+				Description:       "The bandwidth usage as a percentage of the bandwidth quota. May return 0 while deprecation in progress.",
+				DeprecationReason: "Quotas based on LFS data packs have been removed. May return 0.",
+			},
+			"storageQuota": {
+				Type:        graphql.NewNonNull(r.t("Float")),
+				Description: "The storage quota in GB for all organizations owned by the enterprise.",
+			},
+			"storageUsage": {
+				Type:        graphql.NewNonNull(r.t("Float")),
+				Description: "The storage usage in GB for all organizations owned by the enterprise.",
+			},
+			"storageUsagePercentage": {
+				Type:        graphql.NewNonNull(r.t("Int")),
+				Description: "The storage usage as a percentage of the storage quota.",
+			},
+			"totalAvailableLicenses": {
+				Type:        graphql.NewNonNull(r.t("Int")),
+				Description: "The number of available licenses across all owned organizations based on the unique number of billable users.",
+			},
+			"totalLicenses": {
+				Type:        graphql.NewNonNull(r.t("Int")),
+				Description: "The total number of licenses allocated.",
+			},
+		}
+	})
+}
+
+func (r *Registry) defineEnterpriseConnection() {
+	r.object("EnterpriseConnection", "The connection type for Enterprise.", nil, func() graphql.Fields {
+		return graphql.Fields{
+			"edges": {
+				Type:        graphql.NewList(r.t("EnterpriseEdge")),
+				Description: "A list of edges.",
+			},
+			"nodes": {
+				Type:        graphql.NewList(r.t("Enterprise")),
+				Description: "A list of nodes.",
+			},
+			"pageInfo": {
+				Type:        graphql.NewNonNull(r.t("PageInfo")),
+				Description: "Information to aid in pagination.",
+			},
+			"totalCount": {
+				Type:        graphql.NewNonNull(r.t("Int")),
+				Description: "Identifies the total count of items in the connection.",
+			},
+		}
+	})
+}
+
+func (r *Registry) defineEnterpriseCopilotCodeReviewPolicy() {
+	r.object("EnterpriseCopilotCodeReviewPolicy", "The enterprise's configured Copilot code review policy, not a user's effective policy.", nil, func() graphql.Fields {
+		return graphql.Fields{
+			"policyState": {
+				Type:        r.t("EnterpriseCopilotCodeReviewPolicyState"),
+				Description: "The configured policy. Null if the enterprise has not configured a policy.",
+			},
+		}
+	})
+}
+
+func (r *Registry) defineEnterpriseCopilotCodeReviewPolicyState() {
+	r.enum("EnterpriseCopilotCodeReviewPolicyState", "The configured Copilot code review policy for an enterprise.", graphql.EnumValueConfigMap{
+		"CONFIGURED_BY_ORGANIZATION_ADMINS": {
+			Value:       "CONFIGURED_BY_ORGANIZATION_ADMINS",
+			Description: "Organization administrators configure Copilot code review. Not supported for standalone enterprises.",
+		},
+		"DISABLED_FOR_ALL_ORGANIZATIONS": {
+			Value:       "DISABLED_FOR_ALL_ORGANIZATIONS",
+			Description: "Copilot code review is disabled for all organizations.",
+		},
+		"ENABLED_FOR_ALL_ORGANIZATIONS": {
+			Value:       "ENABLED_FOR_ALL_ORGANIZATIONS",
+			Description: "Copilot code review is enabled for all organizations.",
+		},
+	})
+}
+
+func (r *Registry) defineEnterpriseDefaultRepositoryPermissionSettingValue() {
+	r.enum("EnterpriseDefaultRepositoryPermissionSettingValue", "The possible values for the enterprise base repository permission setting.", graphql.EnumValueConfigMap{
+		"ADMIN": {
+			Value:       "ADMIN",
+			Description: "Organization members will be able to clone, pull, push, and add new collaborators to all organization repositories.",
+		},
+		"NONE": {
+			Value:       "NONE",
+			Description: "Organization members will only be able to clone and pull public repositories.",
+		},
+		"NO_POLICY": {
+			Value:       "NO_POLICY",
+			Description: "Organizations in the enterprise choose base repository permissions for their members.",
+		},
+		"READ": {
+			Value:       "READ",
+			Description: "Organization members will be able to clone and pull all organization repositories.",
+		},
+		"WRITE": {
+			Value:       "WRITE",
+			Description: "Organization members will be able to clone, pull, and push all organization repositories.",
+		},
+	})
+}
+
+func (r *Registry) defineEnterpriseDisallowedMethodsSettingValue() {
+	r.enum("EnterpriseDisallowedMethodsSettingValue", "The possible values for an enabled/no policy enterprise setting.", graphql.EnumValueConfigMap{
+		"INSECURE": {
+			Value:       "INSECURE",
+			Description: "The setting prevents insecure 2FA methods from being used by members of the enterprise.",
+		},
+		"NO_POLICY": {
+			Value:       "NO_POLICY",
+			Description: "There is no policy set for preventing insecure 2FA methods from being used by members of the enterprise.",
+		},
+	})
+}
+
+func (r *Registry) defineEnterpriseEdge() {
+	r.object("EnterpriseEdge", "An edge in a connection.", nil, func() graphql.Fields {
+		return graphql.Fields{
+			"cursor": {
+				Type:        graphql.NewNonNull(r.t("String")),
+				Description: "A cursor for use in pagination.",
+			},
+			"node": {
+				Type:        r.t("Enterprise"),
+				Description: "The item at the end of the edge.",
+			},
+		}
+	})
+}
+
+func (r *Registry) defineEnterpriseEnabledDisabledSettingValue() {
+	r.enum("EnterpriseEnabledDisabledSettingValue", "The possible values for an enabled/disabled enterprise setting.", graphql.EnumValueConfigMap{
+		"DISABLED": {
+			Value:       "DISABLED",
+			Description: "The setting is disabled for organizations in the enterprise.",
+		},
+		"ENABLED": {
+			Value:       "ENABLED",
+			Description: "The setting is enabled for organizations in the enterprise.",
+		},
+		"NO_POLICY": {
+			Value:       "NO_POLICY",
+			Description: "There is no policy set for organizations in the enterprise.",
+		},
+	})
+}
+
+func (r *Registry) defineEnterpriseEnabledSettingValue() {
+	r.enum("EnterpriseEnabledSettingValue", "The possible values for an enabled/no policy enterprise setting.", graphql.EnumValueConfigMap{
+		"ENABLED": {
+			Value:       "ENABLED",
+			Description: "The setting is enabled for organizations in the enterprise.",
+		},
+		"NO_POLICY": {
+			Value:       "NO_POLICY",
+			Description: "There is no policy set for organizations in the enterprise.",
+		},
+	})
+}
+
+func (r *Registry) defineEnterpriseFailedInvitationConnection() {
+	r.object("EnterpriseFailedInvitationConnection", "The connection type for OrganizationInvitation.", nil, func() graphql.Fields {
+		return graphql.Fields{
+			"edges": {
+				Type:        graphql.NewList(r.t("EnterpriseFailedInvitationEdge")),
+				Description: "A list of edges.",
+			},
+			"nodes": {
+				Type:        graphql.NewList(r.t("OrganizationInvitation")),
+				Description: "A list of nodes.",
+			},
+			"pageInfo": {
+				Type:        graphql.NewNonNull(r.t("PageInfo")),
+				Description: "Information to aid in pagination.",
+			},
+			"totalCount": {
+				Type:        graphql.NewNonNull(r.t("Int")),
+				Description: "Identifies the total count of items in the connection.",
+			},
+			"totalUniqueUserCount": {
+				Type:        graphql.NewNonNull(r.t("Int")),
+				Description: "Identifies the total count of unique users in the connection.",
+			},
+		}
+	})
+}
+
+func (r *Registry) defineEnterpriseFailedInvitationEdge() {
+	r.object("EnterpriseFailedInvitationEdge", "A failed invitation to be a member in an enterprise organization.", nil, func() graphql.Fields {
+		return graphql.Fields{
+			"cursor": {
+				Type:        graphql.NewNonNull(r.t("String")),
+				Description: "A cursor for use in pagination.",
+			},
+			"node": {
+				Type:        r.t("OrganizationInvitation"),
+				Description: "The item at the end of the edge.",
+			},
+		}
+	})
+}
+
 func (r *Registry) defineEnterpriseIdentityProvider() {
 	r.object("EnterpriseIdentityProvider", "An identity provider configured to provision identities for an enterprise.\nVisible to enterprise owners or enterprise owners' personal access tokens\n(classic) with read:enterprise or admin:enterprise scope.", []string{"Node"}, func() graphql.Fields {
 		return graphql.Fields{
@@ -2879,6 +3106,10 @@ func (r *Registry) defineFileExtensionRestrictionParametersInput() {
 func (r *Registry) defineFilePathRestrictionParameters() {
 	r.object("FilePathRestrictionParameters", "Prevent commits that include changes in specified file and folder paths from\nbeing pushed to the commit graph. This includes absolute paths that contain file names.", nil, func() graphql.Fields {
 		return graphql.Fields{
+			"ignoredFilePaths": {
+				Type:        graphql.NewList(graphql.NewNonNull(r.t("String"))),
+				Description: "Files matching these patterns are allowed even when they also match a restricted path.",
+			},
 			"restrictedFilePaths": {
 				Type:        graphql.NewNonNull(graphql.NewList(graphql.NewNonNull(r.t("String")))),
 				Description: "The file paths that are restricted from being pushed to the commit graph.",
@@ -2890,6 +3121,10 @@ func (r *Registry) defineFilePathRestrictionParameters() {
 func (r *Registry) defineFilePathRestrictionParametersInput() {
 	r.input("FilePathRestrictionParametersInput", "Prevent commits that include changes in specified file and folder paths from\nbeing pushed to the commit graph. This includes absolute paths that contain file names.", func() graphql.InputObjectConfigFieldMap {
 		return graphql.InputObjectConfigFieldMap{
+			"ignoredFilePaths": {
+				Type:        graphql.NewList(graphql.NewNonNull(r.t("String"))),
+				Description: "Files matching these patterns are allowed even when they also match a restricted path.",
+			},
 			"restrictedFilePaths": {
 				Type:        graphql.NewNonNull(graphql.NewList(graphql.NewNonNull(r.t("String")))),
 				Description: "The file paths that are restricted from being pushed to the commit graph.",
@@ -3856,231 +4091,5 @@ func (r *Registry) defineGpgSignature() {
 				Description: "True if the signature was made with GitHub's signing key.",
 			},
 		}
-	})
-}
-
-func (r *Registry) defineGrantEnterpriseOrganizationsMigratorRoleInput() {
-	r.input("GrantEnterpriseOrganizationsMigratorRoleInput", "Autogenerated input type of GrantEnterpriseOrganizationsMigratorRole", func() graphql.InputObjectConfigFieldMap {
-		return graphql.InputObjectConfigFieldMap{
-			"clientMutationId": {
-				Type:        r.t("String"),
-				Description: "A unique identifier for the client performing the mutation.",
-			},
-			"enterpriseId": {
-				Type:        graphql.NewNonNull(r.t("ID")),
-				Description: "The ID of the enterprise to which all organizations managed by it will be granted the migrator role.",
-			},
-			"login": {
-				Type:        graphql.NewNonNull(r.t("String")),
-				Description: "The login of the user to grant the migrator role",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineGrantEnterpriseOrganizationsMigratorRolePayload() {
-	r.object("GrantEnterpriseOrganizationsMigratorRolePayload", "Autogenerated return type of GrantEnterpriseOrganizationsMigratorRole.", nil, func() graphql.Fields {
-		return graphql.Fields{
-			"clientMutationId": {
-				Type:        r.t("String"),
-				Description: "A unique identifier for the client performing the mutation.",
-			},
-			"organizations": {
-				Type:        r.t("OrganizationConnection"),
-				Description: "The organizations that had the migrator role applied to for the given user.",
-				Args: graphql.FieldConfigArgument{
-					"after": {
-						Type:        r.t("String"),
-						Description: "Returns the elements in the list that come after the specified cursor.",
-					},
-					"before": {
-						Type:        r.t("String"),
-						Description: "Returns the elements in the list that come before the specified cursor.",
-					},
-					"first": {
-						Type:        r.t("Int"),
-						Description: "Returns the first _n_ elements from the list.",
-					},
-					"last": {
-						Type:        r.t("Int"),
-						Description: "Returns the last _n_ elements from the list.",
-					},
-				},
-			},
-		}
-	})
-}
-
-func (r *Registry) defineGrantMigratorRoleInput() {
-	r.input("GrantMigratorRoleInput", "Autogenerated input type of GrantMigratorRole", func() graphql.InputObjectConfigFieldMap {
-		return graphql.InputObjectConfigFieldMap{
-			"actor": {
-				Type:        graphql.NewNonNull(r.t("String")),
-				Description: "The user login or Team slug to grant the migrator role.",
-			},
-			"actorType": {
-				Type:        graphql.NewNonNull(r.t("ActorType")),
-				Description: "Specifies the type of the actor, can be either USER or TEAM.",
-			},
-			"clientMutationId": {
-				Type:        r.t("String"),
-				Description: "A unique identifier for the client performing the mutation.",
-			},
-			"organizationId": {
-				Type:        graphql.NewNonNull(r.t("ID")),
-				Description: "The ID of the organization that the user/team belongs to.",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineGrantMigratorRolePayload() {
-	r.object("GrantMigratorRolePayload", "Autogenerated return type of GrantMigratorRole.", nil, func() graphql.Fields {
-		return graphql.Fields{
-			"clientMutationId": {
-				Type:        r.t("String"),
-				Description: "A unique identifier for the client performing the mutation.",
-			},
-			"success": {
-				Type:        r.t("Boolean"),
-				Description: "Did the operation succeed?",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineHTML() {
-	r.scalar("HTML", "A string containing HTML code.")
-}
-
-func (r *Registry) defineHeadRefDeletedEvent() {
-	r.object("HeadRefDeletedEvent", "Represents a 'head_ref_deleted' event on a given pull request.", []string{"Node"}, func() graphql.Fields {
-		return graphql.Fields{
-			"actor": {
-				Type:        r.t("Actor"),
-				Description: "Identifies the actor who performed the event.",
-			},
-			"createdAt": {
-				Type:        graphql.NewNonNull(r.t("DateTime")),
-				Description: "Identifies the date and time when the object was created.",
-			},
-			"headRef": {
-				Type:        r.t("Ref"),
-				Description: "Identifies the Ref associated with the `head_ref_deleted` event.",
-			},
-			"headRefName": {
-				Type:        graphql.NewNonNull(r.t("String")),
-				Description: "Identifies the name of the Ref associated with the `head_ref_deleted` event.",
-			},
-			"id": {
-				Type:        graphql.NewNonNull(r.t("ID")),
-				Description: "The Node ID of the HeadRefDeletedEvent object",
-			},
-			"pullRequest": {
-				Type:        graphql.NewNonNull(r.t("PullRequest")),
-				Description: "PullRequest referenced by event.",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineHeadRefForcePushedEvent() {
-	r.object("HeadRefForcePushedEvent", "Represents a 'head_ref_force_pushed' event on a given pull request.", []string{"Node"}, func() graphql.Fields {
-		return graphql.Fields{
-			"actor": {
-				Type:        r.t("Actor"),
-				Description: "Identifies the actor who performed the event.",
-			},
-			"afterCommit": {
-				Type:        r.t("Commit"),
-				Description: "Identifies the after commit SHA for the 'head_ref_force_pushed' event.",
-			},
-			"beforeCommit": {
-				Type:        r.t("Commit"),
-				Description: "Identifies the before commit SHA for the 'head_ref_force_pushed' event.",
-			},
-			"createdAt": {
-				Type:        graphql.NewNonNull(r.t("DateTime")),
-				Description: "Identifies the date and time when the object was created.",
-			},
-			"id": {
-				Type:        graphql.NewNonNull(r.t("ID")),
-				Description: "The Node ID of the HeadRefForcePushedEvent object",
-			},
-			"pullRequest": {
-				Type:        graphql.NewNonNull(r.t("PullRequest")),
-				Description: "PullRequest referenced by event.",
-			},
-			"ref": {
-				Type:        r.t("Ref"),
-				Description: "Identifies the fully qualified ref name for the 'head_ref_force_pushed' event.",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineHeadRefRestoredEvent() {
-	r.object("HeadRefRestoredEvent", "Represents a 'head_ref_restored' event on a given pull request.", []string{"Node"}, func() graphql.Fields {
-		return graphql.Fields{
-			"actor": {
-				Type:        r.t("Actor"),
-				Description: "Identifies the actor who performed the event.",
-			},
-			"createdAt": {
-				Type:        graphql.NewNonNull(r.t("DateTime")),
-				Description: "Identifies the date and time when the object was created.",
-			},
-			"id": {
-				Type:        graphql.NewNonNull(r.t("ID")),
-				Description: "The Node ID of the HeadRefRestoredEvent object",
-			},
-			"pullRequest": {
-				Type:        graphql.NewNonNull(r.t("PullRequest")),
-				Description: "PullRequest referenced by event.",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineHovercard() {
-	r.object("Hovercard", "Detail needed to display a hovercard for a user", nil, func() graphql.Fields {
-		return graphql.Fields{
-			"contexts": {
-				Type:        graphql.NewNonNull(graphql.NewList(graphql.NewNonNull(r.t("HovercardContext")))),
-				Description: "Each of the contexts for this hovercard",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineHovercardContext() {
-	r.interfaceType("HovercardContext", "An individual line of a hovercard", func() graphql.Fields {
-		return graphql.Fields{
-			"message": {
-				Type:        graphql.NewNonNull(r.t("String")),
-				Description: "A string describing this context",
-			},
-			"octicon": {
-				Type:        graphql.NewNonNull(r.t("String")),
-				Description: "An octicon to accompany this context",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineIdentityProviderConfigurationState() {
-	r.enum("IdentityProviderConfigurationState", "The possible states in which authentication can be configured with an identity provider.", graphql.EnumValueConfigMap{
-		"CONFIGURED": {
-			Value:       "CONFIGURED",
-			Description: "Authentication with an identity provider is configured but not enforced.",
-		},
-		"ENFORCED": {
-			Value:       "ENFORCED",
-			Description: "Authentication with an identity provider is configured and enforced.",
-		},
-		"UNCONFIGURED": {
-			Value:       "UNCONFIGURED",
-			Description: "Authentication with an identity provider is not configured.",
-		},
 	})
 }

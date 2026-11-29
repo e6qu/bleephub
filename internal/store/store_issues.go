@@ -71,6 +71,7 @@ type Issue struct {
 	LabelIDs         []int
 	MilestoneID      int // 0 = none
 	IssueTypeID      int // 0 = none; organization issue type ID
+	PlanningStatusID int // 0 = default inferred from the issue state
 	Locked           bool
 	ActiveLockReason LockReason // empty = locked without a stated reason
 	CreatedAt        time.Time
@@ -82,6 +83,9 @@ type Issue struct {
 	LinkedBranches []LinkedBranch
 	// DuplicateOfID is the issue this one was closed as a duplicate of (0 = none).
 	DuplicateOfID int
+
+	Artifacts          []IssueArtifact `json:"artifacts,omitempty"`
+	NextArtifactNumber int             `json:"next_artifact_number,omitempty"`
 }
 
 // Comment is a conversation comment on an issue or PR. GitHub stores both in
@@ -659,6 +663,15 @@ func (st *Store) DeleteMilestone(id int) bool {
 // Issue CRUD
 
 func (st *Store) CreateIssue(repoID, authorID int, title, body string, labelIDs, assigneeIDs []int, milestoneID int) *Issue {
+	return st.CreateIssueWithOptions(repoID, authorID, title, body, labelIDs, assigneeIDs, milestoneID, IssueCreationOptions{})
+}
+
+type IssueCreationOptions struct {
+	IssueTypeID      int
+	PlanningStatusID int
+}
+
+func (st *Store) CreateIssueWithOptions(repoID, authorID int, title, body string, labelIDs, assigneeIDs []int, milestoneID int, opts IssueCreationOptions) *Issue {
 	st.Mu.Lock()
 	defer st.Mu.Unlock()
 
@@ -677,19 +690,21 @@ func (st *Store) CreateIssue(repoID, authorID int, title, body string, labelIDs,
 	now := st.CurrentTime()
 	issueID := st.ReserveGlobalID("next_issue_id", &st.NextIssue)
 	issue := &Issue{
-		ID:          issueID,
-		NodeID:      fmt.Sprintf("I_kgDO%08d", issueID),
-		Number:      repo.NextIssueNumber,
-		RepoID:      repoID,
-		Title:       title,
-		Body:        body,
-		State:       "OPEN",
-		AuthorID:    authorID,
-		AssigneeIDs: assigneeIDs,
-		LabelIDs:    append([]int(nil), labelIDs...),
-		MilestoneID: milestoneID,
-		CreatedAt:   now,
-		UpdatedAt:   now,
+		ID:               issueID,
+		NodeID:           fmt.Sprintf("I_kgDO%08d", issueID),
+		Number:           repo.NextIssueNumber,
+		RepoID:           repoID,
+		Title:            title,
+		Body:             body,
+		State:            "OPEN",
+		AuthorID:         authorID,
+		AssigneeIDs:      assigneeIDs,
+		LabelIDs:         append([]int(nil), labelIDs...),
+		MilestoneID:      milestoneID,
+		IssueTypeID:      opts.IssueTypeID,
+		PlanningStatusID: opts.PlanningStatusID,
+		CreatedAt:        now,
+		UpdatedAt:        now,
 	}
 	repo.NextIssueNumber++
 	st.Issues[issue.ID] = issue
@@ -756,6 +771,7 @@ func cloneIssue(i *Issue) *Issue {
 		return nil
 	}
 	clone := *i
+	clone.Artifacts = cloneIssueArtifacts(i.Artifacts)
 	if i.AssigneeIDs != nil {
 		clone.AssigneeIDs = append([]int(nil), i.AssigneeIDs...)
 	}

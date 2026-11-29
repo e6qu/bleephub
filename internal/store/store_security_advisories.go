@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"github.com/e6qu/bleephub/internal/gitbackend"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -38,6 +39,7 @@ type SecurityAdvisory struct {
 	VulnerableVersionRange string                          `json:"vulnerable_version_range"`
 	Vulnerabilities        []SecurityAdvisoryVulnerability `json:"vulnerabilities,omitempty"`
 	Credits                []SecurityAdvisoryCredit        `json:"credits,omitempty"`
+	Comments               []SecurityAdvisoryComment       `json:"comments,omitempty"`
 }
 
 // SecurityAdvisoryCredit is one credited participant ({login, type}). bleephub
@@ -250,6 +252,7 @@ func cloneSecurityAdvisory(a *SecurityAdvisory) *SecurityAdvisory {
 		return nil
 	}
 	clone := *a
+	clone.Comments = slices.Clone(a.Comments)
 	if a.CWEs != nil {
 		clone.CWEs = append([]string(nil), a.CWEs...)
 	}

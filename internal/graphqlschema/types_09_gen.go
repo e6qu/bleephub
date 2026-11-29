@@ -5,6 +5,1195 @@ package graphqlschema
 
 import "github.com/graphql-go/graphql"
 
+func (r *Registry) definePullRequestParametersInput() {
+	r.input("PullRequestParametersInput", "Require all commits be made to a non-target branch and submitted via a pull request before they can be merged.", func() graphql.InputObjectConfigFieldMap {
+		return graphql.InputObjectConfigFieldMap{
+			"allowedMergeMethods": {
+				Type:        graphql.NewList(graphql.NewNonNull(r.t("PullRequestAllowedMergeMethods"))),
+				Description: "Array of allowed merge methods. Allowed values include `merge`, `squash`, and\n`rebase`. At least one option must be enabled.",
+			},
+			"dismissStaleReviewsOnPush": {
+				Type:        graphql.NewNonNull(r.t("Boolean")),
+				Description: "New, reviewable commits pushed will dismiss previous pull request review approvals.",
+			},
+			"dismissalRestriction": {
+				Type:        r.t("DismissalRestrictionInput"),
+				Description: "Specify people, teams, or apps allowed to dismiss pull request reviews.",
+			},
+			"requireCodeOwnerReview": {
+				Type:        graphql.NewNonNull(r.t("Boolean")),
+				Description: "Require an approving review in pull requests that modify files that have a designated code owner.",
+			},
+			"requireExtraApprovalForUnattributedChanges": {
+				Type:        r.t("Boolean"),
+				Description: "When Copilot opens a pull request without a human collaborator, require one\nmore approving review if a non-zero approval count is required.",
+			},
+			"requireLastPushApproval": {
+				Type:        graphql.NewNonNull(r.t("Boolean")),
+				Description: "Whether the most recent reviewable push must be approved by someone other than the person who pushed it.",
+			},
+			"requiredApprovingReviewCount": {
+				Type:        graphql.NewNonNull(r.t("Int")),
+				Description: "The number of approving reviews that are required before a pull request can be merged.",
+			},
+			"requiredReviewThreadResolution": {
+				Type:        graphql.NewNonNull(r.t("Boolean")),
+				Description: "All conversations on code must be resolved before a pull request can be merged.",
+			},
+			"requiredReviewers": {
+				Type:        graphql.NewList(graphql.NewNonNull(r.t("RequiredReviewerConfigurationInput"))),
+				Description: "A collection of reviewers and associated file patterns. Each reviewer has a\nlist of file patterns which determine the files that reviewer is required to review.",
+			},
+		}
+	})
+}
+
+func (r *Registry) definePullRequestReview() {
+	r.object("PullRequestReview", "A review object for a given pull request.", []string{"Comment", "Deletable", "Minimizable", "Node", "Reactable", "RepositoryNode", "Updatable", "UpdatableComment"}, func() graphql.Fields {
+		return graphql.Fields{
+			"author": {
+				Type:        r.t("Actor"),
+				Description: "The actor who authored the comment.",
+			},
+			"authorAssociation": {
+				Type:        graphql.NewNonNull(r.t("CommentAuthorAssociation")),
+				Description: "Author's association with the subject of the comment.",
+			},
+			"authorCanPushToRepository": {
+				Type:        graphql.NewNonNull(r.t("Boolean")),
+				Description: "Indicates whether the author of this review has push access to the repository.",
+			},
+			"body": {
+				Type:        graphql.NewNonNull(r.t("String")),
+				Description: "Identifies the pull request review body.",
+			},
+			"bodyHTML": {
+				Type:        graphql.NewNonNull(r.t("HTML")),
+				Description: "The body rendered to HTML.",
+			},
+			"bodyText": {
+				Type:        graphql.NewNonNull(r.t("String")),
+				Description: "The body of this review rendered as plain text.",
+			},
+			"comments": {
+				Type:        graphql.NewNonNull(r.t("PullRequestReviewCommentConnection")),
+				Description: "A list of review comments for the current pull request review.",
+				Args: graphql.FieldConfigArgument{
+					"after": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come after the specified cursor.",
+					},
+					"before": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come before the specified cursor.",
+					},
+					"first": {
+						Type:        r.t("Int"),
+						Description: "Returns the first _n_ elements from the list.",
+					},
+					"last": {
+						Type:        r.t("Int"),
+						Description: "Returns the last _n_ elements from the list.",
+					},
+				},
+			},
+			"commit": {
+				Type:        r.t("Commit"),
+				Description: "Identifies the commit associated with this pull request review.",
+			},
+			"copilotCodeReviewEffort": {
+				Type:        r.t("CopilotCodeReviewEffort"),
+				Description: "The persisted effective effort used to produce this Copilot code review, or null if unavailable.",
+			},
+			"createdAt": {
+				Type:        graphql.NewNonNull(r.t("DateTime")),
+				Description: "Identifies the date and time when the object was created.",
+			},
+			"createdViaEmail": {
+				Type:        graphql.NewNonNull(r.t("Boolean")),
+				Description: "Check if this comment was created via an email reply.",
+			},
+			"databaseId": {
+				Type:              r.t("Int"),
+				Description:       "Identifies the primary key from the database.",
+				DeprecationReason: "`databaseId` will be removed because it does not support 64-bit signed integer identifiers. Use `fullDatabaseId` instead. Removal on 2024-07-01 UTC.",
+			},
+			"editor": {
+				Type:        r.t("Actor"),
+				Description: "The actor who edited the comment.",
+			},
+			"fullDatabaseId": {
+				Type:        r.t("BigInt"),
+				Description: "Identifies the primary key from the database as a BigInt.",
+			},
+			"id": {
+				Type:        graphql.NewNonNull(r.t("ID")),
+				Description: "The Node ID of the PullRequestReview object",
+			},
+			"includesCreatedEdit": {
+				Type:        graphql.NewNonNull(r.t("Boolean")),
+				Description: "Check if this comment was edited and includes an edit with the creation data",
+			},
+			"isCopilotCodeReview": {
+				Type:        graphql.NewNonNull(r.t("Boolean")),
+				Description: "Whether this review was produced by Copilot code review. Bot authorship alone does not establish provenance.",
+			},
+			"isMinimized": {
+				Type:        graphql.NewNonNull(r.t("Boolean")),
+				Description: "Returns whether or not a comment has been minimized.",
+			},
+			"lastEditedAt": {
+				Type:        r.t("DateTime"),
+				Description: "The moment the editor made the last edit",
+			},
+			"minimizedReason": {
+				Type:        r.t("String"),
+				Description: "Returns why the comment was minimized. One of `abuse`, `off-topic`,\n`outdated`, `resolved`, `duplicate`, `spam`, and `low-quality`. Note that the\ncase and formatting of these values differs from the inputs to the\n`MinimizeComment` mutation.",
+			},
+			"onBehalfOf": {
+				Type:        graphql.NewNonNull(r.t("TeamConnection")),
+				Description: "A list of teams that this review was made on behalf of.",
+				Args: graphql.FieldConfigArgument{
+					"after": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come after the specified cursor.",
+					},
+					"before": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come before the specified cursor.",
+					},
+					"first": {
+						Type:        r.t("Int"),
+						Description: "Returns the first _n_ elements from the list.",
+					},
+					"last": {
+						Type:        r.t("Int"),
+						Description: "Returns the last _n_ elements from the list.",
+					},
+				},
+			},
+			"publishedAt": {
+				Type:        r.t("DateTime"),
+				Description: "Identifies when the comment was published at.",
+			},
+			"pullRequest": {
+				Type:        graphql.NewNonNull(r.t("PullRequest")),
+				Description: "Identifies the pull request associated with this pull request review.",
+			},
+			"reactionGroups": {
+				Type:        graphql.NewList(graphql.NewNonNull(r.t("ReactionGroup"))),
+				Description: "A list of reactions grouped by content left on the subject.",
+			},
+			"reactions": {
+				Type:        graphql.NewNonNull(r.t("ReactionConnection")),
+				Description: "A list of Reactions left on the Issue.",
+				Args: graphql.FieldConfigArgument{
+					"after": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come after the specified cursor.",
+					},
+					"before": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come before the specified cursor.",
+					},
+					"content": {
+						Type:        r.t("ReactionContent"),
+						Description: "Allows filtering Reactions by emoji.",
+					},
+					"first": {
+						Type:        r.t("Int"),
+						Description: "Returns the first _n_ elements from the list.",
+					},
+					"last": {
+						Type:        r.t("Int"),
+						Description: "Returns the last _n_ elements from the list.",
+					},
+					"orderBy": {
+						Type:        r.t("ReactionOrder"),
+						Description: "Allows specifying the order in which reactions are returned.",
+					},
+				},
+			},
+			"repository": {
+				Type:        graphql.NewNonNull(r.t("Repository")),
+				Description: "The repository associated with this node.",
+			},
+			"resourcePath": {
+				Type:        graphql.NewNonNull(r.t("URI")),
+				Description: "The HTTP path permalink for this PullRequestReview.",
+			},
+			"state": {
+				Type:        graphql.NewNonNull(r.t("PullRequestReviewState")),
+				Description: "Identifies the current state of the pull request review.",
+			},
+			"submittedAt": {
+				Type:        r.t("DateTime"),
+				Description: "Identifies when the Pull Request Review was submitted",
+			},
+			"updatedAt": {
+				Type:        graphql.NewNonNull(r.t("DateTime")),
+				Description: "Identifies the date and time when the object was last updated.",
+			},
+			"url": {
+				Type:        graphql.NewNonNull(r.t("URI")),
+				Description: "The HTTP URL permalink for this PullRequestReview.",
+			},
+			"userContentEdits": {
+				Type:        r.t("UserContentEditConnection"),
+				Description: "A list of edits to this content.",
+				Args: graphql.FieldConfigArgument{
+					"after": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come after the specified cursor.",
+					},
+					"before": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come before the specified cursor.",
+					},
+					"first": {
+						Type:        r.t("Int"),
+						Description: "Returns the first _n_ elements from the list.",
+					},
+					"last": {
+						Type:        r.t("Int"),
+						Description: "Returns the last _n_ elements from the list.",
+					},
+				},
+			},
+			"viewerCanDelete": {
+				Type:        graphql.NewNonNull(r.t("Boolean")),
+				Description: "Check if the current viewer can delete this object.",
+			},
+			"viewerCanMinimize": {
+				Type:        graphql.NewNonNull(r.t("Boolean")),
+				Description: "Check if the current viewer can minimize this object.",
+			},
+			"viewerCanReact": {
+				Type:        graphql.NewNonNull(r.t("Boolean")),
+				Description: "Can user react to this subject",
+			},
+			"viewerCanUnminimize": {
+				Type:        graphql.NewNonNull(r.t("Boolean")),
+				Description: "Check if the current viewer can unminimize this object.",
+			},
+			"viewerCanUpdate": {
+				Type:        graphql.NewNonNull(r.t("Boolean")),
+				Description: "Check if the current viewer can update this object.",
+			},
+			"viewerCannotUpdateReasons": {
+				Type:        graphql.NewNonNull(graphql.NewList(graphql.NewNonNull(r.t("CommentCannotUpdateReason")))),
+				Description: "Reasons why the current viewer can not update this comment.",
+			},
+			"viewerDidAuthor": {
+				Type:        graphql.NewNonNull(r.t("Boolean")),
+				Description: "Did the viewer author this comment.",
+			},
+		}
+	})
+}
+
+func (r *Registry) definePullRequestReviewComment() {
+	r.object("PullRequestReviewComment", "A review comment associated with a given repository pull request.", []string{"Comment", "Deletable", "Minimizable", "Node", "Reactable", "RepositoryNode", "Updatable", "UpdatableComment"}, func() graphql.Fields {
+		return graphql.Fields{
+			"author": {
+				Type:        r.t("Actor"),
+				Description: "The actor who authored the comment.",
+			},
+			"authorAssociation": {
+				Type:        graphql.NewNonNull(r.t("CommentAuthorAssociation")),
+				Description: "Author's association with the subject of the comment.",
+			},
+			"body": {
+				Type:        graphql.NewNonNull(r.t("String")),
+				Description: "The comment body of this review comment.",
+			},
+			"bodyHTML": {
+				Type:        graphql.NewNonNull(r.t("HTML")),
+				Description: "The body rendered to HTML.",
+			},
+			"bodyText": {
+				Type:        graphql.NewNonNull(r.t("String")),
+				Description: "The comment body of this review comment rendered as plain text.",
+			},
+			"commit": {
+				Type:        r.t("Commit"),
+				Description: "Identifies the commit associated with the comment.",
+			},
+			"copilotCodeReviewSeverity": {
+				Type:        r.t("CopilotCodeReviewSeverity"),
+				Description: "The Copilot code review severity of this comment, or null if unavailable.",
+			},
+			"copilotCodeReviewSources": {
+				Type:        graphql.NewNonNull(graphql.NewList(graphql.NewNonNull(r.t("CopilotCodeReviewSource")))),
+				Description: "Sources reported as contributing to this comment; may be incomplete.",
+			},
+			"createdAt": {
+				Type:        graphql.NewNonNull(r.t("DateTime")),
+				Description: "Identifies when the comment was created.",
+			},
+			"createdViaEmail": {
+				Type:        graphql.NewNonNull(r.t("Boolean")),
+				Description: "Check if this comment was created via an email reply.",
+			},
+			"databaseId": {
+				Type:              r.t("Int"),
+				Description:       "Identifies the primary key from the database.",
+				DeprecationReason: "`databaseId` will be removed because it does not support 64-bit signed integer identifiers. Use `fullDatabaseId` instead. Removal on 2024-07-01 UTC.",
+			},
+			"diffHunk": {
+				Type:        graphql.NewNonNull(r.t("String")),
+				Description: "The diff hunk to which the comment applies.",
+			},
+			"draftedAt": {
+				Type:        graphql.NewNonNull(r.t("DateTime")),
+				Description: "Identifies when the comment was created in a draft state.",
+			},
+			"editor": {
+				Type:        r.t("Actor"),
+				Description: "The actor who edited the comment.",
+			},
+			"fullDatabaseId": {
+				Type:        r.t("BigInt"),
+				Description: "Identifies the primary key from the database as a BigInt.",
+			},
+			"id": {
+				Type:        graphql.NewNonNull(r.t("ID")),
+				Description: "The Node ID of the PullRequestReviewComment object",
+			},
+			"includesCreatedEdit": {
+				Type:        graphql.NewNonNull(r.t("Boolean")),
+				Description: "Check if this comment was edited and includes an edit with the creation data",
+			},
+			"isCopilotCodeReview": {
+				Type:        graphql.NewNonNull(r.t("Boolean")),
+				Description: "Whether this comment was produced by Copilot code review.",
+			},
+			"isMinimized": {
+				Type:        graphql.NewNonNull(r.t("Boolean")),
+				Description: "Returns whether or not a comment has been minimized.",
+			},
+			"lastEditedAt": {
+				Type:        r.t("DateTime"),
+				Description: "The moment the editor made the last edit",
+			},
+			"line": {
+				Type:        r.t("Int"),
+				Description: "The end line number on the file to which the comment applies",
+			},
+			"minimizedReason": {
+				Type:        r.t("String"),
+				Description: "Returns why the comment was minimized. One of `abuse`, `off-topic`,\n`outdated`, `resolved`, `duplicate`, `spam`, and `low-quality`. Note that the\ncase and formatting of these values differs from the inputs to the\n`MinimizeComment` mutation.",
+			},
+			"originalCommit": {
+				Type:        r.t("Commit"),
+				Description: "Identifies the original commit associated with the comment.",
+			},
+			"originalLine": {
+				Type:        r.t("Int"),
+				Description: "The end line number on the file to which the comment applied when it was first created",
+			},
+			"originalPosition": {
+				Type:              graphql.NewNonNull(r.t("Int")),
+				Description:       "The original line index in the diff to which the comment applies.",
+				DeprecationReason: "We are phasing out diff-relative positioning for PR comments Removal on 2023-10-01 UTC.",
+			},
+			"originalStartLine": {
+				Type:        r.t("Int"),
+				Description: "The start line number on the file to which the comment applied when it was first created",
+			},
+			"outdated": {
+				Type:        graphql.NewNonNull(r.t("Boolean")),
+				Description: "Identifies when the comment body is outdated",
+			},
+			"path": {
+				Type:        graphql.NewNonNull(r.t("String")),
+				Description: "The path to which the comment applies.",
+			},
+			"position": {
+				Type:              r.t("Int"),
+				Description:       "The line index in the diff to which the comment applies.",
+				DeprecationReason: "We are phasing out diff-relative positioning for PR comments Use the `line` and `startLine` fields instead, which are file line numbers instead of diff line numbers Removal on 2023-10-01 UTC.",
+			},
+			"publishedAt": {
+				Type:        r.t("DateTime"),
+				Description: "Identifies when the comment was published at.",
+			},
+			"pullRequest": {
+				Type:        graphql.NewNonNull(r.t("PullRequest")),
+				Description: "The pull request associated with this review comment.",
+			},
+			"pullRequestReview": {
+				Type:        r.t("PullRequestReview"),
+				Description: "The pull request review associated with this review comment.",
+			},
+			"reactionGroups": {
+				Type:        graphql.NewList(graphql.NewNonNull(r.t("ReactionGroup"))),
+				Description: "A list of reactions grouped by content left on the subject.",
+			},
+			"reactions": {
+				Type:        graphql.NewNonNull(r.t("ReactionConnection")),
+				Description: "A list of Reactions left on the Issue.",
+				Args: graphql.FieldConfigArgument{
+					"after": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come after the specified cursor.",
+					},
+					"before": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come before the specified cursor.",
+					},
+					"content": {
+						Type:        r.t("ReactionContent"),
+						Description: "Allows filtering Reactions by emoji.",
+					},
+					"first": {
+						Type:        r.t("Int"),
+						Description: "Returns the first _n_ elements from the list.",
+					},
+					"last": {
+						Type:        r.t("Int"),
+						Description: "Returns the last _n_ elements from the list.",
+					},
+					"orderBy": {
+						Type:        r.t("ReactionOrder"),
+						Description: "Allows specifying the order in which reactions are returned.",
+					},
+				},
+			},
+			"replyTo": {
+				Type:        r.t("PullRequestReviewComment"),
+				Description: "The comment this is a reply to.",
+			},
+			"repository": {
+				Type:        graphql.NewNonNull(r.t("Repository")),
+				Description: "The repository associated with this node.",
+			},
+			"resourcePath": {
+				Type:        graphql.NewNonNull(r.t("URI")),
+				Description: "The HTTP path permalink for this review comment.",
+			},
+			"startLine": {
+				Type:        r.t("Int"),
+				Description: "The start line number on the file to which the comment applies",
+			},
+			"state": {
+				Type:        graphql.NewNonNull(r.t("PullRequestReviewCommentState")),
+				Description: "Identifies the state of the comment.",
+			},
+			"subjectType": {
+				Type:        graphql.NewNonNull(r.t("PullRequestReviewThreadSubjectType")),
+				Description: "The level at which the comments in the corresponding thread are targeted, can be a diff line or a file",
+			},
+			"updatedAt": {
+				Type:        graphql.NewNonNull(r.t("DateTime")),
+				Description: "Identifies when the comment was last updated.",
+			},
+			"url": {
+				Type:        graphql.NewNonNull(r.t("URI")),
+				Description: "The HTTP URL permalink for this review comment.",
+			},
+			"userContentEdits": {
+				Type:        r.t("UserContentEditConnection"),
+				Description: "A list of edits to this content.",
+				Args: graphql.FieldConfigArgument{
+					"after": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come after the specified cursor.",
+					},
+					"before": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come before the specified cursor.",
+					},
+					"first": {
+						Type:        r.t("Int"),
+						Description: "Returns the first _n_ elements from the list.",
+					},
+					"last": {
+						Type:        r.t("Int"),
+						Description: "Returns the last _n_ elements from the list.",
+					},
+				},
+			},
+			"viewerCanDelete": {
+				Type:        graphql.NewNonNull(r.t("Boolean")),
+				Description: "Check if the current viewer can delete this object.",
+			},
+			"viewerCanMinimize": {
+				Type:        graphql.NewNonNull(r.t("Boolean")),
+				Description: "Check if the current viewer can minimize this object.",
+			},
+			"viewerCanReact": {
+				Type:        graphql.NewNonNull(r.t("Boolean")),
+				Description: "Can user react to this subject",
+			},
+			"viewerCanUnminimize": {
+				Type:        graphql.NewNonNull(r.t("Boolean")),
+				Description: "Check if the current viewer can unminimize this object.",
+			},
+			"viewerCanUpdate": {
+				Type:        graphql.NewNonNull(r.t("Boolean")),
+				Description: "Check if the current viewer can update this object.",
+			},
+			"viewerCannotUpdateReasons": {
+				Type:        graphql.NewNonNull(graphql.NewList(graphql.NewNonNull(r.t("CommentCannotUpdateReason")))),
+				Description: "Reasons why the current viewer can not update this comment.",
+			},
+			"viewerDidAuthor": {
+				Type:        graphql.NewNonNull(r.t("Boolean")),
+				Description: "Did the viewer author this comment.",
+			},
+		}
+	})
+}
+
+func (r *Registry) definePullRequestReviewCommentConnection() {
+	r.object("PullRequestReviewCommentConnection", "The connection type for PullRequestReviewComment.", nil, func() graphql.Fields {
+		return graphql.Fields{
+			"edges": {
+				Type:        graphql.NewList(r.t("PullRequestReviewCommentEdge")),
+				Description: "A list of edges.",
+			},
+			"nodes": {
+				Type:        graphql.NewList(r.t("PullRequestReviewComment")),
+				Description: "A list of nodes.",
+			},
+			"pageInfo": {
+				Type:        graphql.NewNonNull(r.t("PageInfo")),
+				Description: "Information to aid in pagination.",
+			},
+			"totalCount": {
+				Type:        graphql.NewNonNull(r.t("Int")),
+				Description: "Identifies the total count of items in the connection.",
+			},
+		}
+	})
+}
+
+func (r *Registry) definePullRequestReviewCommentEdge() {
+	r.object("PullRequestReviewCommentEdge", "An edge in a connection.", nil, func() graphql.Fields {
+		return graphql.Fields{
+			"cursor": {
+				Type:        graphql.NewNonNull(r.t("String")),
+				Description: "A cursor for use in pagination.",
+			},
+			"node": {
+				Type:        r.t("PullRequestReviewComment"),
+				Description: "The item at the end of the edge.",
+			},
+		}
+	})
+}
+
+func (r *Registry) definePullRequestReviewCommentState() {
+	r.enum("PullRequestReviewCommentState", "The possible states of a pull request review comment.", graphql.EnumValueConfigMap{
+		"PENDING": {
+			Value:       "PENDING",
+			Description: "A comment that is part of a pending review",
+		},
+		"SUBMITTED": {
+			Value:       "SUBMITTED",
+			Description: "A comment that is part of a submitted review",
+		},
+	})
+}
+
+func (r *Registry) definePullRequestReviewConnection() {
+	r.object("PullRequestReviewConnection", "The connection type for PullRequestReview.", nil, func() graphql.Fields {
+		return graphql.Fields{
+			"edges": {
+				Type:        graphql.NewList(r.t("PullRequestReviewEdge")),
+				Description: "A list of edges.",
+			},
+			"nodes": {
+				Type:        graphql.NewList(r.t("PullRequestReview")),
+				Description: "A list of nodes.",
+			},
+			"pageInfo": {
+				Type:        graphql.NewNonNull(r.t("PageInfo")),
+				Description: "Information to aid in pagination.",
+			},
+			"totalCount": {
+				Type:        graphql.NewNonNull(r.t("Int")),
+				Description: "Identifies the total count of items in the connection.",
+			},
+		}
+	})
+}
+
+func (r *Registry) definePullRequestReviewContributionsByRepository() {
+	r.object("PullRequestReviewContributionsByRepository", "This aggregates pull request reviews made by a user within one repository.", nil, func() graphql.Fields {
+		return graphql.Fields{
+			"contributions": {
+				Type:        graphql.NewNonNull(r.t("CreatedPullRequestReviewContributionConnection")),
+				Description: "The pull request review contributions.",
+				Args: graphql.FieldConfigArgument{
+					"after": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come after the specified cursor.",
+					},
+					"before": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come before the specified cursor.",
+					},
+					"first": {
+						Type:        r.t("Int"),
+						Description: "Returns the first _n_ elements from the list.",
+					},
+					"last": {
+						Type:        r.t("Int"),
+						Description: "Returns the last _n_ elements from the list.",
+					},
+					"orderBy": {
+						Type:         r.t("ContributionOrder"),
+						DefaultValue: map[string]interface{}{"direction": "DESC"},
+						Description:  "Ordering options for contributions returned from the connection.",
+					},
+				},
+			},
+			"repository": {
+				Type:        graphql.NewNonNull(r.t("Repository")),
+				Description: "The repository in which the pull request reviews were made.",
+			},
+		}
+	})
+}
+
+func (r *Registry) definePullRequestReviewDecision() {
+	r.enum("PullRequestReviewDecision", "The review status of a pull request.", graphql.EnumValueConfigMap{
+		"APPROVED": {
+			Value:       "APPROVED",
+			Description: "The pull request has received an approving review.",
+		},
+		"CHANGES_REQUESTED": {
+			Value:       "CHANGES_REQUESTED",
+			Description: "Changes have been requested on the pull request.",
+		},
+		"REVIEW_REQUIRED": {
+			Value:       "REVIEW_REQUIRED",
+			Description: "A review is required before the pull request can be merged.",
+		},
+	})
+}
+
+func (r *Registry) definePullRequestReviewEdge() {
+	r.object("PullRequestReviewEdge", "An edge in a connection.", nil, func() graphql.Fields {
+		return graphql.Fields{
+			"cursor": {
+				Type:        graphql.NewNonNull(r.t("String")),
+				Description: "A cursor for use in pagination.",
+			},
+			"node": {
+				Type:        r.t("PullRequestReview"),
+				Description: "The item at the end of the edge.",
+			},
+		}
+	})
+}
+
+func (r *Registry) definePullRequestReviewEvent() {
+	r.enum("PullRequestReviewEvent", "The possible events to perform on a pull request review.", graphql.EnumValueConfigMap{
+		"APPROVE": {
+			Value:       "APPROVE",
+			Description: "Submit feedback and approve merging these changes.",
+		},
+		"COMMENT": {
+			Value:       "COMMENT",
+			Description: "Submit general feedback without explicit approval.",
+		},
+		"DISMISS": {
+			Value:       "DISMISS",
+			Description: "Dismiss review so it now longer effects merging.",
+		},
+		"REQUEST_CHANGES": {
+			Value:       "REQUEST_CHANGES",
+			Description: "Submit feedback that must be addressed before merging.",
+		},
+	})
+}
+
+func (r *Registry) definePullRequestReviewState() {
+	r.enum("PullRequestReviewState", "The possible states of a pull request review.", graphql.EnumValueConfigMap{
+		"APPROVED": {
+			Value:       "APPROVED",
+			Description: "A review allowing the pull request to merge.",
+		},
+		"CHANGES_REQUESTED": {
+			Value:       "CHANGES_REQUESTED",
+			Description: "A review blocking the pull request from merging.",
+		},
+		"COMMENTED": {
+			Value:       "COMMENTED",
+			Description: "An informational review.",
+		},
+		"DISMISSED": {
+			Value:       "DISMISSED",
+			Description: "A review that has been dismissed.",
+		},
+		"PENDING": {
+			Value:       "PENDING",
+			Description: "A review that has not yet been submitted.",
+		},
+	})
+}
+
+func (r *Registry) definePullRequestReviewThread() {
+	r.object("PullRequestReviewThread", "A threaded list of comments for a given pull request.", []string{"Node"}, func() graphql.Fields {
+		return graphql.Fields{
+			"comments": {
+				Type:        graphql.NewNonNull(r.t("PullRequestReviewCommentConnection")),
+				Description: "A list of pull request comments associated with the thread.",
+				Args: graphql.FieldConfigArgument{
+					"after": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come after the specified cursor.",
+					},
+					"before": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come before the specified cursor.",
+					},
+					"first": {
+						Type:        r.t("Int"),
+						Description: "Returns the first _n_ elements from the list.",
+					},
+					"last": {
+						Type:        r.t("Int"),
+						Description: "Returns the last _n_ elements from the list.",
+					},
+					"skip": {
+						Type:        r.t("Int"),
+						Description: "Skips the first _n_ elements in the list.",
+					},
+				},
+			},
+			"diffSide": {
+				Type:        graphql.NewNonNull(r.t("DiffSide")),
+				Description: "The side of the diff on which this thread was placed.",
+			},
+			"id": {
+				Type:        graphql.NewNonNull(r.t("ID")),
+				Description: "The Node ID of the PullRequestReviewThread object",
+			},
+			"isCollapsed": {
+				Type:        graphql.NewNonNull(r.t("Boolean")),
+				Description: "Whether or not the thread has been collapsed (resolved)",
+			},
+			"isOutdated": {
+				Type:        graphql.NewNonNull(r.t("Boolean")),
+				Description: "Indicates whether this thread was outdated by newer changes.",
+			},
+			"isResolved": {
+				Type:        graphql.NewNonNull(r.t("Boolean")),
+				Description: "Whether this thread has been resolved",
+			},
+			"line": {
+				Type:        r.t("Int"),
+				Description: "The line in the file to which this thread refers",
+			},
+			"originalLine": {
+				Type:        r.t("Int"),
+				Description: "The original line in the file to which this thread refers.",
+			},
+			"originalStartLine": {
+				Type:        r.t("Int"),
+				Description: "The original start line in the file to which this thread refers (multi-line only).",
+			},
+			"path": {
+				Type:        graphql.NewNonNull(r.t("String")),
+				Description: "Identifies the file path of this thread.",
+			},
+			"pullRequest": {
+				Type:        graphql.NewNonNull(r.t("PullRequest")),
+				Description: "Identifies the pull request associated with this thread.",
+			},
+			"repository": {
+				Type:        graphql.NewNonNull(r.t("Repository")),
+				Description: "Identifies the repository associated with this thread.",
+			},
+			"resolutionReason": {
+				Type:        r.t("PullRequestReviewThreadResolutionReason"),
+				Description: "The reason this thread was resolved, if one was recorded. Currently only Copilot code review threads record a reason.",
+			},
+			"resolvedBy": {
+				Type:        r.t("User"),
+				Description: "The user who resolved this thread",
+			},
+			"startDiffSide": {
+				Type:        r.t("DiffSide"),
+				Description: "The side of the diff that the first line of the thread starts on (multi-line only)",
+			},
+			"startLine": {
+				Type:        r.t("Int"),
+				Description: "The start line in the file to which this thread refers (multi-line only)",
+			},
+			"subjectType": {
+				Type:        graphql.NewNonNull(r.t("PullRequestReviewThreadSubjectType")),
+				Description: "The level at which the comments in the corresponding thread are targeted, can be a diff line or a file",
+			},
+			"viewerCanReply": {
+				Type:        graphql.NewNonNull(r.t("Boolean")),
+				Description: "Indicates whether the current viewer can reply to this thread.",
+			},
+			"viewerCanResolve": {
+				Type:        graphql.NewNonNull(r.t("Boolean")),
+				Description: "Whether or not the viewer can resolve this thread",
+			},
+			"viewerCanUnresolve": {
+				Type:        graphql.NewNonNull(r.t("Boolean")),
+				Description: "Whether or not the viewer can unresolve this thread",
+			},
+		}
+	})
+}
+
+func (r *Registry) definePullRequestReviewThreadConnection() {
+	r.object("PullRequestReviewThreadConnection", "Review comment threads for a pull request review.", nil, func() graphql.Fields {
+		return graphql.Fields{
+			"edges": {
+				Type:        graphql.NewList(r.t("PullRequestReviewThreadEdge")),
+				Description: "A list of edges.",
+			},
+			"nodes": {
+				Type:        graphql.NewList(r.t("PullRequestReviewThread")),
+				Description: "A list of nodes.",
+			},
+			"pageInfo": {
+				Type:        graphql.NewNonNull(r.t("PageInfo")),
+				Description: "Information to aid in pagination.",
+			},
+			"totalCount": {
+				Type:        graphql.NewNonNull(r.t("Int")),
+				Description: "Identifies the total count of items in the connection.",
+			},
+		}
+	})
+}
+
+func (r *Registry) definePullRequestReviewThreadEdge() {
+	r.object("PullRequestReviewThreadEdge", "An edge in a connection.", nil, func() graphql.Fields {
+		return graphql.Fields{
+			"cursor": {
+				Type:        graphql.NewNonNull(r.t("String")),
+				Description: "A cursor for use in pagination.",
+			},
+			"node": {
+				Type:        r.t("PullRequestReviewThread"),
+				Description: "The item at the end of the edge.",
+			},
+		}
+	})
+}
+
+func (r *Registry) definePullRequestReviewThreadResolutionReason() {
+	r.enum("PullRequestReviewThreadResolutionReason", "The possible reasons a pull request review thread was resolved.", graphql.EnumValueConfigMap{
+		"ADDRESSED": {
+			Value:       "ADDRESSED",
+			Description: "The review comment was addressed.",
+		},
+		"INVALID": {
+			Value:       "INVALID",
+			Description: "The review comment is invalid.",
+		},
+		"WONT_FIX": {
+			Value:       "WONT_FIX",
+			Description: "The review comment will not be addressed.",
+		},
+	})
+}
+
+func (r *Registry) definePullRequestReviewThreadSubjectType() {
+	r.enum("PullRequestReviewThreadSubjectType", "The possible subject types of a pull request review comment.", graphql.EnumValueConfigMap{
+		"FILE": {
+			Value:       "FILE",
+			Description: "A comment that has been made against the file of a pull request",
+		},
+		"LINE": {
+			Value:       "LINE",
+			Description: "A comment that has been made against the line of a pull request",
+		},
+	})
+}
+
+func (r *Registry) definePullRequestRevisionMarker() {
+	r.object("PullRequestRevisionMarker", "Represents the latest point in the pull request timeline for which the viewer has seen the pull request's commits.", nil, func() graphql.Fields {
+		return graphql.Fields{
+			"createdAt": {
+				Type:        graphql.NewNonNull(r.t("DateTime")),
+				Description: "Identifies the date and time when the object was created.",
+			},
+			"lastSeenCommit": {
+				Type:        graphql.NewNonNull(r.t("Commit")),
+				Description: "The last commit the viewer has seen.",
+			},
+			"pullRequest": {
+				Type:        graphql.NewNonNull(r.t("PullRequest")),
+				Description: "The pull request to which the marker belongs.",
+			},
+		}
+	})
+}
+
+func (r *Registry) definePullRequestStack() {
+	r.object("PullRequestStack", "A stack of PullRequests", []string{"Node"}, func() graphql.Fields {
+		return graphql.Fields{
+			"baseRefName": {
+				Type:        graphql.NewNonNull(r.t("String")),
+				Description: "The branch that the stack's pull requests target",
+			},
+			"entries": {
+				Type:        graphql.NewNonNull(r.t("PullRequestStackEntryConnection")),
+				Description: "The entries in the stack",
+				Args: graphql.FieldConfigArgument{
+					"after": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come after the specified cursor.",
+					},
+					"before": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come before the specified cursor.",
+					},
+					"first": {
+						Type:        r.t("Int"),
+						Description: "Returns the first _n_ elements from the list.",
+					},
+					"last": {
+						Type:        r.t("Int"),
+						Description: "Returns the last _n_ elements from the list.",
+					},
+				},
+			},
+			"id": {
+				Type:        graphql.NewNonNull(r.t("ID")),
+				Description: "The Node ID of the PullRequestStack object",
+			},
+			"number": {
+				Type:        graphql.NewNonNull(r.t("Int")),
+				Description: "A number uniquely identifying the stack within its repository",
+			},
+			"size": {
+				Type:        graphql.NewNonNull(r.t("Int")),
+				Description: "The total number of pull requests in the stack",
+			},
+		}
+	})
+}
+
+func (r *Registry) definePullRequestStackEntry() {
+	r.object("PullRequestStackEntry", "A member of a PullRequestStack", []string{"Node"}, func() graphql.Fields {
+		return graphql.Fields{
+			"id": {
+				Type:        graphql.NewNonNull(r.t("ID")),
+				Description: "The Node ID of the PullRequestStackEntry object",
+			},
+			"position": {
+				Type:        graphql.NewNonNull(r.t("Int")),
+				Description: "This entry's position in the stack, where 1 is the closest to the base branch, 2 is stacked on top of 1, etc.",
+			},
+			"pullRequest": {
+				Type:        r.t("PullRequest"),
+				Description: "The pull request that occupies this position in the stack",
+			},
+			"stack": {
+				Type:        r.t("PullRequestStack"),
+				Description: "The stack that this entry is a part of",
+			},
+		}
+	})
+}
+
+func (r *Registry) definePullRequestStackEntryConnection() {
+	r.object("PullRequestStackEntryConnection", "Entries in a pull request stack", nil, func() graphql.Fields {
+		return graphql.Fields{
+			"edges": {
+				Type:        graphql.NewList(r.t("PullRequestStackEntryEdge")),
+				Description: "A list of edges.",
+			},
+			"nodes": {
+				Type:        graphql.NewList(r.t("PullRequestStackEntry")),
+				Description: "A list of nodes.",
+			},
+			"pageInfo": {
+				Type:        graphql.NewNonNull(r.t("PageInfo")),
+				Description: "Information to aid in pagination.",
+			},
+			"totalCount": {
+				Type:        graphql.NewNonNull(r.t("Int")),
+				Description: "Identifies the total count of items in the connection.",
+			},
+		}
+	})
+}
+
+func (r *Registry) definePullRequestStackEntryEdge() {
+	r.object("PullRequestStackEntryEdge", "An edge in a connection.", nil, func() graphql.Fields {
+		return graphql.Fields{
+			"cursor": {
+				Type:        graphql.NewNonNull(r.t("String")),
+				Description: "A cursor for use in pagination.",
+			},
+			"node": {
+				Type:        r.t("PullRequestStackEntry"),
+				Description: "The item at the end of the edge.",
+			},
+		}
+	})
+}
+
+func (r *Registry) definePullRequestState() {
+	r.enum("PullRequestState", "The possible states of a pull request.", graphql.EnumValueConfigMap{
+		"CLOSED": {
+			Value:       "CLOSED",
+			Description: "A pull request that has been closed without being merged.",
+		},
+		"MERGED": {
+			Value:       "MERGED",
+			Description: "A pull request that has been closed by being merged.",
+		},
+		"OPEN": {
+			Value:       "OPEN",
+			Description: "A pull request that is still open.",
+		},
+	})
+}
+
+func (r *Registry) definePullRequestTemplate() {
+	r.object("PullRequestTemplate", "A repository pull request template.", nil, func() graphql.Fields {
+		return graphql.Fields{
+			"body": {
+				Type:        r.t("String"),
+				Description: "The body of the template",
+			},
+			"filename": {
+				Type:        r.t("String"),
+				Description: "The filename of the template",
+			},
+			"repository": {
+				Type:        graphql.NewNonNull(r.t("Repository")),
+				Description: "The repository the template belongs to",
+			},
+		}
+	})
+}
+
+func (r *Registry) definePullRequestThread() {
+	r.object("PullRequestThread", "A threaded list of comments for a given pull request.", []string{"Node"}, func() graphql.Fields {
+		return graphql.Fields{
+			"comments": {
+				Type:        graphql.NewNonNull(r.t("PullRequestReviewCommentConnection")),
+				Description: "A list of pull request comments associated with the thread.",
+				Args: graphql.FieldConfigArgument{
+					"after": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come after the specified cursor.",
+					},
+					"before": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come before the specified cursor.",
+					},
+					"first": {
+						Type:        r.t("Int"),
+						Description: "Returns the first _n_ elements from the list.",
+					},
+					"last": {
+						Type:        r.t("Int"),
+						Description: "Returns the last _n_ elements from the list.",
+					},
+					"skip": {
+						Type:        r.t("Int"),
+						Description: "Skips the first _n_ elements in the list.",
+					},
+				},
+			},
+			"diffSide": {
+				Type:        graphql.NewNonNull(r.t("DiffSide")),
+				Description: "The side of the diff on which this thread was placed.",
+			},
+			"id": {
+				Type:        graphql.NewNonNull(r.t("ID")),
+				Description: "The Node ID of the PullRequestThread object",
+			},
+			"isCollapsed": {
+				Type:        graphql.NewNonNull(r.t("Boolean")),
+				Description: "Whether or not the thread has been collapsed (resolved)",
+			},
+			"isOutdated": {
+				Type:        graphql.NewNonNull(r.t("Boolean")),
+				Description: "Indicates whether this thread was outdated by newer changes.",
+			},
+			"isResolved": {
+				Type:        graphql.NewNonNull(r.t("Boolean")),
+				Description: "Whether this thread has been resolved",
+			},
+			"line": {
+				Type:        r.t("Int"),
+				Description: "The line in the file to which this thread refers",
+			},
+			"path": {
+				Type:        graphql.NewNonNull(r.t("String")),
+				Description: "Identifies the file path of this thread.",
+			},
+			"pullRequest": {
+				Type:        graphql.NewNonNull(r.t("PullRequest")),
+				Description: "Identifies the pull request associated with this thread.",
+			},
+			"repository": {
+				Type:        graphql.NewNonNull(r.t("Repository")),
+				Description: "Identifies the repository associated with this thread.",
+			},
+			"resolvedBy": {
+				Type:        r.t("User"),
+				Description: "The user who resolved this thread",
+			},
+			"startDiffSide": {
+				Type:        r.t("DiffSide"),
+				Description: "The side of the diff that the first line of the thread starts on (multi-line only)",
+			},
+			"startLine": {
+				Type:        r.t("Int"),
+				Description: "The line of the first file diff in the thread.",
+			},
+			"subjectType": {
+				Type:        graphql.NewNonNull(r.t("PullRequestReviewThreadSubjectType")),
+				Description: "The level at which the comments in the corresponding thread are targeted, can be a diff line or a file",
+			},
+			"viewerCanReply": {
+				Type:        graphql.NewNonNull(r.t("Boolean")),
+				Description: "Indicates whether the current viewer can reply to this thread.",
+			},
+			"viewerCanResolve": {
+				Type:        graphql.NewNonNull(r.t("Boolean")),
+				Description: "Whether or not the viewer can resolve this thread",
+			},
+			"viewerCanUnresolve": {
+				Type:        graphql.NewNonNull(r.t("Boolean")),
+				Description: "Whether or not the viewer can unresolve this thread",
+			},
+		}
+	})
+}
+
+func (r *Registry) definePullRequestTimelineConnection() {
+	r.object("PullRequestTimelineConnection", "The connection type for PullRequestTimelineItem.", nil, func() graphql.Fields {
+		return graphql.Fields{
+			"edges": {
+				Type:        graphql.NewList(r.t("PullRequestTimelineItemEdge")),
+				Description: "A list of edges.",
+			},
+			"nodes": {
+				Type:        graphql.NewList(r.t("PullRequestTimelineItem")),
+				Description: "A list of nodes.",
+			},
+			"pageInfo": {
+				Type:        graphql.NewNonNull(r.t("PageInfo")),
+				Description: "Information to aid in pagination.",
+			},
+			"totalCount": {
+				Type:        graphql.NewNonNull(r.t("Int")),
+				Description: "Identifies the total count of items in the connection.",
+			},
+		}
+	})
+}
+
 func (r *Registry) definePullRequestTimelineItem() {
 	r.union("PullRequestTimelineItem", "An item in a pull request timeline", []string{"AssignedEvent", "BaseRefDeletedEvent", "BaseRefForcePushedEvent", "ClosedEvent", "Commit", "CommitCommentThread", "CrossReferencedEvent", "DemilestonedEvent", "DeployedEvent", "DeploymentEnvironmentChangedEvent", "HeadRefDeletedEvent", "HeadRefForcePushedEvent", "HeadRefRestoredEvent", "IssueComment", "LabeledEvent", "LockedEvent", "MergedEvent", "MilestonedEvent", "PullRequestReview", "PullRequestReviewComment", "PullRequestReviewThread", "ReferencedEvent", "RenamedTitleEvent", "ReopenedEvent", "ReviewDismissedEvent", "ReviewRequestRemovedEvent", "ReviewRequestedEvent", "SubscribedEvent", "UnassignedEvent", "UnlabeledEvent", "UnlockedEvent", "UnsubscribedEvent", "UserBlockedEvent"})
 }
@@ -3125,2228 +4314,6 @@ func (r *Registry) defineReorderEnvironmentPayload() {
 			"environment": {
 				Type:        r.t("Environment"),
 				Description: "The environment that was reordered",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineReplaceActorsForAssignableInput() {
-	r.input("ReplaceActorsForAssignableInput", "Autogenerated input type of ReplaceActorsForAssignable", func() graphql.InputObjectConfigFieldMap {
-		return graphql.InputObjectConfigFieldMap{
-			"actorIds": {
-				Type:        graphql.NewList(graphql.NewNonNull(r.t("ID"))),
-				Description: "The ids of the actors to replace the existing assignees. May be used as an\nalternative to or in conjunction with actorLogins.",
-			},
-			"actorLogins": {
-				Type:        graphql.NewList(graphql.NewNonNull(r.t("String"))),
-				Description: "The usernames of the actors to replace the existing assignees. May be used as\nan alternative to or in conjunction with actorIds. For bots, use the login\nformat with [bot] suffix (e.g., 'my-app[bot]').",
-			},
-			"agentAssignment": {
-				Type:        r.t("AgentAssignmentInput"),
-				Description: "Configuration for assigning an AI agent to this issue.",
-			},
-			"assignableId": {
-				Type:        graphql.NewNonNull(r.t("ID")),
-				Description: "The id of the assignable object to replace the assignees for.",
-			},
-			"assignees": {
-				Type:        graphql.NewList(graphql.NewNonNull(r.t("AssigneeUpdateInput"))),
-				Description: "An array of actors to set as assignees, each with optional rationale or\nsuggest flag. Mutually exclusive with `actorIds` and `actorLogins`.",
-			},
-			"clientMutationId": {
-				Type:        r.t("String"),
-				Description: "A unique identifier for the client performing the mutation.",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineReplaceActorsForAssignablePayload() {
-	r.object("ReplaceActorsForAssignablePayload", "Autogenerated return type of ReplaceActorsForAssignable.", nil, func() graphql.Fields {
-		return graphql.Fields{
-			"assignable": {
-				Type:        r.t("Assignable"),
-				Description: "The item that was assigned.",
-			},
-			"clientMutationId": {
-				Type:        r.t("String"),
-				Description: "A unique identifier for the client performing the mutation.",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineRepoAccessAuditEntry() {
-	r.object("RepoAccessAuditEntry", "Audit log entry for a repo.access event.", []string{"AuditEntry", "Node", "OrganizationAuditEntryData", "RepositoryAuditEntryData"}, func() graphql.Fields {
-		return graphql.Fields{
-			"action": {
-				Type:              graphql.NewNonNull(r.t("String")),
-				Description:       "The action name",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actor": {
-				Type:              r.t("AuditEntryActor"),
-				Description:       "The user who initiated the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorIp": {
-				Type:              r.t("String"),
-				Description:       "The IP address of the actor",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorLocation": {
-				Type:              r.t("ActorLocation"),
-				Description:       "A readable representation of the actor's location",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorLogin": {
-				Type:              r.t("String"),
-				Description:       "The username of the user who initiated the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorResourcePath": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP path for the actor.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorUrl": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP URL for the actor.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"createdAt": {
-				Type:              graphql.NewNonNull(r.t("PreciseDateTime")),
-				Description:       "The time the action was initiated",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"id": {
-				Type:        graphql.NewNonNull(r.t("ID")),
-				Description: "The Node ID of the RepoAccessAuditEntry object",
-			},
-			"operationType": {
-				Type:              r.t("OperationType"),
-				Description:       "The corresponding operation type for the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organization": {
-				Type:              r.t("Organization"),
-				Description:       "The Organization associated with the Audit Entry.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organizationName": {
-				Type:              r.t("String"),
-				Description:       "The name of the Organization.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organizationResourcePath": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP path for the organization",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organizationUrl": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP URL for the organization",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"repository": {
-				Type:        r.t("Repository"),
-				Description: "The repository associated with the action",
-			},
-			"repositoryName": {
-				Type:        r.t("String"),
-				Description: "The name of the repository",
-			},
-			"repositoryResourcePath": {
-				Type:        r.t("URI"),
-				Description: "The HTTP path for the repository",
-			},
-			"repositoryUrl": {
-				Type:        r.t("URI"),
-				Description: "The HTTP URL for the repository",
-			},
-			"user": {
-				Type:              r.t("User"),
-				Description:       "The user affected by the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"userLogin": {
-				Type:              r.t("String"),
-				Description:       "For actions involving two users, the actor is the initiator and the user is the affected user.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"userResourcePath": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP path for the user.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"userUrl": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP URL for the user.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"visibility": {
-				Type:              r.t("RepoAccessAuditEntryVisibility"),
-				Description:       "The visibility of the repository",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineRepoAccessAuditEntryVisibility() {
-	r.enum("RepoAccessAuditEntryVisibility", "The privacy of a repository", graphql.EnumValueConfigMap{
-		"INTERNAL": {
-			Value:       "INTERNAL",
-			Description: "The repository is visible only to users in the same enterprise.",
-		},
-		"PRIVATE": {
-			Value:       "PRIVATE",
-			Description: "The repository is visible only to those with explicit access.",
-		},
-		"PUBLIC": {
-			Value:       "PUBLIC",
-			Description: "The repository is visible to everyone.",
-		},
-	})
-}
-
-func (r *Registry) defineRepoAddMemberAuditEntry() {
-	r.object("RepoAddMemberAuditEntry", "Audit log entry for a repo.add_member event.", []string{"AuditEntry", "Node", "OrganizationAuditEntryData", "RepositoryAuditEntryData"}, func() graphql.Fields {
-		return graphql.Fields{
-			"action": {
-				Type:              graphql.NewNonNull(r.t("String")),
-				Description:       "The action name",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actor": {
-				Type:              r.t("AuditEntryActor"),
-				Description:       "The user who initiated the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorIp": {
-				Type:              r.t("String"),
-				Description:       "The IP address of the actor",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorLocation": {
-				Type:              r.t("ActorLocation"),
-				Description:       "A readable representation of the actor's location",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorLogin": {
-				Type:              r.t("String"),
-				Description:       "The username of the user who initiated the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorResourcePath": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP path for the actor.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorUrl": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP URL for the actor.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"createdAt": {
-				Type:              graphql.NewNonNull(r.t("PreciseDateTime")),
-				Description:       "The time the action was initiated",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"id": {
-				Type:        graphql.NewNonNull(r.t("ID")),
-				Description: "The Node ID of the RepoAddMemberAuditEntry object",
-			},
-			"operationType": {
-				Type:              r.t("OperationType"),
-				Description:       "The corresponding operation type for the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organization": {
-				Type:              r.t("Organization"),
-				Description:       "The Organization associated with the Audit Entry.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organizationName": {
-				Type:              r.t("String"),
-				Description:       "The name of the Organization.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organizationResourcePath": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP path for the organization",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organizationUrl": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP URL for the organization",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"repository": {
-				Type:        r.t("Repository"),
-				Description: "The repository associated with the action",
-			},
-			"repositoryName": {
-				Type:        r.t("String"),
-				Description: "The name of the repository",
-			},
-			"repositoryResourcePath": {
-				Type:        r.t("URI"),
-				Description: "The HTTP path for the repository",
-			},
-			"repositoryUrl": {
-				Type:        r.t("URI"),
-				Description: "The HTTP URL for the repository",
-			},
-			"user": {
-				Type:              r.t("User"),
-				Description:       "The user affected by the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"userLogin": {
-				Type:              r.t("String"),
-				Description:       "For actions involving two users, the actor is the initiator and the user is the affected user.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"userResourcePath": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP path for the user.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"userUrl": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP URL for the user.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"visibility": {
-				Type:              r.t("RepoAddMemberAuditEntryVisibility"),
-				Description:       "The visibility of the repository",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineRepoAddMemberAuditEntryVisibility() {
-	r.enum("RepoAddMemberAuditEntryVisibility", "The privacy of a repository", graphql.EnumValueConfigMap{
-		"INTERNAL": {
-			Value:       "INTERNAL",
-			Description: "The repository is visible only to users in the same enterprise.",
-		},
-		"PRIVATE": {
-			Value:       "PRIVATE",
-			Description: "The repository is visible only to those with explicit access.",
-		},
-		"PUBLIC": {
-			Value:       "PUBLIC",
-			Description: "The repository is visible to everyone.",
-		},
-	})
-}
-
-func (r *Registry) defineRepoAddTopicAuditEntry() {
-	r.object("RepoAddTopicAuditEntry", "Audit log entry for a repo.add_topic event.", []string{"AuditEntry", "Node", "OrganizationAuditEntryData", "RepositoryAuditEntryData", "TopicAuditEntryData"}, func() graphql.Fields {
-		return graphql.Fields{
-			"action": {
-				Type:              graphql.NewNonNull(r.t("String")),
-				Description:       "The action name",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actor": {
-				Type:              r.t("AuditEntryActor"),
-				Description:       "The user who initiated the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorIp": {
-				Type:              r.t("String"),
-				Description:       "The IP address of the actor",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorLocation": {
-				Type:              r.t("ActorLocation"),
-				Description:       "A readable representation of the actor's location",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorLogin": {
-				Type:              r.t("String"),
-				Description:       "The username of the user who initiated the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorResourcePath": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP path for the actor.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorUrl": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP URL for the actor.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"createdAt": {
-				Type:              graphql.NewNonNull(r.t("PreciseDateTime")),
-				Description:       "The time the action was initiated",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"id": {
-				Type:        graphql.NewNonNull(r.t("ID")),
-				Description: "The Node ID of the RepoAddTopicAuditEntry object",
-			},
-			"operationType": {
-				Type:              r.t("OperationType"),
-				Description:       "The corresponding operation type for the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organization": {
-				Type:              r.t("Organization"),
-				Description:       "The Organization associated with the Audit Entry.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organizationName": {
-				Type:              r.t("String"),
-				Description:       "The name of the Organization.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organizationResourcePath": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP path for the organization",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organizationUrl": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP URL for the organization",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"repository": {
-				Type:        r.t("Repository"),
-				Description: "The repository associated with the action",
-			},
-			"repositoryName": {
-				Type:        r.t("String"),
-				Description: "The name of the repository",
-			},
-			"repositoryResourcePath": {
-				Type:        r.t("URI"),
-				Description: "The HTTP path for the repository",
-			},
-			"repositoryUrl": {
-				Type:        r.t("URI"),
-				Description: "The HTTP URL for the repository",
-			},
-			"topic": {
-				Type:        r.t("Topic"),
-				Description: "The name of the topic added to the repository",
-			},
-			"topicName": {
-				Type:        r.t("String"),
-				Description: "The name of the topic added to the repository",
-			},
-			"user": {
-				Type:              r.t("User"),
-				Description:       "The user affected by the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"userLogin": {
-				Type:              r.t("String"),
-				Description:       "For actions involving two users, the actor is the initiator and the user is the affected user.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"userResourcePath": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP path for the user.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"userUrl": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP URL for the user.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineRepoArchivedAuditEntry() {
-	r.object("RepoArchivedAuditEntry", "Audit log entry for a repo.archived event.", []string{"AuditEntry", "Node", "OrganizationAuditEntryData", "RepositoryAuditEntryData"}, func() graphql.Fields {
-		return graphql.Fields{
-			"action": {
-				Type:              graphql.NewNonNull(r.t("String")),
-				Description:       "The action name",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actor": {
-				Type:              r.t("AuditEntryActor"),
-				Description:       "The user who initiated the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorIp": {
-				Type:              r.t("String"),
-				Description:       "The IP address of the actor",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorLocation": {
-				Type:              r.t("ActorLocation"),
-				Description:       "A readable representation of the actor's location",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorLogin": {
-				Type:              r.t("String"),
-				Description:       "The username of the user who initiated the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorResourcePath": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP path for the actor.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorUrl": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP URL for the actor.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"createdAt": {
-				Type:              graphql.NewNonNull(r.t("PreciseDateTime")),
-				Description:       "The time the action was initiated",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"id": {
-				Type:        graphql.NewNonNull(r.t("ID")),
-				Description: "The Node ID of the RepoArchivedAuditEntry object",
-			},
-			"operationType": {
-				Type:              r.t("OperationType"),
-				Description:       "The corresponding operation type for the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organization": {
-				Type:              r.t("Organization"),
-				Description:       "The Organization associated with the Audit Entry.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organizationName": {
-				Type:              r.t("String"),
-				Description:       "The name of the Organization.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organizationResourcePath": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP path for the organization",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organizationUrl": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP URL for the organization",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"repository": {
-				Type:        r.t("Repository"),
-				Description: "The repository associated with the action",
-			},
-			"repositoryName": {
-				Type:        r.t("String"),
-				Description: "The name of the repository",
-			},
-			"repositoryResourcePath": {
-				Type:        r.t("URI"),
-				Description: "The HTTP path for the repository",
-			},
-			"repositoryUrl": {
-				Type:        r.t("URI"),
-				Description: "The HTTP URL for the repository",
-			},
-			"user": {
-				Type:              r.t("User"),
-				Description:       "The user affected by the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"userLogin": {
-				Type:              r.t("String"),
-				Description:       "For actions involving two users, the actor is the initiator and the user is the affected user.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"userResourcePath": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP path for the user.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"userUrl": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP URL for the user.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"visibility": {
-				Type:              r.t("RepoArchivedAuditEntryVisibility"),
-				Description:       "The visibility of the repository",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineRepoArchivedAuditEntryVisibility() {
-	r.enum("RepoArchivedAuditEntryVisibility", "The privacy of a repository", graphql.EnumValueConfigMap{
-		"INTERNAL": {
-			Value:       "INTERNAL",
-			Description: "The repository is visible only to users in the same enterprise.",
-		},
-		"PRIVATE": {
-			Value:       "PRIVATE",
-			Description: "The repository is visible only to those with explicit access.",
-		},
-		"PUBLIC": {
-			Value:       "PUBLIC",
-			Description: "The repository is visible to everyone.",
-		},
-	})
-}
-
-func (r *Registry) defineRepoChangeMergeSettingAuditEntry() {
-	r.object("RepoChangeMergeSettingAuditEntry", "Audit log entry for a repo.change_merge_setting event.", []string{"AuditEntry", "Node", "OrganizationAuditEntryData", "RepositoryAuditEntryData"}, func() graphql.Fields {
-		return graphql.Fields{
-			"action": {
-				Type:              graphql.NewNonNull(r.t("String")),
-				Description:       "The action name",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actor": {
-				Type:              r.t("AuditEntryActor"),
-				Description:       "The user who initiated the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorIp": {
-				Type:              r.t("String"),
-				Description:       "The IP address of the actor",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorLocation": {
-				Type:              r.t("ActorLocation"),
-				Description:       "A readable representation of the actor's location",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorLogin": {
-				Type:              r.t("String"),
-				Description:       "The username of the user who initiated the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorResourcePath": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP path for the actor.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorUrl": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP URL for the actor.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"createdAt": {
-				Type:              graphql.NewNonNull(r.t("PreciseDateTime")),
-				Description:       "The time the action was initiated",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"id": {
-				Type:        graphql.NewNonNull(r.t("ID")),
-				Description: "The Node ID of the RepoChangeMergeSettingAuditEntry object",
-			},
-			"isEnabled": {
-				Type:              r.t("Boolean"),
-				Description:       "Whether the change was to enable (true) or disable (false) the merge type",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"mergeType": {
-				Type:              r.t("RepoChangeMergeSettingAuditEntryMergeType"),
-				Description:       "The merge method affected by the change",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"operationType": {
-				Type:              r.t("OperationType"),
-				Description:       "The corresponding operation type for the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organization": {
-				Type:              r.t("Organization"),
-				Description:       "The Organization associated with the Audit Entry.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organizationName": {
-				Type:              r.t("String"),
-				Description:       "The name of the Organization.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organizationResourcePath": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP path for the organization",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organizationUrl": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP URL for the organization",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"repository": {
-				Type:        r.t("Repository"),
-				Description: "The repository associated with the action",
-			},
-			"repositoryName": {
-				Type:        r.t("String"),
-				Description: "The name of the repository",
-			},
-			"repositoryResourcePath": {
-				Type:        r.t("URI"),
-				Description: "The HTTP path for the repository",
-			},
-			"repositoryUrl": {
-				Type:        r.t("URI"),
-				Description: "The HTTP URL for the repository",
-			},
-			"user": {
-				Type:              r.t("User"),
-				Description:       "The user affected by the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"userLogin": {
-				Type:              r.t("String"),
-				Description:       "For actions involving two users, the actor is the initiator and the user is the affected user.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"userResourcePath": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP path for the user.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"userUrl": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP URL for the user.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineRepoChangeMergeSettingAuditEntryMergeType() {
-	r.enum("RepoChangeMergeSettingAuditEntryMergeType", "The merge options available for pull requests to this repository.", graphql.EnumValueConfigMap{
-		"MERGE": {
-			Value:       "MERGE",
-			Description: "The pull request is added to the base branch in a merge commit.",
-		},
-		"REBASE": {
-			Value:       "REBASE",
-			Description: "Commits from the pull request are added onto the base branch individually without a merge commit.",
-		},
-		"SQUASH": {
-			Value:       "SQUASH",
-			Description: "The pull request's commits are squashed into a single commit before they are merged to the base branch.",
-		},
-	})
-}
-
-func (r *Registry) defineRepoConfigDisableAnonymousGitAccessAuditEntry() {
-	r.object("RepoConfigDisableAnonymousGitAccessAuditEntry", "Audit log entry for a repo.config.disable_anonymous_git_access event.", []string{"AuditEntry", "Node", "OrganizationAuditEntryData", "RepositoryAuditEntryData"}, func() graphql.Fields {
-		return graphql.Fields{
-			"action": {
-				Type:              graphql.NewNonNull(r.t("String")),
-				Description:       "The action name",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actor": {
-				Type:              r.t("AuditEntryActor"),
-				Description:       "The user who initiated the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorIp": {
-				Type:              r.t("String"),
-				Description:       "The IP address of the actor",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorLocation": {
-				Type:              r.t("ActorLocation"),
-				Description:       "A readable representation of the actor's location",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorLogin": {
-				Type:              r.t("String"),
-				Description:       "The username of the user who initiated the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorResourcePath": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP path for the actor.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorUrl": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP URL for the actor.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"createdAt": {
-				Type:              graphql.NewNonNull(r.t("PreciseDateTime")),
-				Description:       "The time the action was initiated",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"id": {
-				Type:        graphql.NewNonNull(r.t("ID")),
-				Description: "The Node ID of the RepoConfigDisableAnonymousGitAccessAuditEntry object",
-			},
-			"operationType": {
-				Type:              r.t("OperationType"),
-				Description:       "The corresponding operation type for the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organization": {
-				Type:              r.t("Organization"),
-				Description:       "The Organization associated with the Audit Entry.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organizationName": {
-				Type:              r.t("String"),
-				Description:       "The name of the Organization.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organizationResourcePath": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP path for the organization",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organizationUrl": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP URL for the organization",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"repository": {
-				Type:        r.t("Repository"),
-				Description: "The repository associated with the action",
-			},
-			"repositoryName": {
-				Type:        r.t("String"),
-				Description: "The name of the repository",
-			},
-			"repositoryResourcePath": {
-				Type:        r.t("URI"),
-				Description: "The HTTP path for the repository",
-			},
-			"repositoryUrl": {
-				Type:        r.t("URI"),
-				Description: "The HTTP URL for the repository",
-			},
-			"user": {
-				Type:              r.t("User"),
-				Description:       "The user affected by the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"userLogin": {
-				Type:              r.t("String"),
-				Description:       "For actions involving two users, the actor is the initiator and the user is the affected user.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"userResourcePath": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP path for the user.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"userUrl": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP URL for the user.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineRepoConfigDisableCollaboratorsOnlyAuditEntry() {
-	r.object("RepoConfigDisableCollaboratorsOnlyAuditEntry", "Audit log entry for a repo.config.disable_collaborators_only event.", []string{"AuditEntry", "Node", "OrganizationAuditEntryData", "RepositoryAuditEntryData"}, func() graphql.Fields {
-		return graphql.Fields{
-			"action": {
-				Type:              graphql.NewNonNull(r.t("String")),
-				Description:       "The action name",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actor": {
-				Type:              r.t("AuditEntryActor"),
-				Description:       "The user who initiated the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorIp": {
-				Type:              r.t("String"),
-				Description:       "The IP address of the actor",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorLocation": {
-				Type:              r.t("ActorLocation"),
-				Description:       "A readable representation of the actor's location",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorLogin": {
-				Type:              r.t("String"),
-				Description:       "The username of the user who initiated the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorResourcePath": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP path for the actor.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorUrl": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP URL for the actor.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"createdAt": {
-				Type:              graphql.NewNonNull(r.t("PreciseDateTime")),
-				Description:       "The time the action was initiated",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"id": {
-				Type:        graphql.NewNonNull(r.t("ID")),
-				Description: "The Node ID of the RepoConfigDisableCollaboratorsOnlyAuditEntry object",
-			},
-			"operationType": {
-				Type:              r.t("OperationType"),
-				Description:       "The corresponding operation type for the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organization": {
-				Type:              r.t("Organization"),
-				Description:       "The Organization associated with the Audit Entry.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organizationName": {
-				Type:              r.t("String"),
-				Description:       "The name of the Organization.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organizationResourcePath": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP path for the organization",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organizationUrl": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP URL for the organization",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"repository": {
-				Type:        r.t("Repository"),
-				Description: "The repository associated with the action",
-			},
-			"repositoryName": {
-				Type:        r.t("String"),
-				Description: "The name of the repository",
-			},
-			"repositoryResourcePath": {
-				Type:        r.t("URI"),
-				Description: "The HTTP path for the repository",
-			},
-			"repositoryUrl": {
-				Type:        r.t("URI"),
-				Description: "The HTTP URL for the repository",
-			},
-			"user": {
-				Type:              r.t("User"),
-				Description:       "The user affected by the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"userLogin": {
-				Type:              r.t("String"),
-				Description:       "For actions involving two users, the actor is the initiator and the user is the affected user.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"userResourcePath": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP path for the user.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"userUrl": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP URL for the user.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineRepoConfigDisableContributorsOnlyAuditEntry() {
-	r.object("RepoConfigDisableContributorsOnlyAuditEntry", "Audit log entry for a repo.config.disable_contributors_only event.", []string{"AuditEntry", "Node", "OrganizationAuditEntryData", "RepositoryAuditEntryData"}, func() graphql.Fields {
-		return graphql.Fields{
-			"action": {
-				Type:              graphql.NewNonNull(r.t("String")),
-				Description:       "The action name",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actor": {
-				Type:              r.t("AuditEntryActor"),
-				Description:       "The user who initiated the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorIp": {
-				Type:              r.t("String"),
-				Description:       "The IP address of the actor",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorLocation": {
-				Type:              r.t("ActorLocation"),
-				Description:       "A readable representation of the actor's location",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorLogin": {
-				Type:              r.t("String"),
-				Description:       "The username of the user who initiated the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorResourcePath": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP path for the actor.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorUrl": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP URL for the actor.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"createdAt": {
-				Type:              graphql.NewNonNull(r.t("PreciseDateTime")),
-				Description:       "The time the action was initiated",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"id": {
-				Type:        graphql.NewNonNull(r.t("ID")),
-				Description: "The Node ID of the RepoConfigDisableContributorsOnlyAuditEntry object",
-			},
-			"operationType": {
-				Type:              r.t("OperationType"),
-				Description:       "The corresponding operation type for the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organization": {
-				Type:              r.t("Organization"),
-				Description:       "The Organization associated with the Audit Entry.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organizationName": {
-				Type:              r.t("String"),
-				Description:       "The name of the Organization.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organizationResourcePath": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP path for the organization",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organizationUrl": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP URL for the organization",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"repository": {
-				Type:        r.t("Repository"),
-				Description: "The repository associated with the action",
-			},
-			"repositoryName": {
-				Type:        r.t("String"),
-				Description: "The name of the repository",
-			},
-			"repositoryResourcePath": {
-				Type:        r.t("URI"),
-				Description: "The HTTP path for the repository",
-			},
-			"repositoryUrl": {
-				Type:        r.t("URI"),
-				Description: "The HTTP URL for the repository",
-			},
-			"user": {
-				Type:              r.t("User"),
-				Description:       "The user affected by the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"userLogin": {
-				Type:              r.t("String"),
-				Description:       "For actions involving two users, the actor is the initiator and the user is the affected user.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"userResourcePath": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP path for the user.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"userUrl": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP URL for the user.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineRepoConfigDisableSockpuppetDisallowedAuditEntry() {
-	r.object("RepoConfigDisableSockpuppetDisallowedAuditEntry", "Audit log entry for a repo.config.disable_sockpuppet_disallowed event.", []string{"AuditEntry", "Node", "OrganizationAuditEntryData", "RepositoryAuditEntryData"}, func() graphql.Fields {
-		return graphql.Fields{
-			"action": {
-				Type:              graphql.NewNonNull(r.t("String")),
-				Description:       "The action name",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actor": {
-				Type:              r.t("AuditEntryActor"),
-				Description:       "The user who initiated the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorIp": {
-				Type:              r.t("String"),
-				Description:       "The IP address of the actor",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorLocation": {
-				Type:              r.t("ActorLocation"),
-				Description:       "A readable representation of the actor's location",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorLogin": {
-				Type:              r.t("String"),
-				Description:       "The username of the user who initiated the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorResourcePath": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP path for the actor.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorUrl": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP URL for the actor.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"createdAt": {
-				Type:              graphql.NewNonNull(r.t("PreciseDateTime")),
-				Description:       "The time the action was initiated",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"id": {
-				Type:        graphql.NewNonNull(r.t("ID")),
-				Description: "The Node ID of the RepoConfigDisableSockpuppetDisallowedAuditEntry object",
-			},
-			"operationType": {
-				Type:              r.t("OperationType"),
-				Description:       "The corresponding operation type for the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organization": {
-				Type:              r.t("Organization"),
-				Description:       "The Organization associated with the Audit Entry.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organizationName": {
-				Type:              r.t("String"),
-				Description:       "The name of the Organization.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organizationResourcePath": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP path for the organization",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organizationUrl": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP URL for the organization",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"repository": {
-				Type:        r.t("Repository"),
-				Description: "The repository associated with the action",
-			},
-			"repositoryName": {
-				Type:        r.t("String"),
-				Description: "The name of the repository",
-			},
-			"repositoryResourcePath": {
-				Type:        r.t("URI"),
-				Description: "The HTTP path for the repository",
-			},
-			"repositoryUrl": {
-				Type:        r.t("URI"),
-				Description: "The HTTP URL for the repository",
-			},
-			"user": {
-				Type:              r.t("User"),
-				Description:       "The user affected by the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"userLogin": {
-				Type:              r.t("String"),
-				Description:       "For actions involving two users, the actor is the initiator and the user is the affected user.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"userResourcePath": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP path for the user.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"userUrl": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP URL for the user.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineRepoConfigEnableAnonymousGitAccessAuditEntry() {
-	r.object("RepoConfigEnableAnonymousGitAccessAuditEntry", "Audit log entry for a repo.config.enable_anonymous_git_access event.", []string{"AuditEntry", "Node", "OrganizationAuditEntryData", "RepositoryAuditEntryData"}, func() graphql.Fields {
-		return graphql.Fields{
-			"action": {
-				Type:              graphql.NewNonNull(r.t("String")),
-				Description:       "The action name",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actor": {
-				Type:              r.t("AuditEntryActor"),
-				Description:       "The user who initiated the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorIp": {
-				Type:              r.t("String"),
-				Description:       "The IP address of the actor",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorLocation": {
-				Type:              r.t("ActorLocation"),
-				Description:       "A readable representation of the actor's location",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorLogin": {
-				Type:              r.t("String"),
-				Description:       "The username of the user who initiated the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorResourcePath": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP path for the actor.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorUrl": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP URL for the actor.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"createdAt": {
-				Type:              graphql.NewNonNull(r.t("PreciseDateTime")),
-				Description:       "The time the action was initiated",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"id": {
-				Type:        graphql.NewNonNull(r.t("ID")),
-				Description: "The Node ID of the RepoConfigEnableAnonymousGitAccessAuditEntry object",
-			},
-			"operationType": {
-				Type:              r.t("OperationType"),
-				Description:       "The corresponding operation type for the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organization": {
-				Type:              r.t("Organization"),
-				Description:       "The Organization associated with the Audit Entry.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organizationName": {
-				Type:              r.t("String"),
-				Description:       "The name of the Organization.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organizationResourcePath": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP path for the organization",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organizationUrl": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP URL for the organization",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"repository": {
-				Type:        r.t("Repository"),
-				Description: "The repository associated with the action",
-			},
-			"repositoryName": {
-				Type:        r.t("String"),
-				Description: "The name of the repository",
-			},
-			"repositoryResourcePath": {
-				Type:        r.t("URI"),
-				Description: "The HTTP path for the repository",
-			},
-			"repositoryUrl": {
-				Type:        r.t("URI"),
-				Description: "The HTTP URL for the repository",
-			},
-			"user": {
-				Type:              r.t("User"),
-				Description:       "The user affected by the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"userLogin": {
-				Type:              r.t("String"),
-				Description:       "For actions involving two users, the actor is the initiator and the user is the affected user.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"userResourcePath": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP path for the user.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"userUrl": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP URL for the user.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineRepoConfigEnableCollaboratorsOnlyAuditEntry() {
-	r.object("RepoConfigEnableCollaboratorsOnlyAuditEntry", "Audit log entry for a repo.config.enable_collaborators_only event.", []string{"AuditEntry", "Node", "OrganizationAuditEntryData", "RepositoryAuditEntryData"}, func() graphql.Fields {
-		return graphql.Fields{
-			"action": {
-				Type:              graphql.NewNonNull(r.t("String")),
-				Description:       "The action name",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actor": {
-				Type:              r.t("AuditEntryActor"),
-				Description:       "The user who initiated the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorIp": {
-				Type:              r.t("String"),
-				Description:       "The IP address of the actor",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorLocation": {
-				Type:              r.t("ActorLocation"),
-				Description:       "A readable representation of the actor's location",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorLogin": {
-				Type:              r.t("String"),
-				Description:       "The username of the user who initiated the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorResourcePath": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP path for the actor.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorUrl": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP URL for the actor.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"createdAt": {
-				Type:              graphql.NewNonNull(r.t("PreciseDateTime")),
-				Description:       "The time the action was initiated",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"id": {
-				Type:        graphql.NewNonNull(r.t("ID")),
-				Description: "The Node ID of the RepoConfigEnableCollaboratorsOnlyAuditEntry object",
-			},
-			"operationType": {
-				Type:              r.t("OperationType"),
-				Description:       "The corresponding operation type for the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organization": {
-				Type:              r.t("Organization"),
-				Description:       "The Organization associated with the Audit Entry.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organizationName": {
-				Type:              r.t("String"),
-				Description:       "The name of the Organization.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organizationResourcePath": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP path for the organization",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organizationUrl": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP URL for the organization",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"repository": {
-				Type:        r.t("Repository"),
-				Description: "The repository associated with the action",
-			},
-			"repositoryName": {
-				Type:        r.t("String"),
-				Description: "The name of the repository",
-			},
-			"repositoryResourcePath": {
-				Type:        r.t("URI"),
-				Description: "The HTTP path for the repository",
-			},
-			"repositoryUrl": {
-				Type:        r.t("URI"),
-				Description: "The HTTP URL for the repository",
-			},
-			"user": {
-				Type:              r.t("User"),
-				Description:       "The user affected by the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"userLogin": {
-				Type:              r.t("String"),
-				Description:       "For actions involving two users, the actor is the initiator and the user is the affected user.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"userResourcePath": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP path for the user.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"userUrl": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP URL for the user.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineRepoConfigEnableContributorsOnlyAuditEntry() {
-	r.object("RepoConfigEnableContributorsOnlyAuditEntry", "Audit log entry for a repo.config.enable_contributors_only event.", []string{"AuditEntry", "Node", "OrganizationAuditEntryData", "RepositoryAuditEntryData"}, func() graphql.Fields {
-		return graphql.Fields{
-			"action": {
-				Type:              graphql.NewNonNull(r.t("String")),
-				Description:       "The action name",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actor": {
-				Type:              r.t("AuditEntryActor"),
-				Description:       "The user who initiated the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorIp": {
-				Type:              r.t("String"),
-				Description:       "The IP address of the actor",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorLocation": {
-				Type:              r.t("ActorLocation"),
-				Description:       "A readable representation of the actor's location",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorLogin": {
-				Type:              r.t("String"),
-				Description:       "The username of the user who initiated the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorResourcePath": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP path for the actor.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorUrl": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP URL for the actor.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"createdAt": {
-				Type:              graphql.NewNonNull(r.t("PreciseDateTime")),
-				Description:       "The time the action was initiated",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"id": {
-				Type:        graphql.NewNonNull(r.t("ID")),
-				Description: "The Node ID of the RepoConfigEnableContributorsOnlyAuditEntry object",
-			},
-			"operationType": {
-				Type:              r.t("OperationType"),
-				Description:       "The corresponding operation type for the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organization": {
-				Type:              r.t("Organization"),
-				Description:       "The Organization associated with the Audit Entry.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organizationName": {
-				Type:              r.t("String"),
-				Description:       "The name of the Organization.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organizationResourcePath": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP path for the organization",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organizationUrl": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP URL for the organization",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"repository": {
-				Type:        r.t("Repository"),
-				Description: "The repository associated with the action",
-			},
-			"repositoryName": {
-				Type:        r.t("String"),
-				Description: "The name of the repository",
-			},
-			"repositoryResourcePath": {
-				Type:        r.t("URI"),
-				Description: "The HTTP path for the repository",
-			},
-			"repositoryUrl": {
-				Type:        r.t("URI"),
-				Description: "The HTTP URL for the repository",
-			},
-			"user": {
-				Type:              r.t("User"),
-				Description:       "The user affected by the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"userLogin": {
-				Type:              r.t("String"),
-				Description:       "For actions involving two users, the actor is the initiator and the user is the affected user.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"userResourcePath": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP path for the user.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"userUrl": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP URL for the user.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineRepoConfigEnableSockpuppetDisallowedAuditEntry() {
-	r.object("RepoConfigEnableSockpuppetDisallowedAuditEntry", "Audit log entry for a repo.config.enable_sockpuppet_disallowed event.", []string{"AuditEntry", "Node", "OrganizationAuditEntryData", "RepositoryAuditEntryData"}, func() graphql.Fields {
-		return graphql.Fields{
-			"action": {
-				Type:              graphql.NewNonNull(r.t("String")),
-				Description:       "The action name",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actor": {
-				Type:              r.t("AuditEntryActor"),
-				Description:       "The user who initiated the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorIp": {
-				Type:              r.t("String"),
-				Description:       "The IP address of the actor",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorLocation": {
-				Type:              r.t("ActorLocation"),
-				Description:       "A readable representation of the actor's location",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorLogin": {
-				Type:              r.t("String"),
-				Description:       "The username of the user who initiated the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorResourcePath": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP path for the actor.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorUrl": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP URL for the actor.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"createdAt": {
-				Type:              graphql.NewNonNull(r.t("PreciseDateTime")),
-				Description:       "The time the action was initiated",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"id": {
-				Type:        graphql.NewNonNull(r.t("ID")),
-				Description: "The Node ID of the RepoConfigEnableSockpuppetDisallowedAuditEntry object",
-			},
-			"operationType": {
-				Type:              r.t("OperationType"),
-				Description:       "The corresponding operation type for the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organization": {
-				Type:              r.t("Organization"),
-				Description:       "The Organization associated with the Audit Entry.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organizationName": {
-				Type:              r.t("String"),
-				Description:       "The name of the Organization.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organizationResourcePath": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP path for the organization",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organizationUrl": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP URL for the organization",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"repository": {
-				Type:        r.t("Repository"),
-				Description: "The repository associated with the action",
-			},
-			"repositoryName": {
-				Type:        r.t("String"),
-				Description: "The name of the repository",
-			},
-			"repositoryResourcePath": {
-				Type:        r.t("URI"),
-				Description: "The HTTP path for the repository",
-			},
-			"repositoryUrl": {
-				Type:        r.t("URI"),
-				Description: "The HTTP URL for the repository",
-			},
-			"user": {
-				Type:              r.t("User"),
-				Description:       "The user affected by the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"userLogin": {
-				Type:              r.t("String"),
-				Description:       "For actions involving two users, the actor is the initiator and the user is the affected user.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"userResourcePath": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP path for the user.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"userUrl": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP URL for the user.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineRepoConfigLockAnonymousGitAccessAuditEntry() {
-	r.object("RepoConfigLockAnonymousGitAccessAuditEntry", "Audit log entry for a repo.config.lock_anonymous_git_access event.", []string{"AuditEntry", "Node", "OrganizationAuditEntryData", "RepositoryAuditEntryData"}, func() graphql.Fields {
-		return graphql.Fields{
-			"action": {
-				Type:              graphql.NewNonNull(r.t("String")),
-				Description:       "The action name",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actor": {
-				Type:              r.t("AuditEntryActor"),
-				Description:       "The user who initiated the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorIp": {
-				Type:              r.t("String"),
-				Description:       "The IP address of the actor",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorLocation": {
-				Type:              r.t("ActorLocation"),
-				Description:       "A readable representation of the actor's location",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorLogin": {
-				Type:              r.t("String"),
-				Description:       "The username of the user who initiated the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorResourcePath": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP path for the actor.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorUrl": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP URL for the actor.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"createdAt": {
-				Type:              graphql.NewNonNull(r.t("PreciseDateTime")),
-				Description:       "The time the action was initiated",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"id": {
-				Type:        graphql.NewNonNull(r.t("ID")),
-				Description: "The Node ID of the RepoConfigLockAnonymousGitAccessAuditEntry object",
-			},
-			"operationType": {
-				Type:              r.t("OperationType"),
-				Description:       "The corresponding operation type for the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organization": {
-				Type:              r.t("Organization"),
-				Description:       "The Organization associated with the Audit Entry.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organizationName": {
-				Type:              r.t("String"),
-				Description:       "The name of the Organization.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organizationResourcePath": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP path for the organization",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organizationUrl": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP URL for the organization",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"repository": {
-				Type:        r.t("Repository"),
-				Description: "The repository associated with the action",
-			},
-			"repositoryName": {
-				Type:        r.t("String"),
-				Description: "The name of the repository",
-			},
-			"repositoryResourcePath": {
-				Type:        r.t("URI"),
-				Description: "The HTTP path for the repository",
-			},
-			"repositoryUrl": {
-				Type:        r.t("URI"),
-				Description: "The HTTP URL for the repository",
-			},
-			"user": {
-				Type:              r.t("User"),
-				Description:       "The user affected by the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"userLogin": {
-				Type:              r.t("String"),
-				Description:       "For actions involving two users, the actor is the initiator and the user is the affected user.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"userResourcePath": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP path for the user.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"userUrl": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP URL for the user.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineRepoConfigUnlockAnonymousGitAccessAuditEntry() {
-	r.object("RepoConfigUnlockAnonymousGitAccessAuditEntry", "Audit log entry for a repo.config.unlock_anonymous_git_access event.", []string{"AuditEntry", "Node", "OrganizationAuditEntryData", "RepositoryAuditEntryData"}, func() graphql.Fields {
-		return graphql.Fields{
-			"action": {
-				Type:              graphql.NewNonNull(r.t("String")),
-				Description:       "The action name",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actor": {
-				Type:              r.t("AuditEntryActor"),
-				Description:       "The user who initiated the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorIp": {
-				Type:              r.t("String"),
-				Description:       "The IP address of the actor",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorLocation": {
-				Type:              r.t("ActorLocation"),
-				Description:       "A readable representation of the actor's location",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorLogin": {
-				Type:              r.t("String"),
-				Description:       "The username of the user who initiated the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorResourcePath": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP path for the actor.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorUrl": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP URL for the actor.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"createdAt": {
-				Type:              graphql.NewNonNull(r.t("PreciseDateTime")),
-				Description:       "The time the action was initiated",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"id": {
-				Type:        graphql.NewNonNull(r.t("ID")),
-				Description: "The Node ID of the RepoConfigUnlockAnonymousGitAccessAuditEntry object",
-			},
-			"operationType": {
-				Type:              r.t("OperationType"),
-				Description:       "The corresponding operation type for the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organization": {
-				Type:              r.t("Organization"),
-				Description:       "The Organization associated with the Audit Entry.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organizationName": {
-				Type:              r.t("String"),
-				Description:       "The name of the Organization.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organizationResourcePath": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP path for the organization",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organizationUrl": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP URL for the organization",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"repository": {
-				Type:        r.t("Repository"),
-				Description: "The repository associated with the action",
-			},
-			"repositoryName": {
-				Type:        r.t("String"),
-				Description: "The name of the repository",
-			},
-			"repositoryResourcePath": {
-				Type:        r.t("URI"),
-				Description: "The HTTP path for the repository",
-			},
-			"repositoryUrl": {
-				Type:        r.t("URI"),
-				Description: "The HTTP URL for the repository",
-			},
-			"user": {
-				Type:              r.t("User"),
-				Description:       "The user affected by the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"userLogin": {
-				Type:              r.t("String"),
-				Description:       "For actions involving two users, the actor is the initiator and the user is the affected user.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"userResourcePath": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP path for the user.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"userUrl": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP URL for the user.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineRepoCreateAuditEntry() {
-	r.object("RepoCreateAuditEntry", "Audit log entry for a repo.create event.", []string{"AuditEntry", "Node", "OrganizationAuditEntryData", "RepositoryAuditEntryData"}, func() graphql.Fields {
-		return graphql.Fields{
-			"action": {
-				Type:              graphql.NewNonNull(r.t("String")),
-				Description:       "The action name",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actor": {
-				Type:              r.t("AuditEntryActor"),
-				Description:       "The user who initiated the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorIp": {
-				Type:              r.t("String"),
-				Description:       "The IP address of the actor",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorLocation": {
-				Type:              r.t("ActorLocation"),
-				Description:       "A readable representation of the actor's location",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorLogin": {
-				Type:              r.t("String"),
-				Description:       "The username of the user who initiated the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorResourcePath": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP path for the actor.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorUrl": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP URL for the actor.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"createdAt": {
-				Type:              graphql.NewNonNull(r.t("PreciseDateTime")),
-				Description:       "The time the action was initiated",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"forkParentName": {
-				Type:              r.t("String"),
-				Description:       "The name of the parent repository for this forked repository.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"forkSourceName": {
-				Type:              r.t("String"),
-				Description:       "The name of the root repository for this network.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"id": {
-				Type:        graphql.NewNonNull(r.t("ID")),
-				Description: "The Node ID of the RepoCreateAuditEntry object",
-			},
-			"operationType": {
-				Type:              r.t("OperationType"),
-				Description:       "The corresponding operation type for the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organization": {
-				Type:              r.t("Organization"),
-				Description:       "The Organization associated with the Audit Entry.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organizationName": {
-				Type:              r.t("String"),
-				Description:       "The name of the Organization.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organizationResourcePath": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP path for the organization",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organizationUrl": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP URL for the organization",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"repository": {
-				Type:        r.t("Repository"),
-				Description: "The repository associated with the action",
-			},
-			"repositoryName": {
-				Type:        r.t("String"),
-				Description: "The name of the repository",
-			},
-			"repositoryResourcePath": {
-				Type:        r.t("URI"),
-				Description: "The HTTP path for the repository",
-			},
-			"repositoryUrl": {
-				Type:        r.t("URI"),
-				Description: "The HTTP URL for the repository",
-			},
-			"user": {
-				Type:              r.t("User"),
-				Description:       "The user affected by the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"userLogin": {
-				Type:              r.t("String"),
-				Description:       "For actions involving two users, the actor is the initiator and the user is the affected user.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"userResourcePath": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP path for the user.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"userUrl": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP URL for the user.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"visibility": {
-				Type:              r.t("RepoCreateAuditEntryVisibility"),
-				Description:       "The visibility of the repository",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineRepoCreateAuditEntryVisibility() {
-	r.enum("RepoCreateAuditEntryVisibility", "The privacy of a repository", graphql.EnumValueConfigMap{
-		"INTERNAL": {
-			Value:       "INTERNAL",
-			Description: "The repository is visible only to users in the same enterprise.",
-		},
-		"PRIVATE": {
-			Value:       "PRIVATE",
-			Description: "The repository is visible only to those with explicit access.",
-		},
-		"PUBLIC": {
-			Value:       "PUBLIC",
-			Description: "The repository is visible to everyone.",
-		},
-	})
-}
-
-func (r *Registry) defineRepoDestroyAuditEntry() {
-	r.object("RepoDestroyAuditEntry", "Audit log entry for a repo.destroy event.", []string{"AuditEntry", "Node", "OrganizationAuditEntryData", "RepositoryAuditEntryData"}, func() graphql.Fields {
-		return graphql.Fields{
-			"action": {
-				Type:              graphql.NewNonNull(r.t("String")),
-				Description:       "The action name",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actor": {
-				Type:              r.t("AuditEntryActor"),
-				Description:       "The user who initiated the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorIp": {
-				Type:              r.t("String"),
-				Description:       "The IP address of the actor",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorLocation": {
-				Type:              r.t("ActorLocation"),
-				Description:       "A readable representation of the actor's location",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorLogin": {
-				Type:              r.t("String"),
-				Description:       "The username of the user who initiated the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorResourcePath": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP path for the actor.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorUrl": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP URL for the actor.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"createdAt": {
-				Type:              graphql.NewNonNull(r.t("PreciseDateTime")),
-				Description:       "The time the action was initiated",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"id": {
-				Type:        graphql.NewNonNull(r.t("ID")),
-				Description: "The Node ID of the RepoDestroyAuditEntry object",
-			},
-			"operationType": {
-				Type:              r.t("OperationType"),
-				Description:       "The corresponding operation type for the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organization": {
-				Type:              r.t("Organization"),
-				Description:       "The Organization associated with the Audit Entry.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organizationName": {
-				Type:              r.t("String"),
-				Description:       "The name of the Organization.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organizationResourcePath": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP path for the organization",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organizationUrl": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP URL for the organization",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"repository": {
-				Type:        r.t("Repository"),
-				Description: "The repository associated with the action",
-			},
-			"repositoryName": {
-				Type:        r.t("String"),
-				Description: "The name of the repository",
-			},
-			"repositoryResourcePath": {
-				Type:        r.t("URI"),
-				Description: "The HTTP path for the repository",
-			},
-			"repositoryUrl": {
-				Type:        r.t("URI"),
-				Description: "The HTTP URL for the repository",
-			},
-			"user": {
-				Type:              r.t("User"),
-				Description:       "The user affected by the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"userLogin": {
-				Type:              r.t("String"),
-				Description:       "For actions involving two users, the actor is the initiator and the user is the affected user.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"userResourcePath": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP path for the user.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"userUrl": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP URL for the user.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"visibility": {
-				Type:              r.t("RepoDestroyAuditEntryVisibility"),
-				Description:       "The visibility of the repository",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineRepoDestroyAuditEntryVisibility() {
-	r.enum("RepoDestroyAuditEntryVisibility", "The privacy of a repository", graphql.EnumValueConfigMap{
-		"INTERNAL": {
-			Value:       "INTERNAL",
-			Description: "The repository is visible only to users in the same enterprise.",
-		},
-		"PRIVATE": {
-			Value:       "PRIVATE",
-			Description: "The repository is visible only to those with explicit access.",
-		},
-		"PUBLIC": {
-			Value:       "PUBLIC",
-			Description: "The repository is visible to everyone.",
-		},
-	})
-}
-
-func (r *Registry) defineRepoRemoveMemberAuditEntry() {
-	r.object("RepoRemoveMemberAuditEntry", "Audit log entry for a repo.remove_member event.", []string{"AuditEntry", "Node", "OrganizationAuditEntryData", "RepositoryAuditEntryData"}, func() graphql.Fields {
-		return graphql.Fields{
-			"action": {
-				Type:              graphql.NewNonNull(r.t("String")),
-				Description:       "The action name",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actor": {
-				Type:              r.t("AuditEntryActor"),
-				Description:       "The user who initiated the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorIp": {
-				Type:              r.t("String"),
-				Description:       "The IP address of the actor",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorLocation": {
-				Type:              r.t("ActorLocation"),
-				Description:       "A readable representation of the actor's location",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorLogin": {
-				Type:              r.t("String"),
-				Description:       "The username of the user who initiated the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorResourcePath": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP path for the actor.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"actorUrl": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP URL for the actor.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"createdAt": {
-				Type:              graphql.NewNonNull(r.t("PreciseDateTime")),
-				Description:       "The time the action was initiated",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"id": {
-				Type:        graphql.NewNonNull(r.t("ID")),
-				Description: "The Node ID of the RepoRemoveMemberAuditEntry object",
-			},
-			"operationType": {
-				Type:              r.t("OperationType"),
-				Description:       "The corresponding operation type for the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organization": {
-				Type:              r.t("Organization"),
-				Description:       "The Organization associated with the Audit Entry.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organizationName": {
-				Type:              r.t("String"),
-				Description:       "The name of the Organization.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organizationResourcePath": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP path for the organization",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"organizationUrl": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP URL for the organization",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"repository": {
-				Type:        r.t("Repository"),
-				Description: "The repository associated with the action",
-			},
-			"repositoryName": {
-				Type:        r.t("String"),
-				Description: "The name of the repository",
-			},
-			"repositoryResourcePath": {
-				Type:        r.t("URI"),
-				Description: "The HTTP path for the repository",
-			},
-			"repositoryUrl": {
-				Type:        r.t("URI"),
-				Description: "The HTTP URL for the repository",
-			},
-			"user": {
-				Type:              r.t("User"),
-				Description:       "The user affected by the action",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"userLogin": {
-				Type:              r.t("String"),
-				Description:       "For actions involving two users, the actor is the initiator and the user is the affected user.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"userResourcePath": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP path for the user.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"userUrl": {
-				Type:              r.t("URI"),
-				Description:       "The HTTP URL for the user.",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
-			},
-			"visibility": {
-				Type:              r.t("RepoRemoveMemberAuditEntryVisibility"),
-				Description:       "The visibility of the repository",
-				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
 			},
 		}
 	})

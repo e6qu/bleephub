@@ -70,6 +70,8 @@ const (
 // The *bool member-privilege fields are pointers because nil means "GitHub's
 // default for that field", not false.
 type Org struct {
+	CopilotReview CopilotOrgReviewSettings `json:"copilot_review,omitzero"`
+
 	ID          int    `json:"id"`
 	NodeID      string `json:"node_id"`
 	Login       string `json:"login"`
@@ -116,6 +118,8 @@ type Membership struct {
 
 // Team represents a team within an organization.
 type Team struct {
+	CopilotCustomization []byte `json:"copilot_customization,omitempty"`
+
 	ID                  int                       `json:"id"`
 	NodeID              string                    `json:"node_id"`
 	OrgID               int                       `json:"org_id"`
@@ -223,6 +227,7 @@ func cloneOrg(o *Org) *Org {
 		return nil
 	}
 	clone := *o
+	clone.CopilotReview.Runner.Labels = append([]string(nil), o.CopilotReview.Runner.Labels...)
 	dup := func(p *bool) *bool {
 		if p == nil {
 			return nil
@@ -921,6 +926,7 @@ func cloneTeam(t *Team) *Team {
 		return nil
 	}
 	clone := *t
+	clone.CopilotCustomization = append([]byte(nil), t.CopilotCustomization...)
 	if t.MemberIDs != nil {
 		clone.MemberIDs = append([]int(nil), t.MemberIDs...)
 	}

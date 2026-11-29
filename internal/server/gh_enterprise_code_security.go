@@ -37,6 +37,7 @@ type enterpriseCodeSecurityConfigRequest struct {
 	} `json:"dependency_graph_autosubmit_action_options"`
 	DependabotAlerts          *string `json:"dependabot_alerts"`
 	DependabotSecurityUpdates *string `json:"dependabot_security_updates"`
+	DependabotReachability    *string `json:"dependabot_reachability"`
 	CodeScanningOptions       *struct {
 		AllowAdvanced *bool `json:"allow_advanced"`
 	} `json:"code_scanning_options"`
@@ -45,16 +46,17 @@ type enterpriseCodeSecurityConfigRequest struct {
 		RunnerType  *string `json:"runner_type"`
 		RunnerLabel *string `json:"runner_label"`
 	} `json:"code_scanning_default_setup_options"`
-	CodeScanningDelegatedAlertDismissal   *string `json:"code_scanning_delegated_alert_dismissal"`
-	SecretScanning                        *string `json:"secret_scanning"`
-	SecretScanningPushProtection          *string `json:"secret_scanning_push_protection"`
-	SecretScanningValidityChecks          *string `json:"secret_scanning_validity_checks"`
-	SecretScanningNonProviderPatterns     *string `json:"secret_scanning_non_provider_patterns"`
-	SecretScanningGenericSecrets          *string `json:"secret_scanning_generic_secrets"`
-	SecretScanningDelegatedAlertDismissal *string `json:"secret_scanning_delegated_alert_dismissal"`
-	SecretScanningExtendedMetadata        *string `json:"secret_scanning_extended_metadata"`
-	PrivateVulnerabilityReporting         *string `json:"private_vulnerability_reporting"`
-	Enforcement                           *string `json:"enforcement"`
+	CodeScanningDelegatedAlertDismissal        *string `json:"code_scanning_delegated_alert_dismissal"`
+	SecretScanning                             *string `json:"secret_scanning"`
+	SecretScanningPushProtection               *string `json:"secret_scanning_push_protection"`
+	SecretScanningValidityChecks               *string `json:"secret_scanning_validity_checks"`
+	SecretScanningNonProviderPatterns          *string `json:"secret_scanning_non_provider_patterns"`
+	SecretScanningGenericSecrets               *string `json:"secret_scanning_generic_secrets"`
+	SecretScanningGenericSecretsPushProtection *string `json:"secret_scanning_generic_secrets_push_protection"`
+	SecretScanningDelegatedAlertDismissal      *string `json:"secret_scanning_delegated_alert_dismissal"`
+	SecretScanningExtendedMetadata             *string `json:"secret_scanning_extended_metadata"`
+	PrivateVulnerabilityReporting              *string `json:"private_vulnerability_reporting"`
+	Enforcement                                *string `json:"enforcement"`
 }
 
 // validate returns the first enum-valued member with an invalid value.
@@ -70,22 +72,24 @@ func (req *enterpriseCodeSecurityConfigRequest) validate() (string, bool) {
 		}
 	}
 	for field, v := range map[string]*string{
-		"code_security":                             req.CodeSecurity,
-		"secret_protection":                         req.SecretProtection,
-		"dependency_graph":                          req.DependencyGraph,
-		"dependency_graph_autosubmit_action":        req.DependencyGraphAutosubmitAction,
-		"dependabot_alerts":                         req.DependabotAlerts,
-		"dependabot_security_updates":               req.DependabotSecurityUpdates,
-		"code_scanning_default_setup":               req.CodeScanningDefaultSetup,
-		"code_scanning_delegated_alert_dismissal":   req.CodeScanningDelegatedAlertDismissal,
-		"secret_scanning":                           req.SecretScanning,
-		"secret_scanning_push_protection":           req.SecretScanningPushProtection,
-		"secret_scanning_validity_checks":           req.SecretScanningValidityChecks,
-		"secret_scanning_non_provider_patterns":     req.SecretScanningNonProviderPatterns,
-		"secret_scanning_generic_secrets":           req.SecretScanningGenericSecrets,
-		"secret_scanning_delegated_alert_dismissal": req.SecretScanningDelegatedAlertDismissal,
-		"secret_scanning_extended_metadata":         req.SecretScanningExtendedMetadata,
-		"private_vulnerability_reporting":           req.PrivateVulnerabilityReporting,
+		"code_security":                                   req.CodeSecurity,
+		"secret_protection":                               req.SecretProtection,
+		"dependency_graph":                                req.DependencyGraph,
+		"dependency_graph_autosubmit_action":              req.DependencyGraphAutosubmitAction,
+		"dependabot_alerts":                               req.DependabotAlerts,
+		"dependabot_security_updates":                     req.DependabotSecurityUpdates,
+		"dependabot_reachability":                         req.DependabotReachability,
+		"code_scanning_default_setup":                     req.CodeScanningDefaultSetup,
+		"code_scanning_delegated_alert_dismissal":         req.CodeScanningDelegatedAlertDismissal,
+		"secret_scanning":                                 req.SecretScanning,
+		"secret_scanning_push_protection":                 req.SecretScanningPushProtection,
+		"secret_scanning_validity_checks":                 req.SecretScanningValidityChecks,
+		"secret_scanning_non_provider_patterns":           req.SecretScanningNonProviderPatterns,
+		"secret_scanning_generic_secrets":                 req.SecretScanningGenericSecrets,
+		"secret_scanning_generic_secrets_push_protection": req.SecretScanningGenericSecretsPushProtection,
+		"secret_scanning_delegated_alert_dismissal":       req.SecretScanningDelegatedAlertDismissal,
+		"secret_scanning_extended_metadata":               req.SecretScanningExtendedMetadata,
+		"private_vulnerability_reporting":                 req.PrivateVulnerabilityReporting,
 	} {
 		if !feature(v) {
 			return field, false
@@ -119,6 +123,7 @@ func (req *enterpriseCodeSecurityConfigRequest) apply(c *store.EnterpriseCodeSec
 	}
 	setStr(&c.DependabotAlerts, req.DependabotAlerts)
 	setStr(&c.DependabotSecurityUpdates, req.DependabotSecurityUpdates)
+	setStr(&c.DependabotReachability, req.DependabotReachability)
 	if req.CodeScanningOptions != nil {
 		c.CodeScanningAllowAdvanced = req.CodeScanningOptions.AllowAdvanced
 	}
@@ -133,6 +138,7 @@ func (req *enterpriseCodeSecurityConfigRequest) apply(c *store.EnterpriseCodeSec
 	setStr(&c.SecretScanningValidityChecks, req.SecretScanningValidityChecks)
 	setStr(&c.SecretScanningNonProviderPatterns, req.SecretScanningNonProviderPatterns)
 	setStr(&c.SecretScanningGenericSecrets, req.SecretScanningGenericSecrets)
+	setStr(&c.SecretScanningGenericSecretsPushProtection, req.SecretScanningGenericSecretsPushProtection)
 	setStr(&c.SecretScanningDelegatedAlertDismissal, req.SecretScanningDelegatedAlertDismissal)
 	setStr(&c.SecretScanningExtendedMetadata, req.SecretScanningExtendedMetadata)
 	setStr(&c.PrivateVulnerabilityReporting, req.PrivateVulnerabilityReporting)
@@ -187,25 +193,27 @@ func (s *Server) enterpriseCodeSecurityConfigJSON(c *store.EnterpriseCodeSecurit
 		"dependency_graph_autosubmit_action_options": map[string]interface{}{
 			"labeled_runners": c.DependencyGraphAutosubmitLabeled,
 		},
-		"dependabot_alerts":                         c.DependabotAlerts,
-		"dependabot_security_updates":               c.DependabotSecurityUpdates,
-		"code_scanning_options":                     codeScanningOptions,
-		"code_scanning_default_setup":               c.CodeScanningDefaultSetup,
-		"code_scanning_default_setup_options":       defaultSetupOptions,
-		"code_scanning_delegated_alert_dismissal":   c.CodeScanningDelegatedAlertDismissal,
-		"secret_scanning":                           c.SecretScanning,
-		"secret_scanning_push_protection":           c.SecretScanningPushProtection,
-		"secret_scanning_validity_checks":           c.SecretScanningValidityChecks,
-		"secret_scanning_non_provider_patterns":     c.SecretScanningNonProviderPatterns,
-		"secret_scanning_generic_secrets":           c.SecretScanningGenericSecrets,
-		"secret_scanning_delegated_alert_dismissal": c.SecretScanningDelegatedAlertDismissal,
-		"secret_scanning_extended_metadata":         c.SecretScanningExtendedMetadata,
-		"private_vulnerability_reporting":           c.PrivateVulnerabilityReporting,
-		"enforcement":                               c.Enforcement,
-		"url":                                       api,
-		"html_url":                                  baseURL + "/enterprises/" + s.enterpriseSlug() + "/settings/security_products/configurations/edit/" + strconv.Itoa(c.ID),
-		"created_at":                                c.CreatedAt.Format(time.RFC3339),
-		"updated_at":                                c.UpdatedAt.Format(time.RFC3339),
+		"dependabot_alerts":                               c.DependabotAlerts,
+		"dependabot_security_updates":                     c.DependabotSecurityUpdates,
+		"dependabot_reachability":                         store.CoalesceStr(c.DependabotReachability, "disabled"),
+		"code_scanning_options":                           codeScanningOptions,
+		"code_scanning_default_setup":                     c.CodeScanningDefaultSetup,
+		"code_scanning_default_setup_options":             defaultSetupOptions,
+		"code_scanning_delegated_alert_dismissal":         c.CodeScanningDelegatedAlertDismissal,
+		"secret_scanning":                                 c.SecretScanning,
+		"secret_scanning_push_protection":                 c.SecretScanningPushProtection,
+		"secret_scanning_validity_checks":                 c.SecretScanningValidityChecks,
+		"secret_scanning_non_provider_patterns":           c.SecretScanningNonProviderPatterns,
+		"secret_scanning_generic_secrets":                 c.SecretScanningGenericSecrets,
+		"secret_scanning_generic_secrets_push_protection": store.CoalesceStr(c.SecretScanningGenericSecretsPushProtection, "disabled"),
+		"secret_scanning_delegated_alert_dismissal":       c.SecretScanningDelegatedAlertDismissal,
+		"secret_scanning_extended_metadata":               c.SecretScanningExtendedMetadata,
+		"private_vulnerability_reporting":                 c.PrivateVulnerabilityReporting,
+		"enforcement":                                     c.Enforcement,
+		"url":                                             api,
+		"html_url":                                        baseURL + "/enterprises/" + s.enterpriseSlug() + "/settings/security_products/configurations/edit/" + strconv.Itoa(c.ID),
+		"created_at":                                      c.CreatedAt.Format(time.RFC3339),
+		"updated_at":                                      c.UpdatedAt.Format(time.RFC3339),
 	}
 }
 
@@ -242,22 +250,24 @@ func (s *Server) handleCreateEnterpriseCodeSecurityConfig(w http.ResponseWriter,
 	c := &store.EnterpriseCodeSecurityConfiguration{
 		// GitHub's create defaults: dependency graph on, every other feature
 		// off, enforcement on.
-		AdvancedSecurity:                      "disabled",
-		DependencyGraph:                       "enabled",
-		DependencyGraphAutosubmitAction:       "disabled",
-		DependabotAlerts:                      "disabled",
-		DependabotSecurityUpdates:             "disabled",
-		CodeScanningDefaultSetup:              "disabled",
-		CodeScanningDelegatedAlertDismissal:   "disabled",
-		SecretScanning:                        "disabled",
-		SecretScanningPushProtection:          "disabled",
-		SecretScanningValidityChecks:          "disabled",
-		SecretScanningNonProviderPatterns:     "disabled",
-		SecretScanningGenericSecrets:          "disabled",
-		SecretScanningDelegatedAlertDismissal: "disabled",
-		SecretScanningExtendedMetadata:        "disabled",
-		PrivateVulnerabilityReporting:         "disabled",
-		Enforcement:                           "enforced",
+		AdvancedSecurity:                           "disabled",
+		DependencyGraph:                            "enabled",
+		DependencyGraphAutosubmitAction:            "disabled",
+		DependabotAlerts:                           "disabled",
+		DependabotSecurityUpdates:                  "disabled",
+		DependabotReachability:                     "disabled",
+		CodeScanningDefaultSetup:                   "disabled",
+		CodeScanningDelegatedAlertDismissal:        "disabled",
+		SecretScanning:                             "disabled",
+		SecretScanningPushProtection:               "disabled",
+		SecretScanningValidityChecks:               "disabled",
+		SecretScanningNonProviderPatterns:          "disabled",
+		SecretScanningGenericSecrets:               "disabled",
+		SecretScanningGenericSecretsPushProtection: "disabled",
+		SecretScanningDelegatedAlertDismissal:      "disabled",
+		SecretScanningExtendedMetadata:             "disabled",
+		PrivateVulnerabilityReporting:              "disabled",
+		Enforcement:                                "enforced",
 	}
 	req.apply(c)
 	s.store.CreateEnterpriseCodeSecurityConfig(c)
@@ -298,7 +308,7 @@ func (s *Server) handleUpdateEnterpriseCodeSecurityConfig(w http.ResponseWriter,
 		return
 	}
 	if field, ok := req.validate(); !ok {
-		store.WriteGHValidationError(w, "CodeSecurityConfiguration", field, "invalid")
+		writeGHValidationErrorSimple(w, field+" is invalid")
 		return
 	}
 	s.store.TouchEnterpriseCodeSecurityConfig(c, func() { req.apply(c) })
@@ -334,7 +344,7 @@ func (s *Server) handleAttachEnterpriseCodeSecurityConfig(w http.ResponseWriter,
 		return
 	}
 	if req.Scope != "all" && req.Scope != "all_without_configurations" {
-		store.WriteGHValidationError(w, "CodeSecurityConfiguration", "scope", "invalid")
+		writeGHValidationErrorSimple(w, "scope is invalid")
 		return
 	}
 	s.store.AttachEnterpriseCodeSecurityConfig(c, req.Scope)
@@ -355,7 +365,7 @@ func (s *Server) handleSetEnterpriseCodeSecurityConfigDefault(w http.ResponseWri
 	switch req.DefaultForNewRepos {
 	case "all", "none", "private_and_internal", "public":
 	default:
-		store.WriteGHValidationError(w, "CodeSecurityConfiguration", "default_for_new_repos", "invalid")
+		writeGHValidationErrorSimple(w, "default_for_new_repos is invalid")
 		return
 	}
 	s.store.SetEnterpriseCodeSecurityConfigDefault(c, req.DefaultForNewRepos)

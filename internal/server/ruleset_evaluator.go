@@ -45,6 +45,15 @@ func (s *Server) evaluateRulesetsForRefWrite(ctx context.Context, repo *store.Re
 		}
 		for _, rule := range rs.Rules {
 			passed, detail := s.evaluateRulesetRule(repo, stor, ref, kind, target, rule)
+			var metadata *store.RulesetCheckMetadata
+			if rule.Type == "required_status_checks" && !target.IsZero() {
+				missing, checks := s.evaluateRulesetStatusChecks(repo, target.String(), rule.Parameters)
+				metadata = &store.RulesetCheckMetadata{Checks: checks}
+				if len(missing) > 0 {
+					passed = false
+					detail = fmt.Sprintf("Required status check %q is expected.", missing[0])
+				}
+			}
 			if bypassed {
 				passed, detail = true, ""
 			}
@@ -58,6 +67,7 @@ func (s *Server) evaluateRulesetsForRefWrite(ctx context.Context, repo *store.Re
 				Result:      boolRuleResult(passed),
 				RuleType:    rule.Type,
 				Details:     optionalStringPointer(detail),
+				Metadata:    metadata,
 			}
 			evaluations = append(evaluations, evaluation)
 			if passed {
@@ -127,13 +137,7 @@ func (s *Server) evaluateRulesetRule(repo *store.Repo, stor storer.Storer, ref p
 				return false, "Commits must have verified signatures."
 			}
 		}
-	case "required_status_checks":
-		if target.IsZero() {
-			break
-		}
-		if missing := s.missingRulesetStatusChecks(repo, target.String(), rule.Parameters); len(missing) > 0 {
-			return false, fmt.Sprintf("Required status check %q is expected.", missing[0])
-		}
+
 	case "branch_name_pattern", "tag_name_pattern":
 		if ok, detail := rulesetPatternMatches(short, rule.Parameters); !ok {
 			return false, detail
@@ -180,39 +184,55 @@ func rulesetAddedCommits(stor storer.Storer, ref plumbing.ReferenceName, target 
 	return added
 }
 
-func (s *Server) missingRulesetStatusChecks(repo *store.Repo, sha string, parameters map[string]interface{}) []string {
+func (s *Server) evaluateRulesetStatusChecks(repo *store.Repo, sha string, parameters map[string]interface{}) ([]string, []store.RulesetCheckResult) {
 	required := rulesetRequiredStatusContexts(parameters)
+	checks := make([]store.RulesetCheckResult, 0, min(len(required), 50))
 	if len(required) == 0 {
-		return nil
+		return nil, checks
 	}
-	green := map[string]bool{}
-	// Roll up to the LATEST check run per name — a re-run mints a new run that
-	// supersedes the old one (matches evaluateChecksForMerge). ListCheckRunsForCommit
-	// ranges a map, so first-seen is nondeterministic; pick the highest ID.
+
+	// Use the latest check run and commit status for a context.
 	latest := map[string]*store.CheckRun{}
 	for _, run := range s.store.ListCheckRunsForCommit(repo.FullName, sha, "", "", 0) {
-		if prev, ok := latest[run.Name]; ok && run.ID <= prev.ID {
-			continue
+		if prev := latest[run.Name]; prev == nil || run.ID > prev.ID {
+			latest[run.Name] = run
 		}
-		latest[run.Name] = run
-	}
-	for name, run := range latest {
-		green[name] = run.Status == "completed" &&
-			(run.Conclusion == "success" || run.Conclusion == "neutral" || run.Conclusion == "skipped")
 	}
 	_, _, statuses := s.store.CommitStatuses.Combined(repo.FullName, sha)
+	byContext := make(map[string]*store.CommitStatus, len(statuses))
 	for _, status := range statuses {
-		if _, seen := green[status.Context]; !seen {
-			green[status.Context] = status.State == "success"
-		}
+		byContext[status.Context] = status
 	}
+
 	var missing []string
-	for _, context := range required {
-		if !green[context] {
-			missing = append(missing, context)
+	for _, name := range required {
+		var check store.RulesetCheckResult
+		var passed bool
+		switch {
+		case latest[name] != nil:
+			run := latest[name]
+			state := run.Status
+			if state == "completed" {
+				state = run.Conclusion
+			}
+			check = store.RulesetCheckResult{ID: run.ID, Context: name, State: state, Type: "check_run"}
+			if app := s.store.GetApp(run.AppID); app != nil {
+				check.App = &store.RulesetCheckApp{ID: app.ID, Slug: app.Slug, Name: app.Name}
+			}
+			passed = run.Status == "completed" && (state == "success" || state == "neutral" || state == "skipped")
+		case byContext[name] != nil:
+			status := byContext[name]
+			check = store.RulesetCheckResult{ID: int64(status.ID), Context: name, State: string(status.State), Type: "status"}
+			passed = status.State == "success"
+		}
+		if !passed {
+			missing = append(missing, name)
+		}
+		if check.Type != "" && len(checks) < 50 {
+			checks = append(checks, check)
 		}
 	}
-	return missing
+	return missing, checks
 }
 
 func rulesetRequiredStatusContexts(parameters map[string]interface{}) []string {

@@ -18,6 +18,8 @@ import (
 )
 
 type Repo struct {
+	CopilotReview CopilotRepoReviewSettings `json:"copilot_review,omitzero"`
+
 	ID            int    `json:"id"`
 	NodeID        string `json:"node_id"`
 	Name          string `json:"name"`
@@ -33,6 +35,9 @@ type Repo struct {
 	// CodeScanningAIScan is the repository's own AI Scan choice: "enabled",
 	// "disabled", or empty to follow its organization. See
 	// (*Store).RepoCodeScanningAIScan for the value in effect.
+
+	DependabotRunner DependabotRunnerSettings `json:"dependabot_runner,omitzero"`
+
 	CodeScanningAIScan        string     `json:"code_scanning_ai_scan,omitempty"`
 	Private                   bool       `json:"private"`
 	Fork                      bool       `json:"fork"`
@@ -435,6 +440,10 @@ func cloneRepo(repo *Repo) *Repo {
 		return nil
 	}
 	clone := *repo
+	if repo.CopilotReview.CustomInstructions != nil {
+		enabled := *repo.CopilotReview.CustomInstructions
+		clone.CopilotReview.CustomInstructions = &enabled
+	}
 	clone.ArchivedAt = cloneTimePtr(repo.ArchivedAt)
 	clone.InteractionLimitExpiry = cloneTimePtr(repo.InteractionLimitExpiry)
 	if repo.HasDiscussions != nil {
@@ -2497,7 +2506,7 @@ func normalizeRepoPermission(p string) string {
 		return "push"
 	case "triage":
 		return "triage"
-	case "triage_plus":
+	case "triage_plus", "moderate":
 		return "triage_plus"
 	case "pull", "read", "":
 		return "pull"

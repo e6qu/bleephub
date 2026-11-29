@@ -304,6 +304,16 @@ func (s *Server) handleSetRepoCustomPropertyValues(w http.ResponseWriter, r *htt
 // applyCustomPropertyValues validates every value against the org schema and
 // applies the batch to each repo; a null value unsets the property.
 func (s *Server) applyCustomPropertyValues(w http.ResponseWriter, org string, repoKeys []string, values []store.CustomPropertyValuePayload) bool {
+	if !s.validateCustomPropertyValues(w, org, values) {
+		return false
+	}
+	for _, repoKey := range repoKeys {
+		s.store.SetRepoCustomPropertyValues(repoKey, values)
+	}
+	return true
+}
+
+func (s *Server) validateCustomPropertyValues(w http.ResponseWriter, org string, values []store.CustomPropertyValuePayload) bool {
 	for _, v := range values {
 		def := s.store.GetCustomProperty(org, v.PropertyName)
 		if def == nil {
@@ -317,9 +327,6 @@ func (s *Server) applyCustomPropertyValues(w http.ResponseWriter, org string, re
 			store.WriteGHValidationError(w, "CustomPropertyValues", def.PropertyName, "invalid")
 			return false
 		}
-	}
-	for _, repoKey := range repoKeys {
-		s.store.SetRepoCustomPropertyValues(repoKey, values)
 	}
 	return true
 }

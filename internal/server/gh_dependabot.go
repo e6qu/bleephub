@@ -12,6 +12,10 @@ import (
 )
 
 func (s *Server) registerGHDependabotRoutes() {
+	const runnerSettings = "/api/v3/repos/{owner}/{repo}/dependabot/runner-settings"
+	s.route("GET "+runnerSettings, s.requirePerm(store.ScopeAdministration, store.PermRead, s.handleGetDependabotRunnerSettings))
+	s.route("PUT "+runnerSettings, s.requirePerm(store.ScopeAdministration, store.PermWrite, s.handlePutDependabotRunnerSettings))
+
 	// Alerts
 	s.route("GET /api/v3/repos/{owner}/{repo}/dependabot/alerts",
 		s.requirePerm(store.ScopeSecurityEvents, store.PermRead, s.handleListDependabotAlerts))

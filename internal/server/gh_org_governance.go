@@ -476,7 +476,7 @@ type customOrganizationRoleRequest struct {
 
 func validBaseOrganizationRole(value string, update bool) bool {
 	switch value {
-	case "read", "triage", "write", "maintain", "admin":
+	case "read", "triage", "moderate", "write", "maintain", "admin":
 		return true
 	case "none":
 		return update

@@ -59,18 +59,19 @@ func (s *Server) handleCreateCodeSecurityConfiguration(w http.ResponseWriter, r 
 		return
 	}
 	if req.Name == nil || *req.Name == "" {
-		store.WriteGHValidationError(w, "CodeSecurityConfiguration", "name", "missing_field")
+		writeGHValidationErrorSimple(w, "name is required")
 		return
 	}
 	if req.Description == nil || *req.Description == "" {
-		store.WriteGHValidationError(w, "CodeSecurityConfiguration", "description", "missing_field")
+		writeGHValidationErrorSimple(w, "description is required")
 		return
 	}
-	if !req.ValidateEnums(w) {
+	if field := req.InvalidEnum(); field != "" {
+		writeGHValidationErrorSimple(w, field+" is invalid")
 		return
 	}
 	if s.store.GetCodeSecurityConfigurationByName(org, *req.Name) != nil {
-		store.WriteGHValidationError(w, "CodeSecurityConfiguration", "name", "already_exists")
+		writeGHValidationErrorSimple(w, "name already exists")
 		return
 	}
 	c := s.store.CreateCodeSecurityConfiguration(org, &req)
@@ -126,7 +127,8 @@ func (s *Server) handleUpdateCodeSecurityConfiguration(w http.ResponseWriter, r 
 	if !decodeJSONBody(w, r, &req) {
 		return
 	}
-	if !req.ValidateEnums(w) {
+	if field := req.InvalidEnum(); field != "" {
+		writeGHValidationErrorSimple(w, field+" is invalid")
 		return
 	}
 	updated, changed := s.store.UpdateCodeSecurityConfiguration(c.OrgLogin, c.ID, &req)
@@ -159,26 +161,26 @@ func (s *Server) handleAttachCodeSecurityConfiguration(w http.ResponseWriter, r 
 		return
 	}
 	if req.Scope == nil {
-		store.WriteGHValidationError(w, "CodeSecurityConfiguration", "scope", "missing_field")
+		writeGHValidationErrorSimple(w, "scope is required")
 		return
 	}
 	switch *req.Scope {
 	case "all", "all_without_configurations", "public", "private_or_internal":
 		if len(req.SelectedRepositoryIDs) > 0 {
-			store.WriteGHValidationError(w, "CodeSecurityConfiguration", "selected_repository_ids", "invalid")
+			writeGHValidationErrorSimple(w, "selected_repository_ids is invalid")
 			return
 		}
 	case "selected":
 		if len(req.SelectedRepositoryIDs) == 0 {
-			store.WriteGHValidationError(w, "CodeSecurityConfiguration", "selected_repository_ids", "missing_field")
+			writeGHValidationErrorSimple(w, "selected_repository_ids is required")
 			return
 		}
 	default:
-		store.WriteGHValidationError(w, "CodeSecurityConfiguration", "scope", "invalid")
+		writeGHValidationErrorSimple(w, "scope is invalid")
 		return
 	}
 	if !s.store.AttachCodeSecurityConfiguration(c.OrgLogin, c.ID, *req.Scope, req.SelectedRepositoryIDs) {
-		store.WriteGHValidationError(w, "CodeSecurityConfiguration", "selected_repository_ids", "invalid")
+		writeGHValidationErrorSimple(w, "selected_repository_ids is invalid")
 		return
 	}
 	writeJSON(w, http.StatusAccepted, map[string]interface{}{})
@@ -212,13 +214,13 @@ func (s *Server) handleSetCodeSecurityConfigurationAsDefault(w http.ResponseWrit
 		return
 	}
 	if req.DefaultForNewRepos == nil {
-		store.WriteGHValidationError(w, "CodeSecurityConfiguration", "default_for_new_repos", "missing_field")
+		writeGHValidationErrorSimple(w, "default_for_new_repos is required")
 		return
 	}
 	switch *req.DefaultForNewRepos {
 	case "all", "none", "private_and_internal", "public":
 	default:
-		store.WriteGHValidationError(w, "CodeSecurityConfiguration", "default_for_new_repos", "invalid")
+		writeGHValidationErrorSimple(w, "default_for_new_repos is invalid")
 		return
 	}
 	updated := s.store.SetCodeSecurityConfigurationAsDefault(c.OrgLogin, c.ID, *req.DefaultForNewRepos)
@@ -288,31 +290,33 @@ func (s *Server) handleGetRepoCodeSecurityConfiguration(w http.ResponseWriter, r
 
 func codeSecurityConfigurationJSON(c *store.CodeSecurityConfiguration, baseURL string) map[string]interface{} {
 	out := map[string]interface{}{
-		"id":                                        c.ID,
-		"name":                                      c.Name,
-		"target_type":                               c.TargetType,
-		"description":                               c.Description,
-		"advanced_security":                         c.AdvancedSecurity,
-		"dependency_graph":                          c.DependencyGraph,
-		"dependency_graph_autosubmit_action":        c.DependencyGraphAutosubmitAction,
-		"dependabot_alerts":                         c.DependabotAlerts,
-		"dependabot_security_updates":               c.DependabotSecurityUpdates,
-		"dependabot_delegated_alert_dismissal":      c.DependabotDelegatedAlertDismissal,
-		"code_scanning_default_setup":               c.CodeScanningDefaultSetup,
-		"code_scanning_delegated_alert_dismissal":   c.CodeScanningDelegatedAlertDismissal,
-		"secret_scanning":                           c.SecretScanning,
-		"secret_scanning_push_protection":           c.SecretScanningPushProtection,
-		"secret_scanning_delegated_bypass":          c.SecretScanningDelegatedBypass,
-		"secret_scanning_validity_checks":           c.SecretScanningValidityChecks,
-		"secret_scanning_non_provider_patterns":     c.SecretScanningNonProviderPatterns,
-		"secret_scanning_generic_secrets":           c.SecretScanningGenericSecrets,
-		"secret_scanning_delegated_alert_dismissal": c.SecretScanningDelegatedDismissal,
-		"private_vulnerability_reporting":           c.PrivateVulnerabilityReporting,
-		"enforcement":                               c.Enforcement,
-		"url":                                       baseURL + "/api/v3/orgs/" + c.OrgLogin + "/code-security/configurations/" + strconv.Itoa(c.ID),
-		"html_url":                                  baseURL + "/organizations/" + c.OrgLogin + "/settings/security_products/configurations/view/" + strconv.Itoa(c.ID),
-		"created_at":                                c.CreatedAt.Format(time.RFC3339),
-		"updated_at":                                c.UpdatedAt.Format(time.RFC3339),
+		"id":                                              c.ID,
+		"name":                                            c.Name,
+		"target_type":                                     c.TargetType,
+		"description":                                     c.Description,
+		"advanced_security":                               c.AdvancedSecurity,
+		"dependency_graph":                                c.DependencyGraph,
+		"dependency_graph_autosubmit_action":              c.DependencyGraphAutosubmitAction,
+		"dependabot_alerts":                               c.DependabotAlerts,
+		"dependabot_security_updates":                     c.DependabotSecurityUpdates,
+		"dependabot_reachability":                         store.CoalesceStr(c.DependabotReachability, "disabled"),
+		"dependabot_delegated_alert_dismissal":            c.DependabotDelegatedAlertDismissal,
+		"code_scanning_default_setup":                     c.CodeScanningDefaultSetup,
+		"code_scanning_delegated_alert_dismissal":         c.CodeScanningDelegatedAlertDismissal,
+		"secret_scanning":                                 c.SecretScanning,
+		"secret_scanning_push_protection":                 c.SecretScanningPushProtection,
+		"secret_scanning_delegated_bypass":                c.SecretScanningDelegatedBypass,
+		"secret_scanning_validity_checks":                 c.SecretScanningValidityChecks,
+		"secret_scanning_non_provider_patterns":           c.SecretScanningNonProviderPatterns,
+		"secret_scanning_generic_secrets":                 c.SecretScanningGenericSecrets,
+		"secret_scanning_generic_secrets_push_protection": store.CoalesceStr(c.SecretScanningGenericSecretsPushProtection, "disabled"),
+		"secret_scanning_delegated_alert_dismissal":       c.SecretScanningDelegatedDismissal,
+		"private_vulnerability_reporting":                 c.PrivateVulnerabilityReporting,
+		"enforcement":                                     c.Enforcement,
+		"url":                                             baseURL + "/api/v3/orgs/" + c.OrgLogin + "/code-security/configurations/" + strconv.Itoa(c.ID),
+		"html_url":                                        baseURL + "/organizations/" + c.OrgLogin + "/settings/security_products/configurations/view/" + strconv.Itoa(c.ID),
+		"created_at":                                      c.CreatedAt.Format(time.RFC3339),
+		"updated_at":                                      c.UpdatedAt.Format(time.RFC3339),
 	}
 	if c.SecretScanningExtendedMetadata != "" {
 		out["secret_scanning_extended_metadata"] = c.SecretScanningExtendedMetadata

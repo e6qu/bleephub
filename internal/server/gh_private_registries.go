@@ -38,6 +38,7 @@ var privateRegistryTypes = map[string]bool{
 var privateRegistryAuthTypes = map[string]bool{
 	"token": true, "username_password": true, "oidc_azure": true,
 	"oidc_aws": true, "oidc_jfrog": true, "oidc_cloudsmith": true, "oidc_gcp": true,
+	"anonymous": true,
 }
 
 func privateRegistryAuthIsOIDC(authType string) bool {
@@ -85,7 +86,11 @@ func (s *Server) handleCreateOrgPrivateRegistry(w http.ResponseWriter, r *http.R
 		}
 		authType = *req.AuthType
 	}
-	if privateRegistryAuthIsOIDC(authType) {
+	if authType == "anonymous" && req.Username != nil {
+		store.WriteGHValidationError(w, "PrivateRegistry", "username", "invalid")
+		return
+	}
+	if authType == "anonymous" || privateRegistryAuthIsOIDC(authType) {
 		if req.EncryptedValue != nil || req.KeyID != nil {
 			store.WriteGHValidationError(w, "PrivateRegistry", "encrypted_value", "invalid")
 			return
@@ -161,6 +166,21 @@ func (s *Server) handleUpdateOrgPrivateRegistry(w http.ResponseWriter, r *http.R
 	if req.Visibility != nil && !validOrgItemVisibility(*req.Visibility) {
 		store.WriteGHValidationError(w, "PrivateRegistry", "visibility", "invalid")
 		return
+	}
+	if reg.AuthType == "anonymous" {
+		for _, field := range []struct {
+			name  string
+			value *string
+		}{
+			{"username", req.Username},
+			{"encrypted_value", req.EncryptedValue},
+			{"key_id", req.KeyID},
+		} {
+			if field.value != nil {
+				store.WriteGHValidationError(w, "PrivateRegistry", field.name, "invalid")
+				return
+			}
+		}
 	}
 	if req.EncryptedValue != nil {
 		if privateRegistryAuthIsOIDC(reg.AuthType) {

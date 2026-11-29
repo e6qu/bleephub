@@ -41,6 +41,17 @@ func parseNotificationListOptions(w http.ResponseWriter, r *http.Request) (store
 			*target = value == "true"
 		}
 	}
+	opts.IncludeDone = opts.All
+	switch q.Get("is_done") {
+	case "":
+	case "true":
+		opts.OnlyDone = true
+	case "false":
+		opts.IncludeDone = false
+	default:
+		store.WriteGHValidationError(w, "Notification", "is_done", "invalid")
+		return store.NotificationListOptions{}, false
+	}
 	if v := q.Get("since"); v != "" {
 		t, err := time.Parse(time.RFC3339, v)
 		if err != nil {

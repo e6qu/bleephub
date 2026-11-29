@@ -1,8 +1,8 @@
 {
-  "official_types": 1824,
+  "official_types": 1867,
   "bleephub_types": 1824,
   "shared_types": 1817,
-  "official_fields": 8420,
+  "official_fields": 8549,
   "implemented_fields": 8394,
   "signature_exact_fields": 8393,
   "compatibility_gap_count": 9,
@@ -10,21 +10,135 @@
     "AddCloseIssueReferencesInput",
     "AddCloseIssueReferencesPayload",
     "AddedToStackEvent",
+    "CopilotCodeReviewEffort",
+    "CopilotCodeReviewEffortLevel",
+    "CopilotCodeReviewRequestReason",
+    "CopilotCodeReviewRunnerConfiguredBy",
+    "CopilotCodeReviewRunnerType",
+    "CopilotCodeReviewSeverity",
+    "CopilotCodeReviewSeverityFilter",
+    "CopilotCodeReviewSource",
+    "CopilotCodeReviewSourceKind",
+    "EnterpriseCopilotCodeReviewPolicy",
+    "EnterpriseCopilotCodeReviewPolicyState",
+    "OrganizationCopilotCodeReviewDefaultEffort",
+    "OrganizationCopilotCodeReviewEffortSetting",
+    "OrganizationCopilotCodeReviewPolicy",
+    "OrganizationCopilotCodeReviewPolicyConflict",
+    "OrganizationCopilotCodeReviewPolicyManager",
+    "OrganizationCopilotCodeReviewPolicyState",
+    "OrganizationCopilotCodeReviewRunnerConfiguration",
+    "OrganizationCopilotCodeReviewSettings",
+    "OrganizationCopilotCodeReviewSettingsConflict",
+    "PinnedIssueFieldOrder",
+    "PinnedIssueFieldOrderField",
+    "PlanningStatus",
+    "PlanningStatusCategory",
+    "PlanningStatusConnection",
+    "PlanningStatusEdge",
     "PullRequestReviewThreadResolutionReason",
     "RemoveCloseIssueReferencesInput",
     "RemoveCloseIssueReferencesPayload",
-    "RemovedFromStackEvent"
+    "RemovedFromStackEvent",
+    "RepositoryCopilotCodeReviewEffort",
+    "RepositoryCopilotCodeReviewEffortSetting",
+    "RepositoryCopilotCodeReviewSettings",
+    "RequestCopilotCodeReviewInput",
+    "RequestCopilotCodeReviewPayload",
+    "SetIssueStatusInput",
+    "SetIssueStatusPayload",
+    "UpdateEnterpriseCopilotCodeReviewPolicyInput",
+    "UpdateEnterpriseCopilotCodeReviewPolicyPayload",
+    "UpdateOrganizationCopilotCodeReviewPolicyInput",
+    "UpdateOrganizationCopilotCodeReviewPolicyPayload",
+    "UpdateOrganizationCopilotCodeReviewRunnerConfigurationInput",
+    "UpdateOrganizationCopilotCodeReviewRunnerConfigurationPayload",
+    "UpdateOrganizationCopilotCodeReviewSettingsInput",
+    "UpdateOrganizationCopilotCodeReviewSettingsPayload",
+    "UpdateRepositoryCopilotCodeReviewSettingsInput",
+    "UpdateRepositoryCopilotCodeReviewSettingsPayload"
   ],
   "missing_fields": {
+    "CreateIssueInput": [
+      "statusId"
+    ],
+    "DisablePullRequestAutoMergeInput": [
+      "includeStack"
+    ],
+    "EnablePullRequestAutoMergeInput": [
+      "includeStack"
+    ],
+    "Enterprise": [
+      "copilotCodeReviewPolicy"
+    ],
+    "FilePathRestrictionParameters": [
+      "ignoredFilePaths"
+    ],
+    "FilePathRestrictionParametersInput": [
+      "ignoredFilePaths"
+    ],
+    "Issue": [
+      "status",
+      "viewerCanSetStatus"
+    ],
+    "MaxFileSizeParameters": [
+      "ignoredFilePaths"
+    ],
+    "MaxFileSizeParametersInput": [
+      "ignoredFilePaths"
+    ],
     "Mutation": [
       "addCloseIssueReferences",
-      "removeCloseIssueReferences"
+      "removeCloseIssueReferences",
+      "requestCopilotCodeReview",
+      "setIssueStatus",
+      "updateEnterpriseCopilotCodeReviewPolicy",
+      "updateOrganizationCopilotCodeReviewPolicy",
+      "updateOrganizationCopilotCodeReviewRunnerConfiguration",
+      "updateOrganizationCopilotCodeReviewSettings",
+      "updateRepositoryCopilotCodeReviewSettings"
     ],
     "Organization": [
-      "issueFields"
+      "copilotCodeReviewRunnerConfiguration",
+      "copilotCodeReviewSettings",
+      "issueFields",
+      "organizationCopilotCodeReviewPolicy",
+      "planningStatuses"
+    ],
+    "PullRequestParameters": [
+      "requireExtraApprovalForUnattributedChanges"
+    ],
+    "PullRequestParametersInput": [
+      "requireExtraApprovalForUnattributedChanges"
+    ],
+    "PullRequestReview": [
+      "copilotCodeReviewEffort",
+      "isCopilotCodeReview"
+    ],
+    "PullRequestReviewComment": [
+      "copilotCodeReviewSeverity",
+      "copilotCodeReviewSources",
+      "isCopilotCodeReview"
+    ],
+    "PullRequestReviewThread": [
+      "resolutionReason"
+    ],
+    "Repository": [
+      "pinnedIssueFields",
+      "planningStatuses",
+      "repositoryCopilotCodeReviewSettings"
     ],
     "ResolveReviewThreadInput": [
       "resolutionReason"
+    ],
+    "UpdateIssueInput": [
+      "statusId"
+    ],
+    "User": [
+      "issueFields",
+      "issueTypes",
+      "pinnedIssueFields",
+      "planningStatuses"
     ]
   }
 }

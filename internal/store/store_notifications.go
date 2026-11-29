@@ -154,7 +154,8 @@ func (st *Store) NotificationRowsFor(user *User, opts NotificationListOptions, c
 				return
 			}
 		default:
-			if state.DismissedThreadIDs[threadID] {
+			done := state.DismissedThreadIDs[threadID]
+			if (done && !opts.IncludeDone) || (opts.OnlyDone && !done) {
 				return
 			}
 		}
@@ -164,7 +165,7 @@ func (st *Store) NotificationRowsFor(user *User, opts NotificationListOptions, c
 		// a non-participant gets the thread only after subscribing or watching.
 		// Saved/done membership already proves the thread was in the inbox, so
 		// those views skip the subscription gate.
-		if reason == "subscribed" && opts.View == "" {
+		if reason == "subscribed" && opts.View == "" && !state.DismissedThreadIDs[threadID] {
 			threadSubscription := state.Subscriptions[threadID]
 			repoSubscription := st.RepoSubscriptions[RepoSubscriptionKey(user.ID, repo.ID)]
 			explicitlySubscribed := threadSubscription != nil && threadSubscription.Subscribed && !threadSubscription.Ignored
@@ -807,6 +808,8 @@ const (
 type NotificationListOptions struct {
 	All           bool
 	Participating bool
+	IncludeDone   bool
+	OnlyDone      bool
 	Since         time.Time
 	Before        time.Time
 	RepoScope     string

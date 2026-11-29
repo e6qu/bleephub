@@ -14,6 +14,7 @@ import (
 )
 
 func (s *Server) registerGHCopilotPolicyRoutes() {
+	s.registerCopilotCodeReviewRoutes()
 	s.route("GET /ui-data/orgs/{org}/copilot/policy", s.handleGetCopilotPolicy)
 	s.route("PUT /ui-data/orgs/{org}/copilot/policy", s.handleSetCopilotPolicy)
 	s.route("GET /ui-data/orgs/{org}/copilot/usage", s.handleListCopilotUsage)

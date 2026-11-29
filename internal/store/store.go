@@ -590,35 +590,38 @@ type Store struct {
 	NextDeployKeyID              int
 	NextSecurityAdvisoryID       int
 	NextSecurityAdvisoryReportID int
-	Discussions                  map[int]*Discussion
-	DiscussionPolls              map[int]*DiscussionPoll
-	UserNamespaceGrants          map[int]*UserNamespaceAccessGrant
-	Mannequins                   map[int]*Mannequin
-	AttributionInvitations       map[int]*AttributionInvitation
-	DiscussionCategories         map[int]*DiscussionCategory
-	DiscussionComments           map[int]*DiscussionComment
-	PinnedDiscussions            map[int][]int // repoID → ordered pinned discussion IDs (≤ MaxPinnedDiscussions)
-	NextDiscussionID             int
-	NextDiscussionPollID         int
-	NextUserNamespaceGrantID     int
-	NextMannequinID              int
-	NextAttributionInvitationID  int
-	NextDiscussionPollOptionID   int
-	NextDiscussionNumber         map[int]int // repoID → next per-repo discussion number (high-water; monotonic across tombstones)
-	NextDiscussionCategoryID     int
-	NextDiscussionCommentID      int
-	OrgActionsPermissions        map[string]*OrgActionsPermissions
-	RepoActionsPermissions       map[string]*RepoActionsPermissions
-	actionsKeyPair               *SecretsKeyPair // lazily generated sealed-box keypair (persisted)
-	ActionsArtifacts             *ArtifactStore  `json:"-"`
-	Persist                      *Persistence    `json:"-"`
-	Logger                       zerolog.Logger  `json:"-"` // structured logger; NewServer wires the configured one, else a nop
-	persistenceRevision          int64
-	PersistenceRecoveryRequired  bool `json:"-"`
-	nextLoginSessionReap         time.Time
-	CodespaceRuntimeDelete       func(*Codespace) error                                                 `json:"-"`
-	CodespaceWorkspacePrepare    func(string, *Repo, gitStorage.Storer, string) (string, func(), error) `json:"-"`
-	RepoStorageOpen              func(context.Context, string) (gitStorage.Storer, error)               `json:"-"`
+
+	NextSecurityAdvisoryCommentID int
+
+	Discussions                 map[int]*Discussion
+	DiscussionPolls             map[int]*DiscussionPoll
+	UserNamespaceGrants         map[int]*UserNamespaceAccessGrant
+	Mannequins                  map[int]*Mannequin
+	AttributionInvitations      map[int]*AttributionInvitation
+	DiscussionCategories        map[int]*DiscussionCategory
+	DiscussionComments          map[int]*DiscussionComment
+	PinnedDiscussions           map[int][]int // repoID → ordered pinned discussion IDs (≤ MaxPinnedDiscussions)
+	NextDiscussionID            int
+	NextDiscussionPollID        int
+	NextUserNamespaceGrantID    int
+	NextMannequinID             int
+	NextAttributionInvitationID int
+	NextDiscussionPollOptionID  int
+	NextDiscussionNumber        map[int]int // repoID → next per-repo discussion number (high-water; monotonic across tombstones)
+	NextDiscussionCategoryID    int
+	NextDiscussionCommentID     int
+	OrgActionsPermissions       map[string]*OrgActionsPermissions
+	RepoActionsPermissions      map[string]*RepoActionsPermissions
+	actionsKeyPair              *SecretsKeyPair // lazily generated sealed-box keypair (persisted)
+	ActionsArtifacts            *ArtifactStore  `json:"-"`
+	Persist                     *Persistence    `json:"-"`
+	Logger                      zerolog.Logger  `json:"-"` // structured logger; NewServer wires the configured one, else a nop
+	persistenceRevision         int64
+	PersistenceRecoveryRequired bool `json:"-"`
+	nextLoginSessionReap        time.Time
+	CodespaceRuntimeDelete      func(*Codespace) error                                                 `json:"-"`
+	CodespaceWorkspacePrepare   func(string, *Repo, gitStorage.Storer, string) (string, func(), error) `json:"-"`
+	RepoStorageOpen             func(context.Context, string) (gitStorage.Storer, error)               `json:"-"`
 	// repoPrefixCopy/repoPrefixDelete run the S3 rename's slow prefix moves
 	// outside the store lock (STORE-013). Nil in production; a test injects a
 	// blocking copy to prove the lock is released.
@@ -756,15 +759,17 @@ type Store struct {
 
 	// agents-codescan: GitHub Copilot coding agent secrets/variables/tasks
 	// and CodeQL databases/variant analyses.
-	AgentsRepoSecrets           map[string]map[string]*Secret          // "owner/repo" → NAME → secret
-	AgentsOrgSecrets            map[string]map[string]*OrgSecret       // org login → NAME → org secret
-	AgentsRepoVariables         map[string]map[string]*ActionsVariable // "owner/repo" → NAME → variable
-	AgentsOrgVariables          map[string]map[string]*ActionsVariable // org login → NAME → org variable
-	AgentTasks                  map[string]*AgentTask                  // task ID (UUID) → task
-	CodeScanningAutofixes       map[string]*CodeScanningAutofix        // autofixKey(repoKey, number) → autofix
-	CodeQLDatabases             map[int]*CodeQLDatabase                // id → database
-	CodeQLDatabasesByRepo       map[string]map[string]*CodeQLDatabase  // repoKey → language → database
-	CodeQLVariantAnalyses       map[int]*CodeQLVariantAnalysis         // id → variant analysis
+	AgentsRepoSecrets   map[string]map[string]*Secret          // "owner/repo" → NAME → secret
+	AgentsOrgSecrets    map[string]map[string]*OrgSecret       // org login → NAME → org secret
+	AgentsRepoVariables map[string]map[string]*ActionsVariable // "owner/repo" → NAME → variable
+	AgentsOrgVariables  map[string]map[string]*ActionsVariable // org login → NAME → org variable
+	AgentAutomations    map[string]*AgentAutomation
+
+	AgentTasks                  map[string]*AgentTask                 // task ID (UUID) → task
+	CodeScanningAutofixes       map[string]*CodeScanningAutofix       // autofixKey(repoKey, number) → autofix
+	CodeQLDatabases             map[int]*CodeQLDatabase               // id → database
+	CodeQLDatabasesByRepo       map[string]map[string]*CodeQLDatabase // repoKey → language → database
+	CodeQLVariantAnalyses       map[int]*CodeQLVariantAnalysis        // id → variant analysis
 	NextCodeQLDatabaseID        int
 	NextCodeQLVariantAnalysisID int
 	// teams-people
@@ -1168,15 +1173,18 @@ func NewStore() *Store {
 		NextDeployKeyID:              1,
 		NextSecurityAdvisoryID:       1,
 		NextSecurityAdvisoryReportID: 1,
-		NextDiscussionID:             1,
-		NextDiscussionPollID:         1,
-		NextUserNamespaceGrantID:     1,
-		NextMannequinID:              1,
-		NextAttributionInvitationID:  1,
-		NextDiscussionPollOptionID:   1,
-		NextDiscussionNumber:         make(map[int]int),
-		NextDiscussionCategoryID:     1,
-		NextDiscussionCommentID:      1,
+
+		NextSecurityAdvisoryCommentID: 1,
+
+		NextDiscussionID:            1,
+		NextDiscussionPollID:        1,
+		NextUserNamespaceGrantID:    1,
+		NextMannequinID:             1,
+		NextAttributionInvitationID: 1,
+		NextDiscussionPollOptionID:  1,
+		NextDiscussionNumber:        make(map[int]int),
+		NextDiscussionCategoryID:    1,
+		NextDiscussionCommentID:     1,
 		// enterprises
 		EnterpriseTeams:                    map[int]*EnterpriseTeam{},
 		EnterpriseTeamsBySlug:              map[string]*EnterpriseTeam{},
@@ -1257,10 +1265,12 @@ func NewStore() *Store {
 		OrgOIDCPropertyInclusions: map[string][]string{},
 
 		// agents-codescan
-		AgentsRepoSecrets:           make(map[string]map[string]*Secret),
-		AgentsOrgSecrets:            make(map[string]map[string]*OrgSecret),
-		AgentsRepoVariables:         make(map[string]map[string]*ActionsVariable),
-		AgentsOrgVariables:          make(map[string]map[string]*ActionsVariable),
+		AgentsRepoSecrets:   make(map[string]map[string]*Secret),
+		AgentsOrgSecrets:    make(map[string]map[string]*OrgSecret),
+		AgentsRepoVariables: make(map[string]map[string]*ActionsVariable),
+		AgentsOrgVariables:  make(map[string]map[string]*ActionsVariable),
+		AgentAutomations:    make(map[string]*AgentAutomation),
+
 		AgentTasks:                  make(map[string]*AgentTask),
 		CodeScanningAutofixes:       make(map[string]*CodeScanningAutofix),
 		CodeQLDatabases:             make(map[int]*CodeQLDatabase),
@@ -2996,6 +3006,9 @@ func (st *Store) loadFromPersistence() error {
 			if a.ID >= st.NextSecurityAdvisoryID {
 				st.NextSecurityAdvisoryID = a.ID + 1
 			}
+			for _, comment := range a.Comments {
+				st.NextSecurityAdvisoryCommentID = max(st.NextSecurityAdvisoryCommentID, comment.ID+1)
+			}
 			return nil
 		}},
 		{"security_advisory_reports", func(_ string, raw []byte) error {
@@ -3504,6 +3517,14 @@ func (st *Store) loadFromPersistence() error {
 				return err
 			}
 			st.AgentsOrgVariables[key] = m
+			return nil
+		}},
+		{"agent_automations", func(key string, raw []byte) error {
+			var automation AgentAutomation
+			if err := LoadJSON(raw, &automation); err != nil {
+				return err
+			}
+			st.AgentAutomations[key] = &automation
 			return nil
 		}},
 		{"agent_tasks", func(key string, raw []byte) error {

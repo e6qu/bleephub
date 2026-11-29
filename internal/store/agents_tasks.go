@@ -1,7 +1,7 @@
 package store
 
 import (
-	"sort"
+	"slices"
 	"strings"
 	"time"
 
@@ -10,6 +10,9 @@ import (
 
 // AgentTask is a Copilot coding agent task.
 type AgentTask struct {
+	AutomationID       string `json:"automation_id,omitempty"`
+	PersonalAutomation bool   `json:"personal_automation,omitempty"`
+
 	ID          string             `json:"id"`
 	RepoID      int                `json:"repo_id"`
 	OwnerID     int                `json:"owner_id"`
@@ -32,8 +35,11 @@ type AgentTask struct {
 func (st *Store) CreateAgentTask(repo *Repo, creator *User, prompt, model string, createPR bool, baseRef, headRef string) *AgentTask {
 	st.Mu.Lock()
 	defer st.Mu.Unlock()
+	return st.createAgentTaskLocked(repo, creator, prompt, model, createPR, baseRef, headRef, "", false)
+}
 
-	now := time.Now().UTC()
+func (st *Store) createAgentTaskLocked(repo *Repo, creator *User, prompt, model string, createPR bool, baseRef, headRef, automationID string, personalAutomation bool) *AgentTask {
+	now := st.CurrentTime()
 
 	// Name is the first line of the prompt, capped at 80 chars.
 	name := prompt
@@ -45,6 +51,9 @@ func (st *Store) CreateAgentTask(repo *Repo, creator *User, prompt, model string
 	}
 
 	task := &AgentTask{
+		AutomationID:       automationID,
+		PersonalAutomation: personalAutomation,
+
 		ID:          uuid.New().String(),
 		RepoID:      repo.ID,
 		OwnerID:     repo.OwnerID,
@@ -92,6 +101,12 @@ func (st *Store) ListAgentTasks(f AgentTaskFilter) (tasks []*AgentTask, totalAct
 	defer st.Mu.RUnlock()
 
 	for _, t := range st.AgentTasks {
+		if t.PersonalAutomation && f.ViewerID != 0 && t.CreatorID != f.ViewerID {
+			continue
+		}
+		if f.AutomationID != "" && t.AutomationID != f.AutomationID {
+			continue
+		}
 		if f.RepoID != 0 && t.RepoID != f.RepoID {
 			continue
 		}
@@ -136,31 +151,36 @@ func (st *Store) ListAgentTasks(f AgentTaskFilter) (tasks []*AgentTask, totalAct
 		tasks = append(tasks, t)
 	}
 
-	sort.SliceStable(tasks, func(i, j int) bool {
-		var less bool
+	slices.SortFunc(tasks, func(a, b *AgentTask) int {
+		var order int
 		if f.SortField == "created_at" {
-			less = tasks[i].CreatedAt.Before(tasks[j].CreatedAt)
+			order = a.CreatedAt.Compare(b.CreatedAt)
 		} else {
-			less = tasks[i].UpdatedAt.Before(tasks[j].UpdatedAt)
+			order = a.UpdatedAt.Compare(b.UpdatedAt)
+		}
+		if order == 0 {
+			order = strings.Compare(a.ID, b.ID)
 		}
 		if f.Direction == "asc" {
-			return less
+			return order
 		}
-		return !less
+		return -order
 	})
 	return tasks, totalActive, totalArchived
 }
 
 // AgentTaskFilter carries the documented list-tasks query filters.
 type AgentTaskFilter struct {
-	RepoID     int        `json:"-"` // 0 = any repository
-	CreatorID  int        `json:"-"` // 0 = any creator
-	CreatorIDs []int      `json:"-"` // non-empty = restrict to these creators
-	States     []string   `json:"-"`
-	IsArchived bool       `json:"-"`
-	Since      *time.Time `json:"-"`
-	SortField  string     // "updated_at" (default) | "created_at"
-	Direction  string     // "desc" (default) | "asc"
+	ViewerID     int
+	AutomationID string
+	RepoID       int        `json:"-"` // 0 = any repository
+	CreatorID    int        `json:"-"` // 0 = any creator
+	CreatorIDs   []int      `json:"-"` // non-empty = restrict to these creators
+	States       []string   `json:"-"`
+	IsArchived   bool       `json:"-"`
+	Since        *time.Time `json:"-"`
+	SortField    string     // "updated_at" (default) | "created_at"
+	Direction    string     // "desc" (default) | "asc"
 }
 
 // AgentTaskSession is one Copilot coding agent session within a task.

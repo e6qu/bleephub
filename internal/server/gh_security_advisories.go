@@ -11,6 +11,7 @@ import (
 )
 
 func (s *Server) registerGHSecurityAdvisoriesRoutes() {
+	s.registerAdvisoryCommentRoutes()
 	s.route("GET /api/v3/repos/{owner}/{repo}/security-advisories", s.requirePerm(store.ScopeSecurityEvents, store.PermRead, s.handleListSecurityAdvisories))
 	s.route("POST /api/v3/repos/{owner}/{repo}/security-advisories", s.requirePerm(store.ScopeSecurityEvents, store.PermWrite, s.handleCreateSecurityAdvisory))
 	s.route("GET /api/v3/repos/{owner}/{repo}/security-advisories/{ghsa_id}", s.requirePerm(store.ScopeSecurityEvents, store.PermRead, s.handleGetSecurityAdvisory))

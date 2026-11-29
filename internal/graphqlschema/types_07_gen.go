@@ -5,6 +5,1876 @@ package graphqlschema
 
 import "github.com/graphql-go/graphql"
 
+func (r *Registry) defineOrgUpdateMemberRepositoryCreationPermissionAuditEntryVisibility() {
+	r.enum("OrgUpdateMemberRepositoryCreationPermissionAuditEntryVisibility", "The permissions available for repository creation on an Organization.", graphql.EnumValueConfigMap{
+		"ALL": {
+			Value:       "ALL",
+			Description: "All organization members are restricted from creating any repositories.",
+		},
+		"INTERNAL": {
+			Value:       "INTERNAL",
+			Description: "All organization members are restricted from creating internal repositories.",
+		},
+		"NONE": {
+			Value:       "NONE",
+			Description: "All organization members are allowed to create any repositories.",
+		},
+		"PRIVATE": {
+			Value:       "PRIVATE",
+			Description: "All organization members are restricted from creating private repositories.",
+		},
+		"PRIVATE_INTERNAL": {
+			Value:       "PRIVATE_INTERNAL",
+			Description: "All organization members are restricted from creating private or internal repositories.",
+		},
+		"PUBLIC": {
+			Value:       "PUBLIC",
+			Description: "All organization members are restricted from creating public repositories.",
+		},
+		"PUBLIC_INTERNAL": {
+			Value:       "PUBLIC_INTERNAL",
+			Description: "All organization members are restricted from creating public or internal repositories.",
+		},
+		"PUBLIC_PRIVATE": {
+			Value:       "PUBLIC_PRIVATE",
+			Description: "All organization members are restricted from creating public or private repositories.",
+		},
+	})
+}
+
+func (r *Registry) defineOrgUpdateMemberRepositoryInvitationPermissionAuditEntry() {
+	r.object("OrgUpdateMemberRepositoryInvitationPermissionAuditEntry", "Audit log entry for a org.update_member_repository_invitation_permission event.", []string{"AuditEntry", "Node", "OrganizationAuditEntryData"}, func() graphql.Fields {
+		return graphql.Fields{
+			"action": {
+				Type:              graphql.NewNonNull(r.t("String")),
+				Description:       "The action name",
+				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
+			},
+			"actor": {
+				Type:              r.t("AuditEntryActor"),
+				Description:       "The user who initiated the action",
+				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
+			},
+			"actorIp": {
+				Type:              r.t("String"),
+				Description:       "The IP address of the actor",
+				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
+			},
+			"actorLocation": {
+				Type:              r.t("ActorLocation"),
+				Description:       "A readable representation of the actor's location",
+				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
+			},
+			"actorLogin": {
+				Type:              r.t("String"),
+				Description:       "The username of the user who initiated the action",
+				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
+			},
+			"actorResourcePath": {
+				Type:              r.t("URI"),
+				Description:       "The HTTP path for the actor.",
+				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
+			},
+			"actorUrl": {
+				Type:              r.t("URI"),
+				Description:       "The HTTP URL for the actor.",
+				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
+			},
+			"canInviteOutsideCollaboratorsToRepositories": {
+				Type:              r.t("Boolean"),
+				Description:       "Can outside collaborators be invited to repositories in the organization.",
+				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
+			},
+			"createdAt": {
+				Type:              graphql.NewNonNull(r.t("PreciseDateTime")),
+				Description:       "The time the action was initiated",
+				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
+			},
+			"id": {
+				Type:        graphql.NewNonNull(r.t("ID")),
+				Description: "The Node ID of the OrgUpdateMemberRepositoryInvitationPermissionAuditEntry object",
+			},
+			"operationType": {
+				Type:              r.t("OperationType"),
+				Description:       "The corresponding operation type for the action",
+				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
+			},
+			"organization": {
+				Type:              r.t("Organization"),
+				Description:       "The Organization associated with the Audit Entry.",
+				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
+			},
+			"organizationName": {
+				Type:              r.t("String"),
+				Description:       "The name of the Organization.",
+				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
+			},
+			"organizationResourcePath": {
+				Type:              r.t("URI"),
+				Description:       "The HTTP path for the organization",
+				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
+			},
+			"organizationUrl": {
+				Type:              r.t("URI"),
+				Description:       "The HTTP URL for the organization",
+				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
+			},
+			"user": {
+				Type:              r.t("User"),
+				Description:       "The user affected by the action",
+				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
+			},
+			"userLogin": {
+				Type:              r.t("String"),
+				Description:       "For actions involving two users, the actor is the initiator and the user is the affected user.",
+				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
+			},
+			"userResourcePath": {
+				Type:              r.t("URI"),
+				Description:       "The HTTP path for the user.",
+				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
+			},
+			"userUrl": {
+				Type:              r.t("URI"),
+				Description:       "The HTTP URL for the user.",
+				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
+			},
+		}
+	})
+}
+
+func (r *Registry) defineOrganization() {
+	r.object("Organization", "An account on GitHub, with one or more owners, that has repositories, members and teams.", []string{"Actor", "MemberStatusable", "Node", "PackageOwner", "ProfileOwner", "ProjectOwner", "ProjectV2Owner", "ProjectV2Recent", "RepositoryDiscussionAuthor", "RepositoryDiscussionCommentAuthor", "RepositoryOwner", "Sponsorable", "UniformResourceLocatable"}, func() graphql.Fields {
+		return graphql.Fields{
+			"announcementBanner": {
+				Type:        r.t("AnnouncementBanner"),
+				Description: "The announcement banner set on this organization, if any. Only visible to members of the organization's enterprise.",
+			},
+			"anyPinnableItems": {
+				Type:        graphql.NewNonNull(r.t("Boolean")),
+				Description: "Determine if this repository owner has any items that can be pinned to their profile.",
+				Args: graphql.FieldConfigArgument{
+					"type": {
+						Type:        r.t("PinnableItemType"),
+						Description: "Filter to only a particular kind of pinnable item.",
+					},
+				},
+			},
+			"archivedAt": {
+				Type:        r.t("DateTime"),
+				Description: "Identifies the date and time when the organization was archived.",
+			},
+			"auditLog": {
+				Type:              graphql.NewNonNull(r.t("OrganizationAuditEntryConnection")),
+				Description:       "Audit log entries of the organization",
+				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
+				Args: graphql.FieldConfigArgument{
+					"after": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come after the specified cursor.",
+					},
+					"before": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come before the specified cursor.",
+					},
+					"first": {
+						Type:        r.t("Int"),
+						Description: "Returns the first _n_ elements from the list.",
+					},
+					"last": {
+						Type:        r.t("Int"),
+						Description: "Returns the last _n_ elements from the list.",
+					},
+					"orderBy": {
+						Type:         r.t("AuditLogOrder"),
+						DefaultValue: map[string]interface{}{"direction": "DESC", "field": "CREATED_AT"},
+						Description:  "Ordering options for the returned audit log entries.",
+					},
+					"query": {
+						Type:        r.t("String"),
+						Description: "The query string to filter audit entries",
+					},
+				},
+			},
+			"avatarUrl": {
+				Type:        graphql.NewNonNull(r.t("URI")),
+				Description: "A URL pointing to the organization's public avatar.",
+				Args: graphql.FieldConfigArgument{
+					"size": {
+						Type:        r.t("Int"),
+						Description: "The size of the resulting square image.",
+					},
+				},
+			},
+			"copilotCodeReviewRunnerConfiguration": {
+				Type:        r.t("OrganizationCopilotCodeReviewRunnerConfiguration"),
+				Description: "The effective runner configuration that Copilot code review uses. Requires organization Copilot read permissions.",
+			},
+			"copilotCodeReviewSettings": {
+				Type:        r.t("OrganizationCopilotCodeReviewSettings"),
+				Description: "The organization's Copilot code review settings. Requires organization Copilot read permissions.",
+			},
+			"createdAt": {
+				Type:        graphql.NewNonNull(r.t("DateTime")),
+				Description: "Identifies the date and time when the object was created.",
+			},
+			"databaseId": {
+				Type:        r.t("Int"),
+				Description: "Identifies the primary key from the database.",
+			},
+			"description": {
+				Type:        r.t("String"),
+				Description: "The organization's public profile description.",
+			},
+			"descriptionHTML": {
+				Type:        r.t("String"),
+				Description: "The organization's public profile description rendered to HTML.",
+			},
+			"domains": {
+				Type:        r.t("VerifiableDomainConnection"),
+				Description: "A list of domains owned by the organization.",
+				Args: graphql.FieldConfigArgument{
+					"after": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come after the specified cursor.",
+					},
+					"before": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come before the specified cursor.",
+					},
+					"first": {
+						Type:        r.t("Int"),
+						Description: "Returns the first _n_ elements from the list.",
+					},
+					"isApproved": {
+						Type:        r.t("Boolean"),
+						Description: "Filter by if the domain is approved.",
+					},
+					"isVerified": {
+						Type:        r.t("Boolean"),
+						Description: "Filter by if the domain is verified.",
+					},
+					"last": {
+						Type:        r.t("Int"),
+						Description: "Returns the last _n_ elements from the list.",
+					},
+					"orderBy": {
+						Type:         r.t("VerifiableDomainOrder"),
+						DefaultValue: map[string]interface{}{"direction": "ASC", "field": "DOMAIN"},
+						Description:  "Ordering options for verifiable domains returned.",
+					},
+				},
+			},
+			"email": {
+				Type:        r.t("String"),
+				Description: "The organization's public email.",
+			},
+			"enterpriseOwners": {
+				Type:        graphql.NewNonNull(r.t("OrganizationEnterpriseOwnerConnection")),
+				Description: "A list of owners of the organization's enterprise account.",
+				Args: graphql.FieldConfigArgument{
+					"after": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come after the specified cursor.",
+					},
+					"before": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come before the specified cursor.",
+					},
+					"first": {
+						Type:        r.t("Int"),
+						Description: "Returns the first _n_ elements from the list.",
+					},
+					"last": {
+						Type:        r.t("Int"),
+						Description: "Returns the last _n_ elements from the list.",
+					},
+					"orderBy": {
+						Type:         r.t("OrgEnterpriseOwnerOrder"),
+						DefaultValue: map[string]interface{}{"direction": "ASC", "field": "LOGIN"},
+						Description:  "Ordering options for enterprise owners returned from the connection.",
+					},
+					"organizationRole": {
+						Type:        r.t("RoleInOrganization"),
+						Description: "The organization role to filter by.",
+					},
+					"query": {
+						Type:        r.t("String"),
+						Description: "The search string to look for.",
+					},
+				},
+			},
+			"estimatedNextSponsorsPayoutInCents": {
+				Type:        graphql.NewNonNull(r.t("Int")),
+				Description: "The estimated next GitHub Sponsors payout for this user/organization in cents (USD).",
+			},
+			"hasSponsorsListing": {
+				Type:        graphql.NewNonNull(r.t("Boolean")),
+				Description: "True if this user/organization has a GitHub Sponsors listing.",
+			},
+			"id": {
+				Type:        graphql.NewNonNull(r.t("ID")),
+				Description: "The Node ID of the Organization object",
+			},
+			"innersourceVulnerabilities": {
+				Type:        graphql.NewNonNull(r.t("SecurityVulnerabilityConnection")),
+				Description: "Innersource security vulnerabilities scoped to this organization.",
+				Args: graphql.FieldConfigArgument{
+					"after": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come after the specified cursor.",
+					},
+					"before": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come before the specified cursor.",
+					},
+					"ecosystem": {
+						Type:        r.t("SecurityAdvisoryEcosystem"),
+						Description: "An ecosystem to filter vulnerabilities by.",
+					},
+					"first": {
+						Type:        r.t("Int"),
+						Description: "Returns the first _n_ elements from the list.",
+					},
+					"last": {
+						Type:        r.t("Int"),
+						Description: "Returns the last _n_ elements from the list.",
+					},
+					"orderBy": {
+						Type:         r.t("SecurityVulnerabilityOrder"),
+						DefaultValue: map[string]interface{}{"direction": "DESC", "field": "UPDATED_AT"},
+						Description:  "Ordering options for the returned vulnerabilities.",
+					},
+					"package": {
+						Type:        r.t("String"),
+						Description: "A package name to filter vulnerabilities by.",
+					},
+					"severities": {
+						Type:        graphql.NewList(graphql.NewNonNull(r.t("SecurityAdvisorySeverity"))),
+						Description: "A list of severities to filter vulnerabilities by.",
+					},
+				},
+			},
+			"interactionAbility": {
+				Type:        r.t("RepositoryInteractionAbility"),
+				Description: "The interaction ability settings for this organization.",
+			},
+			"ipAllowListEnabledSetting": {
+				Type:        graphql.NewNonNull(r.t("IpAllowListEnabledSettingValue")),
+				Description: "The setting value for whether the organization has an IP allow list enabled.",
+			},
+			"ipAllowListEntries": {
+				Type:        graphql.NewNonNull(r.t("IpAllowListEntryConnection")),
+				Description: "The IP addresses that are allowed to access resources owned by the organization.",
+				Args: graphql.FieldConfigArgument{
+					"after": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come after the specified cursor.",
+					},
+					"before": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come before the specified cursor.",
+					},
+					"first": {
+						Type:        r.t("Int"),
+						Description: "Returns the first _n_ elements from the list.",
+					},
+					"last": {
+						Type:        r.t("Int"),
+						Description: "Returns the last _n_ elements from the list.",
+					},
+					"orderBy": {
+						Type:         r.t("IpAllowListEntryOrder"),
+						DefaultValue: map[string]interface{}{"direction": "ASC", "field": "ALLOW_LIST_VALUE"},
+						Description:  "Ordering options for IP allow list entries returned.",
+					},
+				},
+			},
+			"ipAllowListForInstalledAppsEnabledSetting": {
+				Type:        graphql.NewNonNull(r.t("IpAllowListForInstalledAppsEnabledSettingValue")),
+				Description: "The setting value for whether the organization has IP allow list configuration for installed GitHub Apps enabled.",
+			},
+			"isSponsoredBy": {
+				Type:        graphql.NewNonNull(r.t("Boolean")),
+				Description: "Whether the given account is sponsoring this user/organization.",
+				Args: graphql.FieldConfigArgument{
+					"accountLogin": {
+						Type:        graphql.NewNonNull(r.t("String")),
+						Description: "The target account's login.",
+					},
+				},
+			},
+			"isSponsoringViewer": {
+				Type:        graphql.NewNonNull(r.t("Boolean")),
+				Description: "True if the viewer is sponsored by this user/organization.",
+			},
+			"isVerified": {
+				Type:        graphql.NewNonNull(r.t("Boolean")),
+				Description: "Whether the organization has verified its profile email and website.",
+			},
+			"issueFields": {
+				Type:        r.t("IssueFieldsConnection"),
+				Description: "A list of the organization's issue fields",
+				Args: graphql.FieldConfigArgument{
+					"after": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come after the specified cursor.",
+					},
+					"before": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come before the specified cursor.",
+					},
+					"first": {
+						Type:        r.t("Int"),
+						Description: "Returns the first _n_ elements from the list.",
+					},
+					"last": {
+						Type:        r.t("Int"),
+						Description: "Returns the last _n_ elements from the list.",
+					},
+					"orderBy": {
+						Type:         r.t("IssueFieldOrder"),
+						DefaultValue: map[string]interface{}{"direction": "ASC", "field": "CREATED_AT"},
+						Description:  "Ordering options for issue fields returned from the connection.",
+					},
+				},
+			},
+			"issueTypes": {
+				Type:        r.t("IssueTypeConnection"),
+				Description: "A list of the organization's issue types",
+				Args: graphql.FieldConfigArgument{
+					"after": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come after the specified cursor.",
+					},
+					"before": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come before the specified cursor.",
+					},
+					"first": {
+						Type:        r.t("Int"),
+						Description: "Returns the first _n_ elements from the list.",
+					},
+					"last": {
+						Type:        r.t("Int"),
+						Description: "Returns the last _n_ elements from the list.",
+					},
+					"orderBy": {
+						Type:         r.t("IssueTypeOrder"),
+						DefaultValue: map[string]interface{}{"direction": "ASC", "field": "CREATED_AT"},
+						Description:  "Ordering options for issue types returned from the connection.",
+					},
+				},
+			},
+			"itemShowcase": {
+				Type:        graphql.NewNonNull(r.t("ProfileItemShowcase")),
+				Description: "Showcases a selection of repositories and gists that the profile owner has\neither curated or that have been selected automatically based on popularity.",
+			},
+			"lifetimeReceivedSponsorshipValues": {
+				Type:        graphql.NewNonNull(r.t("SponsorAndLifetimeValueConnection")),
+				Description: "Calculate how much each sponsor has ever paid total to this maintainer via\nGitHub Sponsors. Does not include sponsorships paid via Patreon.",
+				Args: graphql.FieldConfigArgument{
+					"after": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come after the specified cursor.",
+					},
+					"before": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come before the specified cursor.",
+					},
+					"first": {
+						Type:        r.t("Int"),
+						Description: "Returns the first _n_ elements from the list.",
+					},
+					"last": {
+						Type:        r.t("Int"),
+						Description: "Returns the last _n_ elements from the list.",
+					},
+					"orderBy": {
+						Type:         r.t("SponsorAndLifetimeValueOrder"),
+						DefaultValue: map[string]interface{}{"direction": "ASC", "field": "SPONSOR_LOGIN"},
+						Description:  "Ordering options for results returned from the connection.",
+					},
+				},
+			},
+			"location": {
+				Type:        r.t("String"),
+				Description: "The organization's public profile location.",
+			},
+			"login": {
+				Type:        graphql.NewNonNull(r.t("String")),
+				Description: "The organization's login name.",
+			},
+			"mannequins": {
+				Type:        graphql.NewNonNull(r.t("MannequinConnection")),
+				Description: "A list of all mannequins for this organization.",
+				Args: graphql.FieldConfigArgument{
+					"after": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come after the specified cursor.",
+					},
+					"before": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come before the specified cursor.",
+					},
+					"first": {
+						Type:        r.t("Int"),
+						Description: "Returns the first _n_ elements from the list.",
+					},
+					"last": {
+						Type:        r.t("Int"),
+						Description: "Returns the last _n_ elements from the list.",
+					},
+					"login": {
+						Type:        r.t("String"),
+						Description: "Filter mannequins by login.",
+					},
+					"orderBy": {
+						Type:         r.t("MannequinOrder"),
+						DefaultValue: map[string]interface{}{"direction": "ASC", "field": "CREATED_AT"},
+						Description:  "Ordering options for mannequins returned from the connection.",
+					},
+				},
+			},
+			"memberStatuses": {
+				Type:        graphql.NewNonNull(r.t("UserStatusConnection")),
+				Description: "Get the status messages members of this entity have set that are either public or visible only to the organization.",
+				Args: graphql.FieldConfigArgument{
+					"after": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come after the specified cursor.",
+					},
+					"before": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come before the specified cursor.",
+					},
+					"first": {
+						Type:        r.t("Int"),
+						Description: "Returns the first _n_ elements from the list.",
+					},
+					"last": {
+						Type:        r.t("Int"),
+						Description: "Returns the last _n_ elements from the list.",
+					},
+					"orderBy": {
+						Type:         r.t("UserStatusOrder"),
+						DefaultValue: map[string]interface{}{"direction": "DESC", "field": "UPDATED_AT"},
+						Description:  "Ordering options for user statuses returned from the connection.",
+					},
+				},
+			},
+			"membersCanForkPrivateRepositories": {
+				Type:        graphql.NewNonNull(r.t("Boolean")),
+				Description: "Members can fork private repositories in this organization",
+			},
+			"membersWithRole": {
+				Type:        graphql.NewNonNull(r.t("OrganizationMemberConnection")),
+				Description: "A list of users who are members of this organization.",
+				Args: graphql.FieldConfigArgument{
+					"after": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come after the specified cursor.",
+					},
+					"before": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come before the specified cursor.",
+					},
+					"first": {
+						Type:        r.t("Int"),
+						Description: "Returns the first _n_ elements from the list.",
+					},
+					"last": {
+						Type:        r.t("Int"),
+						Description: "Returns the last _n_ elements from the list.",
+					},
+				},
+			},
+			"monthlyEstimatedSponsorsIncomeInCents": {
+				Type:        graphql.NewNonNull(r.t("Int")),
+				Description: "The estimated monthly GitHub Sponsors income for this user/organization in cents (USD).",
+			},
+			"name": {
+				Type:        r.t("String"),
+				Description: "The organization's public profile name.",
+			},
+			"newTeamResourcePath": {
+				Type:        graphql.NewNonNull(r.t("URI")),
+				Description: "The HTTP path creating a new team",
+			},
+			"newTeamUrl": {
+				Type:        graphql.NewNonNull(r.t("URI")),
+				Description: "The HTTP URL creating a new team",
+			},
+			"notificationDeliveryRestrictionEnabledSetting": {
+				Type:        graphql.NewNonNull(r.t("NotificationRestrictionSettingValue")),
+				Description: "Indicates if email notification delivery for this organization is restricted to verified or approved domains.",
+			},
+			"organizationBillingEmail": {
+				Type:        r.t("String"),
+				Description: "The billing email for the organization.",
+			},
+			"organizationCopilotCodeReviewPolicy": {
+				Type:        r.t("OrganizationCopilotCodeReviewPolicy"),
+				Description: "The configured and effective Copilot code review policy. Requires organization Copilot read permissions.",
+			},
+			"packages": {
+				Type:        graphql.NewNonNull(r.t("PackageConnection")),
+				Description: "A list of packages under the owner.",
+				Args: graphql.FieldConfigArgument{
+					"after": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come after the specified cursor.",
+					},
+					"before": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come before the specified cursor.",
+					},
+					"first": {
+						Type:        r.t("Int"),
+						Description: "Returns the first _n_ elements from the list.",
+					},
+					"last": {
+						Type:        r.t("Int"),
+						Description: "Returns the last _n_ elements from the list.",
+					},
+					"names": {
+						Type:        graphql.NewList(r.t("String")),
+						Description: "Find packages by their names.",
+					},
+					"orderBy": {
+						Type:         r.t("PackageOrder"),
+						DefaultValue: map[string]interface{}{"direction": "DESC", "field": "CREATED_AT"},
+						Description:  "Ordering of the returned packages.",
+					},
+					"packageType": {
+						Type:        r.t("PackageType"),
+						Description: "Filter registry package by type.",
+					},
+					"repositoryId": {
+						Type:        r.t("ID"),
+						Description: "Find packages in a repository by ID.",
+					},
+				},
+			},
+			"pendingMembers": {
+				Type:        graphql.NewNonNull(r.t("UserConnection")),
+				Description: "A list of users who have been invited to join this organization.",
+				Args: graphql.FieldConfigArgument{
+					"after": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come after the specified cursor.",
+					},
+					"before": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come before the specified cursor.",
+					},
+					"first": {
+						Type:        r.t("Int"),
+						Description: "Returns the first _n_ elements from the list.",
+					},
+					"last": {
+						Type:        r.t("Int"),
+						Description: "Returns the last _n_ elements from the list.",
+					},
+				},
+			},
+			"pinnableItems": {
+				Type:        graphql.NewNonNull(r.t("PinnableItemConnection")),
+				Description: "A list of repositories and gists this profile owner can pin to their profile.",
+				Args: graphql.FieldConfigArgument{
+					"after": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come after the specified cursor.",
+					},
+					"before": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come before the specified cursor.",
+					},
+					"first": {
+						Type:        r.t("Int"),
+						Description: "Returns the first _n_ elements from the list.",
+					},
+					"last": {
+						Type:        r.t("Int"),
+						Description: "Returns the last _n_ elements from the list.",
+					},
+					"types": {
+						Type:        graphql.NewList(graphql.NewNonNull(r.t("PinnableItemType"))),
+						Description: "Filter the types of pinnable items that are returned.",
+					},
+				},
+			},
+			"pinnedIssueFields": {
+				Type:        r.t("IssueFieldsConnection"),
+				Description: "An ordered list of issue fields pinned to issues when no type is selected.",
+				Args: graphql.FieldConfigArgument{
+					"after": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come after the specified cursor.",
+					},
+					"before": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come before the specified cursor.",
+					},
+					"first": {
+						Type:        r.t("Int"),
+						Description: "Returns the first _n_ elements from the list.",
+					},
+					"last": {
+						Type:        r.t("Int"),
+						Description: "Returns the last _n_ elements from the list.",
+					},
+					"orderBy": {
+						Type:         r.t("PinnedIssueFieldOrder"),
+						DefaultValue: map[string]interface{}{"direction": "ASC", "field": "POSITION"},
+						Description:  "The order in which to return pinned issue fields.",
+					},
+				},
+			},
+			"pinnedItems": {
+				Type:        graphql.NewNonNull(r.t("PinnableItemConnection")),
+				Description: "A list of repositories and gists this profile owner has pinned to their profile",
+				Args: graphql.FieldConfigArgument{
+					"after": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come after the specified cursor.",
+					},
+					"before": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come before the specified cursor.",
+					},
+					"first": {
+						Type:        r.t("Int"),
+						Description: "Returns the first _n_ elements from the list.",
+					},
+					"last": {
+						Type:        r.t("Int"),
+						Description: "Returns the last _n_ elements from the list.",
+					},
+					"types": {
+						Type:        graphql.NewList(graphql.NewNonNull(r.t("PinnableItemType"))),
+						Description: "Filter the types of pinned items that are returned.",
+					},
+				},
+			},
+			"pinnedItemsRemaining": {
+				Type:        graphql.NewNonNull(r.t("Int")),
+				Description: "Returns how many more items this profile owner can pin to their profile.",
+			},
+			"planningStatuses": {
+				Type:        r.t("PlanningStatusConnection"),
+				Description: "The planning statuses issues in the organization's repositories can be in, or\nnull when issue statuses aren't available. Planning statuses are returned in\ndisplay order. Issue statuses are in preview and only available to accounts\nenrolled in the preview.",
+				Args: graphql.FieldConfigArgument{
+					"after": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come after the specified cursor.",
+					},
+					"before": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come before the specified cursor.",
+					},
+					"first": {
+						Type:        r.t("Int"),
+						Description: "Returns the first _n_ elements from the list.",
+					},
+					"last": {
+						Type:        r.t("Int"),
+						Description: "Returns the last _n_ elements from the list.",
+					},
+				},
+			},
+			"project": {
+				Type:              r.t("Project"),
+				Description:       "Find project by number.",
+				DeprecationReason: "Projects (classic) is being deprecated in favor of the new Projects experience, see: https://github.blog/changelog/2024-05-23-sunset-notice-projects-classic/. Removal on 2025-04-01 UTC.",
+				Args: graphql.FieldConfigArgument{
+					"number": {
+						Type:        graphql.NewNonNull(r.t("Int")),
+						Description: "The project number to find.",
+					},
+				},
+			},
+			"projectV2": {
+				Type:        r.t("ProjectV2"),
+				Description: "Find a project by number.",
+				Args: graphql.FieldConfigArgument{
+					"number": {
+						Type:        graphql.NewNonNull(r.t("Int")),
+						Description: "The project number.",
+					},
+				},
+			},
+			"projects": {
+				Type:              graphql.NewNonNull(r.t("ProjectConnection")),
+				Description:       "A list of projects under the owner.",
+				DeprecationReason: "Projects (classic) is being deprecated in favor of the new Projects experience, see: https://github.blog/changelog/2024-05-23-sunset-notice-projects-classic/. Removal on 2025-04-01 UTC.",
+				Args: graphql.FieldConfigArgument{
+					"after": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come after the specified cursor.",
+					},
+					"before": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come before the specified cursor.",
+					},
+					"first": {
+						Type:        r.t("Int"),
+						Description: "Returns the first _n_ elements from the list.",
+					},
+					"last": {
+						Type:        r.t("Int"),
+						Description: "Returns the last _n_ elements from the list.",
+					},
+					"orderBy": {
+						Type:        r.t("ProjectOrder"),
+						Description: "Ordering options for projects returned from the connection",
+					},
+					"search": {
+						Type:        r.t("String"),
+						Description: "Query to search projects by, currently only searching by name.",
+					},
+					"states": {
+						Type:        graphql.NewList(graphql.NewNonNull(r.t("ProjectState"))),
+						Description: "A list of states to filter the projects by.",
+					},
+				},
+			},
+			"projectsResourcePath": {
+				Type:        graphql.NewNonNull(r.t("URI")),
+				Description: "The HTTP path listing organization's projects",
+			},
+			"projectsUrl": {
+				Type:        graphql.NewNonNull(r.t("URI")),
+				Description: "The HTTP URL listing organization's projects",
+			},
+			"projectsV2": {
+				Type:        graphql.NewNonNull(r.t("ProjectV2Connection")),
+				Description: "A list of projects under the owner.",
+				Args: graphql.FieldConfigArgument{
+					"after": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come after the specified cursor.",
+					},
+					"before": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come before the specified cursor.",
+					},
+					"first": {
+						Type:        r.t("Int"),
+						Description: "Returns the first _n_ elements from the list.",
+					},
+					"last": {
+						Type:        r.t("Int"),
+						Description: "Returns the last _n_ elements from the list.",
+					},
+					"minPermissionLevel": {
+						Type:         r.t("ProjectV2PermissionLevel"),
+						DefaultValue: "READ",
+						Description:  "Filter projects based on user role.",
+					},
+					"orderBy": {
+						Type:         r.t("ProjectV2Order"),
+						DefaultValue: map[string]interface{}{"direction": "DESC", "field": "NUMBER"},
+						Description:  "How to order the returned projects.",
+					},
+					"query": {
+						Type:        r.t("String"),
+						Description: "A project to search for under the owner.",
+					},
+				},
+			},
+			"recentProjects": {
+				Type:        graphql.NewNonNull(r.t("ProjectV2Connection")),
+				Description: "Recent projects that this user has modified in the context of the owner.",
+				Args: graphql.FieldConfigArgument{
+					"after": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come after the specified cursor.",
+					},
+					"before": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come before the specified cursor.",
+					},
+					"first": {
+						Type:        r.t("Int"),
+						Description: "Returns the first _n_ elements from the list.",
+					},
+					"last": {
+						Type:        r.t("Int"),
+						Description: "Returns the last _n_ elements from the list.",
+					},
+				},
+			},
+			"repositories": {
+				Type:        graphql.NewNonNull(r.t("RepositoryConnection")),
+				Description: "A list of repositories that the user owns.",
+				Args: graphql.FieldConfigArgument{
+					"affiliations": {
+						Type:        graphql.NewList(r.t("RepositoryAffiliation")),
+						Description: "Array of viewer's affiliation options for repositories returned from the\nconnection. For example, OWNER will include only repositories that the\ncurrent viewer owns.",
+					},
+					"after": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come after the specified cursor.",
+					},
+					"before": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come before the specified cursor.",
+					},
+					"first": {
+						Type:        r.t("Int"),
+						Description: "Returns the first _n_ elements from the list.",
+					},
+					"hasIssuesEnabled": {
+						Type:        r.t("Boolean"),
+						Description: "If non-null, filters repositories according to whether they have issues enabled",
+					},
+					"isArchived": {
+						Type:        r.t("Boolean"),
+						Description: "If non-null, filters repositories according to whether they are archived and not maintained",
+					},
+					"isFork": {
+						Type:        r.t("Boolean"),
+						Description: "If non-null, filters repositories according to whether they are forks of another repository",
+					},
+					"isLocked": {
+						Type:        r.t("Boolean"),
+						Description: "If non-null, filters repositories according to whether they have been locked",
+					},
+					"last": {
+						Type:        r.t("Int"),
+						Description: "Returns the last _n_ elements from the list.",
+					},
+					"orderBy": {
+						Type:        r.t("RepositoryOrder"),
+						Description: "Ordering options for repositories returned from the connection",
+					},
+					"ownerAffiliations": {
+						Type:         graphql.NewList(r.t("RepositoryAffiliation")),
+						DefaultValue: []interface{}{"OWNER", "COLLABORATOR"},
+						Description:  "Array of owner's affiliation options for repositories returned from the\nconnection. For example, OWNER will include only repositories that the\norganization or user being viewed owns.",
+					},
+					"privacy": {
+						Type:        r.t("RepositoryPrivacy"),
+						Description: "If non-null, filters repositories according to privacy. Internal\nrepositories are considered private; consider using the visibility argument\nif only internal repositories are needed. Cannot be combined with the\nvisibility argument.",
+					},
+					"visibility": {
+						Type:        r.t("RepositoryVisibility"),
+						Description: "If non-null, filters repositories according to visibility. Cannot be combined with the privacy argument.",
+					},
+				},
+			},
+			"repository": {
+				Type:        r.t("Repository"),
+				Description: "Find Repository.",
+				Args: graphql.FieldConfigArgument{
+					"followRenames": {
+						Type:         r.t("Boolean"),
+						DefaultValue: true,
+						Description:  "Follow repository renames. If disabled, a repository referenced by its old name will return an error.",
+					},
+					"name": {
+						Type:        graphql.NewNonNull(r.t("String")),
+						Description: "Name of Repository to find.",
+					},
+				},
+			},
+			"repositoryCustomProperties": {
+				Type:        r.t("RepositoryCustomPropertyConnection"),
+				Description: "A list of custom properties for this organization.",
+				Args: graphql.FieldConfigArgument{
+					"after": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come after the specified cursor.",
+					},
+					"before": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come before the specified cursor.",
+					},
+					"first": {
+						Type:        r.t("Int"),
+						Description: "Returns the first _n_ elements from the list.",
+					},
+					"last": {
+						Type:        r.t("Int"),
+						Description: "Returns the last _n_ elements from the list.",
+					},
+				},
+			},
+			"repositoryCustomProperty": {
+				Type:        r.t("RepositoryCustomProperty"),
+				Description: "Returns a single custom property from the current organization by name.",
+				Args: graphql.FieldConfigArgument{
+					"propertyName": {
+						Type:        graphql.NewNonNull(r.t("String")),
+						Description: "The name of the custom property to be returned.",
+					},
+				},
+			},
+			"repositoryDiscussionComments": {
+				Type:        graphql.NewNonNull(r.t("DiscussionCommentConnection")),
+				Description: "Discussion comments this user has authored.",
+				Args: graphql.FieldConfigArgument{
+					"after": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come after the specified cursor.",
+					},
+					"before": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come before the specified cursor.",
+					},
+					"first": {
+						Type:        r.t("Int"),
+						Description: "Returns the first _n_ elements from the list.",
+					},
+					"last": {
+						Type:        r.t("Int"),
+						Description: "Returns the last _n_ elements from the list.",
+					},
+					"onlyAnswers": {
+						Type:         r.t("Boolean"),
+						DefaultValue: false,
+						Description:  "Filter discussion comments to only those that were marked as the answer",
+					},
+					"repositoryId": {
+						Type:        r.t("ID"),
+						Description: "Filter discussion comments to only those in a specific repository.",
+					},
+				},
+			},
+			"repositoryDiscussions": {
+				Type:        graphql.NewNonNull(r.t("DiscussionConnection")),
+				Description: "Discussions this user has started.",
+				Args: graphql.FieldConfigArgument{
+					"after": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come after the specified cursor.",
+					},
+					"answered": {
+						Type:        r.t("Boolean"),
+						Description: "Filter discussions to only those that have been answered or not. Defaults to\nincluding both answered and unanswered discussions.",
+					},
+					"before": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come before the specified cursor.",
+					},
+					"first": {
+						Type:        r.t("Int"),
+						Description: "Returns the first _n_ elements from the list.",
+					},
+					"last": {
+						Type:        r.t("Int"),
+						Description: "Returns the last _n_ elements from the list.",
+					},
+					"orderBy": {
+						Type:         r.t("DiscussionOrder"),
+						DefaultValue: map[string]interface{}{"direction": "DESC", "field": "CREATED_AT"},
+						Description:  "Ordering options for discussions returned from the connection.",
+					},
+					"repositoryId": {
+						Type:        r.t("ID"),
+						Description: "Filter discussions to only those in a specific repository.",
+					},
+					"states": {
+						Type:         graphql.NewList(graphql.NewNonNull(r.t("DiscussionState"))),
+						DefaultValue: []interface{}{},
+						Description:  "A list of states to filter the discussions by.",
+					},
+				},
+			},
+			"repositoryMigrations": {
+				Type:        graphql.NewNonNull(r.t("RepositoryMigrationConnection")),
+				Description: "A list of all repository migrations for this organization.",
+				Args: graphql.FieldConfigArgument{
+					"after": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come after the specified cursor.",
+					},
+					"before": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come before the specified cursor.",
+					},
+					"first": {
+						Type:        r.t("Int"),
+						Description: "Returns the first _n_ elements from the list.",
+					},
+					"last": {
+						Type:        r.t("Int"),
+						Description: "Returns the last _n_ elements from the list.",
+					},
+					"orderBy": {
+						Type:         r.t("RepositoryMigrationOrder"),
+						DefaultValue: map[string]interface{}{"direction": "ASC", "field": "CREATED_AT"},
+						Description:  "Ordering options for repository migrations returned.",
+					},
+					"repositoryName": {
+						Type:        r.t("String"),
+						Description: "Filter repository migrations by repository name.",
+					},
+					"state": {
+						Type:        r.t("MigrationState"),
+						Description: "Filter repository migrations by state.",
+					},
+				},
+			},
+			"requiresTwoFactorAuthentication": {
+				Type:        r.t("Boolean"),
+				Description: "When true the organization requires all members, billing managers, and outside\ncollaborators to enable two-factor authentication.",
+			},
+			"resourcePath": {
+				Type:        graphql.NewNonNull(r.t("URI")),
+				Description: "The HTTP path for this organization.",
+			},
+			"ruleset": {
+				Type:        r.t("RepositoryRuleset"),
+				Description: "Returns a single ruleset from the current organization by ID.",
+				Args: graphql.FieldConfigArgument{
+					"databaseId": {
+						Type:        graphql.NewNonNull(r.t("Int")),
+						Description: "The ID of the ruleset to be returned.",
+					},
+					"includeParents": {
+						Type:         r.t("Boolean"),
+						DefaultValue: true,
+						Description:  "Include rulesets configured at higher levels that apply to this organization.",
+					},
+				},
+			},
+			"rulesets": {
+				Type:        r.t("RepositoryRulesetConnection"),
+				Description: "A list of rulesets for this organization.",
+				Args: graphql.FieldConfigArgument{
+					"after": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come after the specified cursor.",
+					},
+					"before": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come before the specified cursor.",
+					},
+					"first": {
+						Type:        r.t("Int"),
+						Description: "Returns the first _n_ elements from the list.",
+					},
+					"includeParents": {
+						Type:         r.t("Boolean"),
+						DefaultValue: true,
+						Description:  "Return rulesets configured at higher levels that apply to this organization",
+					},
+					"last": {
+						Type:        r.t("Int"),
+						Description: "Returns the last _n_ elements from the list.",
+					},
+					"targets": {
+						Type:        graphql.NewList(graphql.NewNonNull(r.t("RepositoryRulesetTarget"))),
+						Description: "Return rulesets that apply to the specified target",
+					},
+				},
+			},
+			"samlIdentityProvider": {
+				Type:        r.t("OrganizationIdentityProvider"),
+				Description: "The Organization's SAML identity provider. Visible to (1) organization owners,\n(2) organization owners' personal access tokens (classic) with read:org or\nadmin:org scope, (3) GitHub App with an installation token with read or write\naccess to members.",
+			},
+			"sponsoring": {
+				Type:        graphql.NewNonNull(r.t("SponsorConnection")),
+				Description: "List of users and organizations this entity is sponsoring.",
+				Args: graphql.FieldConfigArgument{
+					"after": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come after the specified cursor.",
+					},
+					"before": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come before the specified cursor.",
+					},
+					"first": {
+						Type:        r.t("Int"),
+						Description: "Returns the first _n_ elements from the list.",
+					},
+					"last": {
+						Type:        r.t("Int"),
+						Description: "Returns the last _n_ elements from the list.",
+					},
+					"orderBy": {
+						Type:         r.t("SponsorOrder"),
+						DefaultValue: map[string]interface{}{"direction": "DESC", "field": "RELEVANCE"},
+						Description:  "Ordering options for the users and organizations returned from the connection.",
+					},
+				},
+			},
+			"sponsors": {
+				Type:        graphql.NewNonNull(r.t("SponsorConnection")),
+				Description: "List of sponsors for this user or organization.",
+				Args: graphql.FieldConfigArgument{
+					"after": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come after the specified cursor.",
+					},
+					"before": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come before the specified cursor.",
+					},
+					"first": {
+						Type:        r.t("Int"),
+						Description: "Returns the first _n_ elements from the list.",
+					},
+					"last": {
+						Type:        r.t("Int"),
+						Description: "Returns the last _n_ elements from the list.",
+					},
+					"orderBy": {
+						Type:         r.t("SponsorOrder"),
+						DefaultValue: map[string]interface{}{"direction": "DESC", "field": "RELEVANCE"},
+						Description:  "Ordering options for sponsors returned from the connection.",
+					},
+					"tierId": {
+						Type:        r.t("ID"),
+						Description: "If given, will filter for sponsors at the given tier. Will only return\nsponsors whose tier the viewer is permitted to see.",
+					},
+				},
+			},
+			"sponsorsActivities": {
+				Type:        graphql.NewNonNull(r.t("SponsorsActivityConnection")),
+				Description: "Events involving this sponsorable, such as new sponsorships.",
+				Args: graphql.FieldConfigArgument{
+					"actions": {
+						Type:         graphql.NewList(graphql.NewNonNull(r.t("SponsorsActivityAction"))),
+						DefaultValue: []interface{}{},
+						Description:  "Filter activities to only the specified actions.",
+					},
+					"after": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come after the specified cursor.",
+					},
+					"before": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come before the specified cursor.",
+					},
+					"first": {
+						Type:        r.t("Int"),
+						Description: "Returns the first _n_ elements from the list.",
+					},
+					"includeAsSponsor": {
+						Type:         r.t("Boolean"),
+						DefaultValue: false,
+						Description:  "Whether to include those events where this sponsorable acted as the sponsor.\nDefaults to only including events where this sponsorable was the recipient\nof a sponsorship.",
+					},
+					"includePrivate": {
+						Type:         r.t("Boolean"),
+						DefaultValue: true,
+						Description:  "Whether or not to include private activities in the result set. Defaults to including public and private activities.",
+					},
+					"last": {
+						Type:        r.t("Int"),
+						Description: "Returns the last _n_ elements from the list.",
+					},
+					"orderBy": {
+						Type:         r.t("SponsorsActivityOrder"),
+						DefaultValue: map[string]interface{}{"direction": "DESC", "field": "TIMESTAMP"},
+						Description:  "Ordering options for activity returned from the connection.",
+					},
+					"period": {
+						Type:         r.t("SponsorsActivityPeriod"),
+						DefaultValue: "MONTH",
+						Description:  "Filter activities returned to only those that occurred in the most recent\nspecified time period. Set to ALL to avoid filtering by when the activity\noccurred. Will be ignored if `since` or `until` is given.",
+					},
+					"since": {
+						Type:        r.t("DateTime"),
+						Description: "Filter activities to those that occurred on or after this time.",
+					},
+					"until": {
+						Type:        r.t("DateTime"),
+						Description: "Filter activities to those that occurred before this time.",
+					},
+				},
+			},
+			"sponsorsListing": {
+				Type:        r.t("SponsorsListing"),
+				Description: "The GitHub Sponsors listing for this user or organization.",
+			},
+			"sponsorshipForViewerAsSponsor": {
+				Type:        r.t("Sponsorship"),
+				Description: "The sponsorship from the viewer to this user/organization; that is, the sponsorship where you're the sponsor.",
+				Args: graphql.FieldConfigArgument{
+					"activeOnly": {
+						Type:         r.t("Boolean"),
+						DefaultValue: true,
+						Description:  "Whether to return the sponsorship only if it's still active. Pass false to\nget the viewer's sponsorship back even if it has been cancelled.",
+					},
+				},
+			},
+			"sponsorshipForViewerAsSponsorable": {
+				Type:        r.t("Sponsorship"),
+				Description: "The sponsorship from this user/organization to the viewer; that is, the sponsorship you're receiving.",
+				Args: graphql.FieldConfigArgument{
+					"activeOnly": {
+						Type:         r.t("Boolean"),
+						DefaultValue: true,
+						Description:  "Whether to return the sponsorship only if it's still active. Pass false to\nget the sponsorship back even if it has been cancelled.",
+					},
+				},
+			},
+			"sponsorshipNewsletters": {
+				Type:        graphql.NewNonNull(r.t("SponsorshipNewsletterConnection")),
+				Description: "List of sponsorship updates sent from this sponsorable to sponsors.",
+				Args: graphql.FieldConfigArgument{
+					"after": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come after the specified cursor.",
+					},
+					"before": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come before the specified cursor.",
+					},
+					"first": {
+						Type:        r.t("Int"),
+						Description: "Returns the first _n_ elements from the list.",
+					},
+					"last": {
+						Type:        r.t("Int"),
+						Description: "Returns the last _n_ elements from the list.",
+					},
+					"orderBy": {
+						Type:         r.t("SponsorshipNewsletterOrder"),
+						DefaultValue: map[string]interface{}{"direction": "DESC", "field": "CREATED_AT"},
+						Description:  "Ordering options for sponsorship updates returned from the connection.",
+					},
+				},
+			},
+			"sponsorshipsAsMaintainer": {
+				Type:        graphql.NewNonNull(r.t("SponsorshipConnection")),
+				Description: "The sponsorships where this user or organization is the maintainer receiving the funds.",
+				Args: graphql.FieldConfigArgument{
+					"activeOnly": {
+						Type:         r.t("Boolean"),
+						DefaultValue: true,
+						Description:  "Whether to include only sponsorships that are active right now, versus all\nsponsorships this maintainer has ever received.",
+					},
+					"after": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come after the specified cursor.",
+					},
+					"before": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come before the specified cursor.",
+					},
+					"first": {
+						Type:        r.t("Int"),
+						Description: "Returns the first _n_ elements from the list.",
+					},
+					"includePrivate": {
+						Type:         r.t("Boolean"),
+						DefaultValue: false,
+						Description:  "Whether or not to include private sponsorships in the result set",
+					},
+					"last": {
+						Type:        r.t("Int"),
+						Description: "Returns the last _n_ elements from the list.",
+					},
+					"orderBy": {
+						Type:        r.t("SponsorshipOrder"),
+						Description: "Ordering options for sponsorships returned from this connection. If left\nblank, the sponsorships will be ordered based on relevancy to the viewer.",
+					},
+				},
+			},
+			"sponsorshipsAsSponsor": {
+				Type:        graphql.NewNonNull(r.t("SponsorshipConnection")),
+				Description: "The sponsorships where this user or organization is the funder.",
+				Args: graphql.FieldConfigArgument{
+					"activeOnly": {
+						Type:         r.t("Boolean"),
+						DefaultValue: true,
+						Description:  "Whether to include only sponsorships that are active right now, versus all sponsorships this sponsor has ever made.",
+					},
+					"after": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come after the specified cursor.",
+					},
+					"before": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come before the specified cursor.",
+					},
+					"first": {
+						Type:        r.t("Int"),
+						Description: "Returns the first _n_ elements from the list.",
+					},
+					"last": {
+						Type:        r.t("Int"),
+						Description: "Returns the last _n_ elements from the list.",
+					},
+					"maintainerLogins": {
+						Type:        graphql.NewList(graphql.NewNonNull(r.t("String"))),
+						Description: "Filter sponsorships returned to those for the specified maintainers. That\nis, the recipient of the sponsorship is a user or organization with one of\nthe given logins.",
+					},
+					"orderBy": {
+						Type:        r.t("SponsorshipOrder"),
+						Description: "Ordering options for sponsorships returned from this connection. If left\nblank, the sponsorships will be ordered based on relevancy to the viewer.",
+					},
+				},
+			},
+			"team": {
+				Type:        r.t("Team"),
+				Description: "Find an organization's team by its slug.",
+				Args: graphql.FieldConfigArgument{
+					"slug": {
+						Type:        graphql.NewNonNull(r.t("String")),
+						Description: "The name or slug of the team to find.",
+					},
+				},
+			},
+			"teams": {
+				Type:        graphql.NewNonNull(r.t("TeamConnection")),
+				Description: "A list of teams in this organization.",
+				Args: graphql.FieldConfigArgument{
+					"after": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come after the specified cursor.",
+					},
+					"before": {
+						Type:        r.t("String"),
+						Description: "Returns the elements in the list that come before the specified cursor.",
+					},
+					"first": {
+						Type:        r.t("Int"),
+						Description: "Returns the first _n_ elements from the list.",
+					},
+					"last": {
+						Type:        r.t("Int"),
+						Description: "Returns the last _n_ elements from the list.",
+					},
+					"ldapMapped": {
+						Type:        r.t("Boolean"),
+						Description: "If true, filters teams that are mapped to an LDAP Group (Enterprise only)",
+					},
+					"notificationSetting": {
+						Type:        r.t("TeamNotificationSetting"),
+						Description: "If non-null, filters teams according to notification setting",
+					},
+					"orderBy": {
+						Type:        r.t("TeamOrder"),
+						Description: "Ordering options for teams returned from the connection",
+					},
+					"privacy": {
+						Type:        r.t("TeamPrivacy"),
+						Description: "If non-null, filters teams according to privacy",
+					},
+					"query": {
+						Type:        r.t("String"),
+						Description: "If non-null, filters teams with query on team name and team slug",
+					},
+					"role": {
+						Type:        r.t("TeamRole"),
+						Description: "If non-null, filters teams according to whether the viewer is an admin or member on team",
+					},
+					"rootTeamsOnly": {
+						Type:         r.t("Boolean"),
+						DefaultValue: false,
+						Description:  "If true, restrict to only root teams",
+					},
+					"userLogins": {
+						Type:        graphql.NewList(graphql.NewNonNull(r.t("String"))),
+						Description: "User logins to filter by",
+					},
+				},
+			},
+			"teamsResourcePath": {
+				Type:        graphql.NewNonNull(r.t("URI")),
+				Description: "The HTTP path listing organization's teams",
+			},
+			"teamsUrl": {
+				Type:        graphql.NewNonNull(r.t("URI")),
+				Description: "The HTTP URL listing organization's teams",
+			},
+			"totalSponsorshipAmountAsSponsorInCents": {
+				Type:        r.t("Int"),
+				Description: "The amount in United States cents (e.g., 500 = $5.00 USD) that this entity has\nspent on GitHub to fund sponsorships. Only returns a value when viewed by the\nuser themselves or by a user who can manage sponsorships for the requested organization.",
+				Args: graphql.FieldConfigArgument{
+					"since": {
+						Type:        r.t("DateTime"),
+						Description: "Filter payments to those that occurred on or after this time.",
+					},
+					"sponsorableLogins": {
+						Type:         graphql.NewList(graphql.NewNonNull(r.t("String"))),
+						DefaultValue: []interface{}{},
+						Description:  "Filter payments to those made to the users or organizations with the specified usernames.",
+					},
+					"until": {
+						Type:        r.t("DateTime"),
+						Description: "Filter payments to those that occurred before this time.",
+					},
+				},
+			},
+			"twitterUsername": {
+				Type:        r.t("String"),
+				Description: "The organization's Twitter username.",
+			},
+			"updatedAt": {
+				Type:        graphql.NewNonNull(r.t("DateTime")),
+				Description: "Identifies the date and time when the object was last updated.",
+			},
+			"url": {
+				Type:        graphql.NewNonNull(r.t("URI")),
+				Description: "The HTTP URL for this organization.",
+			},
+			"viewerCanAdminister": {
+				Type:        graphql.NewNonNull(r.t("Boolean")),
+				Description: "Organization is adminable by the viewer.",
+			},
+			"viewerCanChangePinnedItems": {
+				Type:        graphql.NewNonNull(r.t("Boolean")),
+				Description: "Can the viewer pin repositories and gists to the profile?",
+			},
+			"viewerCanCreateProjects": {
+				Type:              graphql.NewNonNull(r.t("Boolean")),
+				Description:       "Can the current viewer create new projects on this owner.",
+				DeprecationReason: "Projects (classic) is being deprecated in favor of the new Projects experience, see: https://github.blog/changelog/2024-05-23-sunset-notice-projects-classic/. Removal on 2025-04-01 UTC.",
+			},
+			"viewerCanCreateRepositories": {
+				Type:        graphql.NewNonNull(r.t("Boolean")),
+				Description: "Viewer can create repositories on this organization",
+			},
+			"viewerCanCreateTeams": {
+				Type:        graphql.NewNonNull(r.t("Boolean")),
+				Description: "Viewer can create teams on this organization.",
+			},
+			"viewerCanSponsor": {
+				Type:        graphql.NewNonNull(r.t("Boolean")),
+				Description: "Whether or not the viewer is able to sponsor this user/organization.",
+			},
+			"viewerIsAMember": {
+				Type:        graphql.NewNonNull(r.t("Boolean")),
+				Description: "Viewer is an active member of this organization.",
+			},
+			"viewerIsFollowing": {
+				Type:        graphql.NewNonNull(r.t("Boolean")),
+				Description: "Whether or not this Organization is followed by the viewer.",
+			},
+			"viewerIsSponsoring": {
+				Type:        graphql.NewNonNull(r.t("Boolean")),
+				Description: "True if the viewer is sponsoring this user/organization.",
+			},
+			"webCommitSignoffRequired": {
+				Type:        graphql.NewNonNull(r.t("Boolean")),
+				Description: "Whether contributors are required to sign off on web-based commits for repositories in this organization.",
+			},
+			"websiteUrl": {
+				Type:        r.t("URI"),
+				Description: "The organization's public profile URL.",
+			},
+		}
+	})
+}
+
+func (r *Registry) defineOrganizationAuditEntry() {
+	r.union("OrganizationAuditEntry", "An audit entry in an organization audit log.", []string{"MembersCanDeleteReposClearAuditEntry", "MembersCanDeleteReposDisableAuditEntry", "MembersCanDeleteReposEnableAuditEntry", "OauthApplicationCreateAuditEntry", "OrgAddBillingManagerAuditEntry", "OrgAddMemberAuditEntry", "OrgBlockUserAuditEntry", "OrgConfigDisableCollaboratorsOnlyAuditEntry", "OrgConfigEnableCollaboratorsOnlyAuditEntry", "OrgCreateAuditEntry", "OrgDisableOauthAppRestrictionsAuditEntry", "OrgDisableSamlAuditEntry", "OrgDisableTwoFactorRequirementAuditEntry", "OrgEnableOauthAppRestrictionsAuditEntry", "OrgEnableSamlAuditEntry", "OrgEnableTwoFactorRequirementAuditEntry", "OrgInviteMemberAuditEntry", "OrgInviteToBusinessAuditEntry", "OrgOauthAppAccessApprovedAuditEntry", "OrgOauthAppAccessBlockedAuditEntry", "OrgOauthAppAccessDeniedAuditEntry", "OrgOauthAppAccessRequestedAuditEntry", "OrgOauthAppAccessUnblockedAuditEntry", "OrgRemoveBillingManagerAuditEntry", "OrgRemoveMemberAuditEntry", "OrgRemoveOutsideCollaboratorAuditEntry", "OrgRestoreMemberAuditEntry", "OrgUnblockUserAuditEntry", "OrgUpdateDefaultRepositoryPermissionAuditEntry", "OrgUpdateMemberAuditEntry", "OrgUpdateMemberRepositoryCreationPermissionAuditEntry", "OrgUpdateMemberRepositoryInvitationPermissionAuditEntry", "PrivateRepositoryForkingDisableAuditEntry", "PrivateRepositoryForkingEnableAuditEntry", "RepoAccessAuditEntry", "RepoAddMemberAuditEntry", "RepoAddTopicAuditEntry", "RepoArchivedAuditEntry", "RepoChangeMergeSettingAuditEntry", "RepoConfigDisableAnonymousGitAccessAuditEntry", "RepoConfigDisableCollaboratorsOnlyAuditEntry", "RepoConfigDisableContributorsOnlyAuditEntry", "RepoConfigDisableSockpuppetDisallowedAuditEntry", "RepoConfigEnableAnonymousGitAccessAuditEntry", "RepoConfigEnableCollaboratorsOnlyAuditEntry", "RepoConfigEnableContributorsOnlyAuditEntry", "RepoConfigEnableSockpuppetDisallowedAuditEntry", "RepoConfigLockAnonymousGitAccessAuditEntry", "RepoConfigUnlockAnonymousGitAccessAuditEntry", "RepoCreateAuditEntry", "RepoDestroyAuditEntry", "RepoRemoveMemberAuditEntry", "RepoRemoveTopicAuditEntry", "RepositoryVisibilityChangeDisableAuditEntry", "RepositoryVisibilityChangeEnableAuditEntry", "TeamAddMemberAuditEntry", "TeamAddRepositoryAuditEntry", "TeamChangeParentTeamAuditEntry", "TeamRemoveMemberAuditEntry", "TeamRemoveRepositoryAuditEntry"})
+}
+
+func (r *Registry) defineOrganizationAuditEntryConnection() {
+	r.object("OrganizationAuditEntryConnection", "The connection type for OrganizationAuditEntry.", nil, func() graphql.Fields {
+		return graphql.Fields{
+			"edges": {
+				Type:        graphql.NewList(r.t("OrganizationAuditEntryEdge")),
+				Description: "A list of edges.",
+			},
+			"nodes": {
+				Type:        graphql.NewList(r.t("OrganizationAuditEntry")),
+				Description: "A list of nodes.",
+			},
+			"pageInfo": {
+				Type:        graphql.NewNonNull(r.t("PageInfo")),
+				Description: "Information to aid in pagination.",
+			},
+			"totalCount": {
+				Type:        graphql.NewNonNull(r.t("Int")),
+				Description: "Identifies the total count of items in the connection.",
+			},
+		}
+	})
+}
+
+func (r *Registry) defineOrganizationAuditEntryData() {
+	r.interfaceType("OrganizationAuditEntryData", "Metadata for an audit entry with action org.*", func() graphql.Fields {
+		return graphql.Fields{
+			"organization": {
+				Type:              r.t("Organization"),
+				Description:       "The Organization associated with the Audit Entry.",
+				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
+			},
+			"organizationName": {
+				Type:              r.t("String"),
+				Description:       "The name of the Organization.",
+				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
+			},
+			"organizationResourcePath": {
+				Type:              r.t("URI"),
+				Description:       "The HTTP path for the organization",
+				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
+			},
+			"organizationUrl": {
+				Type:              r.t("URI"),
+				Description:       "The HTTP URL for the organization",
+				DeprecationReason: "The GraphQL audit-log is deprecated. Please use the REST API instead. Removal on 2026-04-01 UTC.",
+			},
+		}
+	})
+}
+
+func (r *Registry) defineOrganizationAuditEntryEdge() {
+	r.object("OrganizationAuditEntryEdge", "An edge in a connection.", nil, func() graphql.Fields {
+		return graphql.Fields{
+			"cursor": {
+				Type:        graphql.NewNonNull(r.t("String")),
+				Description: "A cursor for use in pagination.",
+			},
+			"node": {
+				Type:        r.t("OrganizationAuditEntry"),
+				Description: "The item at the end of the edge.",
+			},
+		}
+	})
+}
+
+func (r *Registry) defineOrganizationConnection() {
+	r.object("OrganizationConnection", "A list of organizations managed by an enterprise.", nil, func() graphql.Fields {
+		return graphql.Fields{
+			"edges": {
+				Type:        graphql.NewList(r.t("OrganizationEdge")),
+				Description: "A list of edges.",
+			},
+			"nodes": {
+				Type:        graphql.NewList(r.t("Organization")),
+				Description: "A list of nodes.",
+			},
+			"pageInfo": {
+				Type:        graphql.NewNonNull(r.t("PageInfo")),
+				Description: "Information to aid in pagination.",
+			},
+			"totalCount": {
+				Type:        graphql.NewNonNull(r.t("Int")),
+				Description: "Identifies the total count of items in the connection.",
+			},
+		}
+	})
+}
+
+func (r *Registry) defineOrganizationCopilotCodeReviewDefaultEffort() {
+	r.object("OrganizationCopilotCodeReviewDefaultEffort", "An organization's default Copilot code review effort.", nil, func() graphql.Fields {
+		return graphql.Fields{
+			"configured": {
+				Type:        r.t("CopilotCodeReviewEffortLevel"),
+				Description: "The effort stored for the organization. Null if the organization inherits the\ndefault or has stored an effort that is not currently available.",
+			},
+			"editable": {
+				Type:        graphql.NewNonNull(r.t("Boolean")),
+				Description: "Whether organization administrators can update the setting.",
+			},
+			"effective": {
+				Type:        graphql.NewNonNull(r.t("CopilotCodeReviewEffortLevel")),
+				Description: "The effort that repositories without their own setting use. When that effort\nis not currently available, this reports the fallback effort instead.",
+			},
+			"githubDefault": {
+				Type:        graphql.NewNonNull(r.t("CopilotCodeReviewEffortLevel")),
+				Description: "The effort the organization inherits when it does not configure one: the\nenterprise default when one applies, otherwise GitHub's default.",
+			},
+			"managedBy": {
+				Type:        graphql.NewNonNull(r.t("OrganizationCopilotCodeReviewPolicyManager")),
+				Description: "Whether the enterprise or the organization controls the setting.",
+			},
+		}
+	})
+}
+
+func (r *Registry) defineOrganizationCopilotCodeReviewEffortSetting() {
+	r.enum("OrganizationCopilotCodeReviewEffortSetting", "The default Copilot code review effort to set for an organization. For more\ninformation, see [Review effort level](https://docs.github.com/en/copilot/concepts/agent-capabilities/agent-powered-workflows-and-operations/code-review#review-effort-level).", graphql.EnumValueConfigMap{
+		"ADAPTIVE": {
+			Value:       "ADAPTIVE",
+			Description: "Copilot picks the effort for each pull request.",
+		},
+		"BALANCED": {
+			Value:       "BALANCED",
+			Description: "Balanced effort and depth.",
+		},
+		"INHERIT": {
+			Value:       "INHERIT",
+			Description: "Clear the organization's value so repositories inherit the default.",
+		},
+		"LITE": {
+			Value:       "LITE",
+			Description: "Lower effort, faster review.",
+		},
+		"MAX": {
+			Value:       "MAX",
+			Description: "Highest effort, deepest review.",
+		},
+	})
+}
+
+func (r *Registry) defineOrganizationCopilotCodeReviewPolicy() {
+	r.object("OrganizationCopilotCodeReviewPolicy", "The organization's configured and effective Copilot code review policy.", nil, func() graphql.Fields {
+		return graphql.Fields{
+			"configuredState": {
+				Type:        r.t("OrganizationCopilotCodeReviewPolicyState"),
+				Description: "The policy stored for the organization. Null if the organization has not configured a policy.",
+			},
+			"editable": {
+				Type:        graphql.NewNonNull(r.t("Boolean")),
+				Description: "Whether organization administrators can update the policy.",
+			},
+			"effectiveState": {
+				Type:        graphql.NewNonNull(r.t("OrganizationCopilotCodeReviewPolicyState")),
+				Description: "The policy that applies to the organization after enterprise policy is considered.",
+			},
+			"managedBy": {
+				Type:        graphql.NewNonNull(r.t("OrganizationCopilotCodeReviewPolicyManager")),
+				Description: "Whether the enterprise or the organization controls the policy.",
+			},
+		}
+	})
+}
+
+func (r *Registry) defineOrganizationCopilotCodeReviewPolicyConflict() {
+	r.enum("OrganizationCopilotCodeReviewPolicyConflict", "Why an organization's Copilot code review policy was not updated.", graphql.EnumValueConfigMap{
+		"POLICY_MANAGED_BY_ENTERPRISE": {
+			Value:       "POLICY_MANAGED_BY_ENTERPRISE",
+			Description: "The enterprise policy controls the organization's policy.",
+		},
+	})
+}
+
+func (r *Registry) defineOrganizationCopilotCodeReviewPolicyManager() {
+	r.enum("OrganizationCopilotCodeReviewPolicyManager", "The scope that controls an organization's Copilot code review policy.", graphql.EnumValueConfigMap{
+		"ENTERPRISE": {
+			Value:       "ENTERPRISE",
+			Description: "The enterprise policy controls the organization's policy.",
+		},
+		"ORGANIZATION": {
+			Value:       "ORGANIZATION",
+			Description: "Organization administrators control the policy.",
+		},
+	})
+}
+
+func (r *Registry) defineOrganizationCopilotCodeReviewPolicyState() {
+	r.enum("OrganizationCopilotCodeReviewPolicyState", "The Copilot code review policy state for an organization.", graphql.EnumValueConfigMap{
+		"DISABLED": {
+			Value:       "DISABLED",
+			Description: "Copilot code review is disabled.",
+		},
+		"ENABLED": {
+			Value:       "ENABLED",
+			Description: "Copilot code review is enabled.",
+		},
+	})
+}
+
+func (r *Registry) defineOrganizationCopilotCodeReviewRunnerConfiguration() {
+	r.object("OrganizationCopilotCodeReviewRunnerConfiguration", "The effective runner configuration that Copilot code review uses for an organization.", nil, func() graphql.Fields {
+		return graphql.Fields{
+			"allowRepositoryCustomization": {
+				Type:        graphql.NewNonNull(r.t("Boolean")),
+				Description: "Whether repositories can use their own runner configuration.",
+			},
+			"configuredBy": {
+				Type:        graphql.NewNonNull(r.t("CopilotCodeReviewRunnerConfiguredBy")),
+				Description: "Which configuration the values come from. CODING_AGENT means they are\ninherited from the organization's Copilot coding agent runner configuration.",
+			},
+			"runnerGroupName": {
+				Type:        r.t("String"),
+				Description: "The runner group used for a labeled runner, if any.",
+			},
+			"runnerLabels": {
+				Type:        graphql.NewNonNull(graphql.NewList(graphql.NewNonNull(r.t("String")))),
+				Description: "The runner labels used for a labeled runner.",
+			},
+			"runnerType": {
+				Type:        graphql.NewNonNull(r.t("CopilotCodeReviewRunnerType")),
+				Description: "The type of runner.",
+			},
+		}
+	})
+}
+
+func (r *Registry) defineOrganizationCopilotCodeReviewSettings() {
+	r.object("OrganizationCopilotCodeReviewSettings", "An organization's Copilot code review settings.", nil, func() graphql.Fields {
+		return graphql.Fields{
+			"availableReviewEfforts": {
+				Type:        graphql.NewNonNull(graphql.NewList(graphql.NewNonNull(r.t("CopilotCodeReviewEffortLevel")))),
+				Description: "The review efforts that can currently be set for this organization, in display order.",
+			},
+			"defaultReviewEffort": {
+				Type:        graphql.NewNonNull(r.t("OrganizationCopilotCodeReviewDefaultEffort")),
+				Description: "The default review effort for repositories that do not choose their own.",
+			},
+		}
+	})
+}
+
+func (r *Registry) defineOrganizationCopilotCodeReviewSettingsConflict() {
+	r.enum("OrganizationCopilotCodeReviewSettingsConflict", "Why an organization's Copilot code review settings were not updated.", graphql.EnumValueConfigMap{
+		"SETTING_NOT_EDITABLE": {
+			Value:       "SETTING_NOT_EDITABLE",
+			Description: "The organization cannot change a submitted setting.",
+		},
+	})
+}
+
+func (r *Registry) defineOrganizationEdge() {
+	r.object("OrganizationEdge", "An edge in a connection.", nil, func() graphql.Fields {
+		return graphql.Fields{
+			"cursor": {
+				Type:        graphql.NewNonNull(r.t("String")),
+				Description: "A cursor for use in pagination.",
+			},
+			"node": {
+				Type:        r.t("Organization"),
+				Description: "The item at the end of the edge.",
+			},
+		}
+	})
+}
+
+func (r *Registry) defineOrganizationEnterpriseOwnerConnection() {
+	r.object("OrganizationEnterpriseOwnerConnection", "The connection type for User.", nil, func() graphql.Fields {
+		return graphql.Fields{
+			"edges": {
+				Type:        graphql.NewList(r.t("OrganizationEnterpriseOwnerEdge")),
+				Description: "A list of edges.",
+			},
+			"nodes": {
+				Type:        graphql.NewList(r.t("User")),
+				Description: "A list of nodes.",
+			},
+			"pageInfo": {
+				Type:        graphql.NewNonNull(r.t("PageInfo")),
+				Description: "Information to aid in pagination.",
+			},
+			"totalCount": {
+				Type:        graphql.NewNonNull(r.t("Int")),
+				Description: "Identifies the total count of items in the connection.",
+			},
+		}
+	})
+}
+
+func (r *Registry) defineOrganizationEnterpriseOwnerEdge() {
+	r.object("OrganizationEnterpriseOwnerEdge", "An enterprise owner in the context of an organization that is part of the enterprise.", nil, func() graphql.Fields {
+		return graphql.Fields{
+			"cursor": {
+				Type:        graphql.NewNonNull(r.t("String")),
+				Description: "A cursor for use in pagination.",
+			},
+			"node": {
+				Type:        r.t("User"),
+				Description: "The item at the end of the edge.",
+			},
+			"organizationRole": {
+				Type:        graphql.NewNonNull(r.t("RoleInOrganization")),
+				Description: "The role of the owner with respect to the organization.",
+			},
+		}
+	})
+}
+
 func (r *Registry) defineOrganizationIdentityProvider() {
 	r.object("OrganizationIdentityProvider", "An Identity Provider configured to provision SAML and SCIM identities for\nOrganizations. Visible to (1) organization owners, (2) organization owners'\npersonal access tokens (classic) with read:org or admin:org scope, (3) GitHub\nApp with an installation token with read or write access to members.", []string{"Node"}, func() graphql.Fields {
 		return graphql.Fields{
@@ -388,7 +2258,7 @@ func (r *Registry) defineOrganizationMigrationState() {
 }
 
 func (r *Registry) defineOrganizationOrUser() {
-	r.union("OrganizationOrUser", "Used for argument of CreateProjectV2 mutation.", []string{"Organization", "User"})
+	r.union("OrganizationOrUser", "An organization or user that can own resources.", []string{"Organization", "User"})
 }
 
 func (r *Registry) defineOrganizationOrder() {
@@ -1976,6 +3846,110 @@ func (r *Registry) definePinnedIssueEdge() {
 	})
 }
 
+func (r *Registry) definePinnedIssueFieldOrder() {
+	r.input("PinnedIssueFieldOrder", "Ordering options for pinned issue field connections.", func() graphql.InputObjectConfigFieldMap {
+		return graphql.InputObjectConfigFieldMap{
+			"direction": {
+				Type:        graphql.NewNonNull(r.t("OrderDirection")),
+				Description: "The ordering direction.",
+			},
+			"field": {
+				Type:        graphql.NewNonNull(r.t("PinnedIssueFieldOrderField")),
+				Description: "The field to order pinned issue fields by.",
+			},
+		}
+	})
+}
+
+func (r *Registry) definePinnedIssueFieldOrderField() {
+	r.enum("PinnedIssueFieldOrderField", "Properties by which pinned issue fields can be ordered.", graphql.EnumValueConfigMap{
+		"POSITION": {
+			Value:       "POSITION",
+			Description: "Order pinned issue fields by their configured pinned position.",
+		},
+	})
+}
+
+func (r *Registry) definePlanningStatus() {
+	r.object("PlanningStatus", "A planning status an issue can be in. Issue statuses are in preview and only available to accounts enrolled in the preview.", []string{"Node"}, func() graphql.Fields {
+		return graphql.Fields{
+			"category": {
+				Type:        graphql.NewNonNull(r.t("PlanningStatusCategory")),
+				Description: "The category of the planning status, which decides whether the issue is open or closed.",
+			},
+			"id": {
+				Type:        graphql.NewNonNull(r.t("ID")),
+				Description: "The Node ID of the PlanningStatus object",
+			},
+			"name": {
+				Type:        graphql.NewNonNull(r.t("String")),
+				Description: "The display name of the planning status.",
+			},
+		}
+	})
+}
+
+func (r *Registry) definePlanningStatusCategory() {
+	r.object("PlanningStatusCategory", "The category of a planning status, which decides whether the issue is open or\nclosed. Issue statuses are in preview and only available to accounts enrolled in the preview.", nil, func() graphql.Fields {
+		return graphql.Fields{
+			"key": {
+				Type:        graphql.NewNonNull(r.t("String")),
+				Description: "A stable identifier for the category, such as `new`, `backlog`, `planned`,\n`started`, `completed`, `not_planned` or `duplicate`. Clients should expect\nnew keys to be added.",
+			},
+			"name": {
+				Type:        graphql.NewNonNull(r.t("String")),
+				Description: "The display name of the category.",
+			},
+			"state": {
+				Type:        graphql.NewNonNull(r.t("IssueState")),
+				Description: "The state an issue in this category has.",
+			},
+			"stateReason": {
+				Type:        r.t("IssueStateReason"),
+				Description: "The reason a closed issue in this category was closed, or null when the category is open.",
+			},
+		}
+	})
+}
+
+func (r *Registry) definePlanningStatusConnection() {
+	r.object("PlanningStatusConnection", "The connection type for PlanningStatus.", nil, func() graphql.Fields {
+		return graphql.Fields{
+			"edges": {
+				Type:        graphql.NewList(r.t("PlanningStatusEdge")),
+				Description: "A list of edges.",
+			},
+			"nodes": {
+				Type:        graphql.NewList(r.t("PlanningStatus")),
+				Description: "A list of nodes.",
+			},
+			"pageInfo": {
+				Type:        graphql.NewNonNull(r.t("PageInfo")),
+				Description: "Information to aid in pagination.",
+			},
+			"totalCount": {
+				Type:        graphql.NewNonNull(r.t("Int")),
+				Description: "Identifies the total count of items in the connection.",
+			},
+		}
+	})
+}
+
+func (r *Registry) definePlanningStatusEdge() {
+	r.object("PlanningStatusEdge", "An edge in a connection.", nil, func() graphql.Fields {
+		return graphql.Fields{
+			"cursor": {
+				Type:        graphql.NewNonNull(r.t("String")),
+				Description: "A cursor for use in pagination.",
+			},
+			"node": {
+				Type:        r.t("PlanningStatus"),
+				Description: "The item at the end of the edge.",
+			},
+		}
+	})
+}
+
 func (r *Registry) definePreciseDateTime() {
 	r.scalar("PreciseDateTime", "An ISO-8601 encoded UTC date string with millisecond precision.")
 }
@@ -2862,961 +4836,6 @@ func (r *Registry) defineProjectEdge() {
 			"node": {
 				Type:        r.t("Project"),
 				Description: "The item at the end of the edge.",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineProjectOrder() {
-	r.input("ProjectOrder", "Ways in which lists of projects can be ordered upon return.", func() graphql.InputObjectConfigFieldMap {
-		return graphql.InputObjectConfigFieldMap{
-			"direction": {
-				Type:        graphql.NewNonNull(r.t("OrderDirection")),
-				Description: "The direction in which to order projects by the specified field.",
-			},
-			"field": {
-				Type:        graphql.NewNonNull(r.t("ProjectOrderField")),
-				Description: "The field in which to order projects by.",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineProjectOrderField() {
-	r.enum("ProjectOrderField", "Properties by which project connections can be ordered.", graphql.EnumValueConfigMap{
-		"CREATED_AT": {
-			Value:       "CREATED_AT",
-			Description: "Order projects by creation time",
-		},
-		"NAME": {
-			Value:       "NAME",
-			Description: "Order projects by name",
-		},
-		"UPDATED_AT": {
-			Value:       "UPDATED_AT",
-			Description: "Order projects by update time",
-		},
-	})
-}
-
-func (r *Registry) defineProjectOwner() {
-	r.interfaceType("ProjectOwner", "Represents an owner of a Project.", func() graphql.Fields {
-		return graphql.Fields{
-			"id": {
-				Type:              graphql.NewNonNull(r.t("ID")),
-				Description:       "The Node ID of the ProjectOwner object",
-				DeprecationReason: "Projects (classic) is being deprecated in favor of the new Projects experience, see: https://github.blog/changelog/2024-05-23-sunset-notice-projects-classic/. Removal on 2025-04-01 UTC.",
-			},
-			"project": {
-				Type:              r.t("Project"),
-				Description:       "Find project by number.",
-				DeprecationReason: "Projects (classic) is being deprecated in favor of the new Projects experience, see: https://github.blog/changelog/2024-05-23-sunset-notice-projects-classic/. Removal on 2025-04-01 UTC.",
-				Args: graphql.FieldConfigArgument{
-					"number": {
-						Type:        graphql.NewNonNull(r.t("Int")),
-						Description: "The project number to find.",
-					},
-				},
-			},
-			"projects": {
-				Type:              graphql.NewNonNull(r.t("ProjectConnection")),
-				Description:       "A list of projects under the owner.",
-				DeprecationReason: "Projects (classic) is being deprecated in favor of the new Projects experience, see: https://github.blog/changelog/2024-05-23-sunset-notice-projects-classic/. Removal on 2025-04-01 UTC.",
-				Args: graphql.FieldConfigArgument{
-					"after": {
-						Type:        r.t("String"),
-						Description: "Returns the elements in the list that come after the specified cursor.",
-					},
-					"before": {
-						Type:        r.t("String"),
-						Description: "Returns the elements in the list that come before the specified cursor.",
-					},
-					"first": {
-						Type:        r.t("Int"),
-						Description: "Returns the first _n_ elements from the list.",
-					},
-					"last": {
-						Type:        r.t("Int"),
-						Description: "Returns the last _n_ elements from the list.",
-					},
-					"orderBy": {
-						Type:        r.t("ProjectOrder"),
-						Description: "Ordering options for projects returned from the connection",
-					},
-					"search": {
-						Type:        r.t("String"),
-						Description: "Query to search projects by, currently only searching by name.",
-					},
-					"states": {
-						Type:        graphql.NewList(graphql.NewNonNull(r.t("ProjectState"))),
-						Description: "A list of states to filter the projects by.",
-					},
-				},
-			},
-			"projectsResourcePath": {
-				Type:              graphql.NewNonNull(r.t("URI")),
-				Description:       "The HTTP path listing owners projects",
-				DeprecationReason: "Projects (classic) is being deprecated in favor of the new Projects experience, see: https://github.blog/changelog/2024-05-23-sunset-notice-projects-classic/. Removal on 2025-04-01 UTC.",
-			},
-			"projectsUrl": {
-				Type:              graphql.NewNonNull(r.t("URI")),
-				Description:       "The HTTP URL listing owners projects",
-				DeprecationReason: "Projects (classic) is being deprecated in favor of the new Projects experience, see: https://github.blog/changelog/2024-05-23-sunset-notice-projects-classic/. Removal on 2025-04-01 UTC.",
-			},
-			"viewerCanCreateProjects": {
-				Type:              graphql.NewNonNull(r.t("Boolean")),
-				Description:       "Can the current viewer create new projects on this owner.",
-				DeprecationReason: "Projects (classic) is being deprecated in favor of the new Projects experience, see: https://github.blog/changelog/2024-05-23-sunset-notice-projects-classic/. Removal on 2025-04-01 UTC.",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineProjectProgress() {
-	r.object("ProjectProgress", "Project progress stats.", nil, func() graphql.Fields {
-		return graphql.Fields{
-			"doneCount": {
-				Type:              graphql.NewNonNull(r.t("Int")),
-				Description:       "The number of done cards.",
-				DeprecationReason: "Projects (classic) is being deprecated in favor of the new Projects experience, see: https://github.blog/changelog/2024-05-23-sunset-notice-projects-classic/. Removal on 2025-04-01 UTC.",
-			},
-			"donePercentage": {
-				Type:              graphql.NewNonNull(r.t("Float")),
-				Description:       "The percentage of done cards.",
-				DeprecationReason: "Projects (classic) is being deprecated in favor of the new Projects experience, see: https://github.blog/changelog/2024-05-23-sunset-notice-projects-classic/. Removal on 2025-04-01 UTC.",
-			},
-			"enabled": {
-				Type:              graphql.NewNonNull(r.t("Boolean")),
-				Description:       "Whether progress tracking is enabled and cards with purpose exist for this project",
-				DeprecationReason: "Projects (classic) is being deprecated in favor of the new Projects experience, see: https://github.blog/changelog/2024-05-23-sunset-notice-projects-classic/. Removal on 2025-04-01 UTC.",
-			},
-			"inProgressCount": {
-				Type:              graphql.NewNonNull(r.t("Int")),
-				Description:       "The number of in-progress cards.",
-				DeprecationReason: "Projects (classic) is being deprecated in favor of the new Projects experience, see: https://github.blog/changelog/2024-05-23-sunset-notice-projects-classic/. Removal on 2025-04-01 UTC.",
-			},
-			"inProgressPercentage": {
-				Type:              graphql.NewNonNull(r.t("Float")),
-				Description:       "The percentage of in-progress cards.",
-				DeprecationReason: "Projects (classic) is being deprecated in favor of the new Projects experience, see: https://github.blog/changelog/2024-05-23-sunset-notice-projects-classic/. Removal on 2025-04-01 UTC.",
-			},
-			"todoCount": {
-				Type:              graphql.NewNonNull(r.t("Int")),
-				Description:       "The number of to do cards.",
-				DeprecationReason: "Projects (classic) is being deprecated in favor of the new Projects experience, see: https://github.blog/changelog/2024-05-23-sunset-notice-projects-classic/. Removal on 2025-04-01 UTC.",
-			},
-			"todoPercentage": {
-				Type:              graphql.NewNonNull(r.t("Float")),
-				Description:       "The percentage of to do cards.",
-				DeprecationReason: "Projects (classic) is being deprecated in favor of the new Projects experience, see: https://github.blog/changelog/2024-05-23-sunset-notice-projects-classic/. Removal on 2025-04-01 UTC.",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineProjectState() {
-	r.enum("ProjectState", "State of the project; either 'open' or 'closed'", graphql.EnumValueConfigMap{
-		"CLOSED": {
-			Value:       "CLOSED",
-			Description: "The project is closed.",
-		},
-		"OPEN": {
-			Value:       "OPEN",
-			Description: "The project is open.",
-		},
-	})
-}
-
-func (r *Registry) defineProjectTemplate() {
-	r.enum("ProjectTemplate", "GitHub-provided templates for Projects", graphql.EnumValueConfigMap{
-		"AUTOMATED_KANBAN_V2": {
-			Value:       "AUTOMATED_KANBAN_V2",
-			Description: "Create a board with v2 triggers to automatically move cards across To do, In progress and Done columns.",
-		},
-		"AUTOMATED_REVIEWS_KANBAN": {
-			Value:       "AUTOMATED_REVIEWS_KANBAN",
-			Description: "Create a board with triggers to automatically move cards across columns with review automation.",
-		},
-		"BASIC_KANBAN": {
-			Value:       "BASIC_KANBAN",
-			Description: "Create a board with columns for To do, In progress and Done.",
-		},
-		"BUG_TRIAGE": {
-			Value:       "BUG_TRIAGE",
-			Description: "Create a board to triage and prioritize bugs with To do, priority, and Done columns.",
-		},
-	})
-}
-
-func (r *Registry) defineProjectV2() {
-	r.object("ProjectV2", "New projects that manage issues, pull requests and drafts using tables and boards.", []string{"Closable", "Node", "Updatable"}, func() graphql.Fields {
-		return graphql.Fields{
-			"closed": {
-				Type:        graphql.NewNonNull(r.t("Boolean")),
-				Description: "Returns true if the project is closed.",
-			},
-			"closedAt": {
-				Type:        r.t("DateTime"),
-				Description: "Identifies the date and time when the object was closed.",
-			},
-			"createdAt": {
-				Type:        graphql.NewNonNull(r.t("DateTime")),
-				Description: "Identifies the date and time when the object was created.",
-			},
-			"creator": {
-				Type:        r.t("Actor"),
-				Description: "The actor who originally created the project.",
-			},
-			"databaseId": {
-				Type:              r.t("Int"),
-				Description:       "Identifies the primary key from the database.",
-				DeprecationReason: "`databaseId` will be removed because it does not support 64-bit signed integer identifiers. Use `fullDatabaseId` instead. Removal on 2025-04-01 UTC.",
-			},
-			"field": {
-				Type:        r.t("ProjectV2FieldConfiguration"),
-				Description: "A field of the project",
-				Args: graphql.FieldConfigArgument{
-					"name": {
-						Type:        graphql.NewNonNull(r.t("String")),
-						Description: "The name of the field",
-					},
-				},
-			},
-			"fields": {
-				Type:        graphql.NewNonNull(r.t("ProjectV2FieldConfigurationConnection")),
-				Description: "List of fields and their constraints in the project",
-				Args: graphql.FieldConfigArgument{
-					"after": {
-						Type:        r.t("String"),
-						Description: "Returns the elements in the list that come after the specified cursor.",
-					},
-					"before": {
-						Type:        r.t("String"),
-						Description: "Returns the elements in the list that come before the specified cursor.",
-					},
-					"first": {
-						Type:        r.t("Int"),
-						Description: "Returns the first _n_ elements from the list.",
-					},
-					"last": {
-						Type:        r.t("Int"),
-						Description: "Returns the last _n_ elements from the list.",
-					},
-					"orderBy": {
-						Type:         r.t("ProjectV2FieldOrder"),
-						DefaultValue: map[string]interface{}{"direction": "ASC", "field": "POSITION"},
-						Description:  "Ordering options for project v2 fields returned from the connection",
-					},
-				},
-			},
-			"fullDatabaseId": {
-				Type:        r.t("BigInt"),
-				Description: "Identifies the primary key from the database as a BigInt.",
-			},
-			"id": {
-				Type:        graphql.NewNonNull(r.t("ID")),
-				Description: "The Node ID of the ProjectV2 object",
-			},
-			"items": {
-				Type:        graphql.NewNonNull(r.t("ProjectV2ItemConnection")),
-				Description: "List of items in the project",
-				Args: graphql.FieldConfigArgument{
-					"after": {
-						Type:        r.t("String"),
-						Description: "Returns the elements in the list that come after the specified cursor.",
-					},
-					"archivedStates": {
-						Type:         graphql.NewList(graphql.NewNonNull(r.t("ProjectV2ItemArchivedState"))),
-						DefaultValue: []interface{}{"NOT_ARCHIVED"},
-						Description:  "Filter items by their archived state. Defaults to only returning items that are not archived.",
-					},
-					"before": {
-						Type:        r.t("String"),
-						Description: "Returns the elements in the list that come before the specified cursor.",
-					},
-					"first": {
-						Type:        r.t("Int"),
-						Description: "Returns the first _n_ elements from the list.",
-					},
-					"last": {
-						Type:        r.t("Int"),
-						Description: "Returns the last _n_ elements from the list.",
-					},
-					"orderBy": {
-						Type:         r.t("ProjectV2ItemOrder"),
-						DefaultValue: map[string]interface{}{"direction": "ASC", "field": "POSITION"},
-						Description:  "Ordering options for project v2 items returned from the connection",
-					},
-					"query": {
-						Type:         r.t("String"),
-						DefaultValue: "",
-						Description:  "Search query for filtering items",
-					},
-				},
-			},
-			"number": {
-				Type:        graphql.NewNonNull(r.t("Int")),
-				Description: "The project's number.",
-			},
-			"owner": {
-				Type:        graphql.NewNonNull(r.t("ProjectV2Owner")),
-				Description: "The project's owner. Currently limited to organizations and users.",
-			},
-			"public": {
-				Type:        graphql.NewNonNull(r.t("Boolean")),
-				Description: "Returns true if the project is public.",
-			},
-			"readme": {
-				Type:        r.t("String"),
-				Description: "The project's readme.",
-			},
-			"repositories": {
-				Type:        graphql.NewNonNull(r.t("RepositoryConnection")),
-				Description: "The repositories the project is linked to.",
-				Args: graphql.FieldConfigArgument{
-					"after": {
-						Type:        r.t("String"),
-						Description: "Returns the elements in the list that come after the specified cursor.",
-					},
-					"before": {
-						Type:        r.t("String"),
-						Description: "Returns the elements in the list that come before the specified cursor.",
-					},
-					"first": {
-						Type:        r.t("Int"),
-						Description: "Returns the first _n_ elements from the list.",
-					},
-					"last": {
-						Type:        r.t("Int"),
-						Description: "Returns the last _n_ elements from the list.",
-					},
-					"orderBy": {
-						Type:         r.t("RepositoryOrder"),
-						DefaultValue: map[string]interface{}{"direction": "DESC", "field": "CREATED_AT"},
-						Description:  "Ordering options for repositories returned from the connection",
-					},
-				},
-			},
-			"resourcePath": {
-				Type:        graphql.NewNonNull(r.t("URI")),
-				Description: "The HTTP path for this project",
-			},
-			"shortDescription": {
-				Type:        r.t("String"),
-				Description: "The project's short description.",
-			},
-			"statusUpdates": {
-				Type:        graphql.NewNonNull(r.t("ProjectV2StatusUpdateConnection")),
-				Description: "List of the status updates in the project.",
-				Args: graphql.FieldConfigArgument{
-					"after": {
-						Type:        r.t("String"),
-						Description: "Returns the elements in the list that come after the specified cursor.",
-					},
-					"before": {
-						Type:        r.t("String"),
-						Description: "Returns the elements in the list that come before the specified cursor.",
-					},
-					"first": {
-						Type:        r.t("Int"),
-						Description: "Returns the first _n_ elements from the list.",
-					},
-					"last": {
-						Type:        r.t("Int"),
-						Description: "Returns the last _n_ elements from the list.",
-					},
-					"orderBy": {
-						Type:         r.t("ProjectV2StatusOrder"),
-						DefaultValue: map[string]interface{}{"direction": "DESC", "field": "CREATED_AT"},
-						Description:  "Order for connection",
-					},
-				},
-			},
-			"teams": {
-				Type:        graphql.NewNonNull(r.t("TeamConnection")),
-				Description: "The teams the project is linked to.",
-				Args: graphql.FieldConfigArgument{
-					"after": {
-						Type:        r.t("String"),
-						Description: "Returns the elements in the list that come after the specified cursor.",
-					},
-					"before": {
-						Type:        r.t("String"),
-						Description: "Returns the elements in the list that come before the specified cursor.",
-					},
-					"first": {
-						Type:        r.t("Int"),
-						Description: "Returns the first _n_ elements from the list.",
-					},
-					"last": {
-						Type:        r.t("Int"),
-						Description: "Returns the last _n_ elements from the list.",
-					},
-					"orderBy": {
-						Type:         r.t("TeamOrder"),
-						DefaultValue: map[string]interface{}{"direction": "ASC", "field": "NAME"},
-						Description:  "Ordering options for teams returned from this connection.",
-					},
-				},
-			},
-			"template": {
-				Type:        graphql.NewNonNull(r.t("Boolean")),
-				Description: "Returns true if this project is a template.",
-			},
-			"title": {
-				Type:        graphql.NewNonNull(r.t("String")),
-				Description: "The project's name.",
-			},
-			"updatedAt": {
-				Type:        graphql.NewNonNull(r.t("DateTime")),
-				Description: "Identifies the date and time when the object was last updated.",
-			},
-			"url": {
-				Type:        graphql.NewNonNull(r.t("URI")),
-				Description: "The HTTP URL for this project",
-			},
-			"view": {
-				Type:        r.t("ProjectV2View"),
-				Description: "A view of the project",
-				Args: graphql.FieldConfigArgument{
-					"number": {
-						Type:        graphql.NewNonNull(r.t("Int")),
-						Description: "The number of a view belonging to the project",
-					},
-				},
-			},
-			"viewerCanClose": {
-				Type:        graphql.NewNonNull(r.t("Boolean")),
-				Description: "Indicates if the object can be closed by the viewer.",
-			},
-			"viewerCanReopen": {
-				Type:        graphql.NewNonNull(r.t("Boolean")),
-				Description: "Indicates if the object can be reopened by the viewer.",
-			},
-			"viewerCanUpdate": {
-				Type:        graphql.NewNonNull(r.t("Boolean")),
-				Description: "Check if the current viewer can update this object.",
-			},
-			"views": {
-				Type:        graphql.NewNonNull(r.t("ProjectV2ViewConnection")),
-				Description: "List of views in the project",
-				Args: graphql.FieldConfigArgument{
-					"after": {
-						Type:        r.t("String"),
-						Description: "Returns the elements in the list that come after the specified cursor.",
-					},
-					"before": {
-						Type:        r.t("String"),
-						Description: "Returns the elements in the list that come before the specified cursor.",
-					},
-					"first": {
-						Type:        r.t("Int"),
-						Description: "Returns the first _n_ elements from the list.",
-					},
-					"last": {
-						Type:        r.t("Int"),
-						Description: "Returns the last _n_ elements from the list.",
-					},
-					"orderBy": {
-						Type:         r.t("ProjectV2ViewOrder"),
-						DefaultValue: map[string]interface{}{"direction": "ASC", "field": "POSITION"},
-						Description:  "Ordering options for project v2 views returned from the connection",
-					},
-				},
-			},
-			"workflow": {
-				Type:        r.t("ProjectV2Workflow"),
-				Description: "A workflow of the project",
-				Args: graphql.FieldConfigArgument{
-					"number": {
-						Type:        graphql.NewNonNull(r.t("Int")),
-						Description: "The number of a workflow belonging to the project",
-					},
-				},
-			},
-			"workflows": {
-				Type:        graphql.NewNonNull(r.t("ProjectV2WorkflowConnection")),
-				Description: "List of the workflows in the project",
-				Args: graphql.FieldConfigArgument{
-					"after": {
-						Type:        r.t("String"),
-						Description: "Returns the elements in the list that come after the specified cursor.",
-					},
-					"before": {
-						Type:        r.t("String"),
-						Description: "Returns the elements in the list that come before the specified cursor.",
-					},
-					"first": {
-						Type:        r.t("Int"),
-						Description: "Returns the first _n_ elements from the list.",
-					},
-					"last": {
-						Type:        r.t("Int"),
-						Description: "Returns the last _n_ elements from the list.",
-					},
-					"orderBy": {
-						Type:         r.t("ProjectV2WorkflowOrder"),
-						DefaultValue: map[string]interface{}{"direction": "ASC", "field": "NAME"},
-						Description:  "Ordering options for project v2 workflows returned from the connection",
-					},
-				},
-			},
-		}
-	})
-}
-
-func (r *Registry) defineProjectV2Actor() {
-	r.union("ProjectV2Actor", "Possible collaborators for a project.", []string{"Team", "User"})
-}
-
-func (r *Registry) defineProjectV2ActorConnection() {
-	r.object("ProjectV2ActorConnection", "The connection type for ProjectV2Actor.", nil, func() graphql.Fields {
-		return graphql.Fields{
-			"edges": {
-				Type:        graphql.NewList(r.t("ProjectV2ActorEdge")),
-				Description: "A list of edges.",
-			},
-			"nodes": {
-				Type:        graphql.NewList(r.t("ProjectV2Actor")),
-				Description: "A list of nodes.",
-			},
-			"pageInfo": {
-				Type:        graphql.NewNonNull(r.t("PageInfo")),
-				Description: "Information to aid in pagination.",
-			},
-			"totalCount": {
-				Type:        graphql.NewNonNull(r.t("Int")),
-				Description: "Identifies the total count of items in the connection.",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineProjectV2ActorEdge() {
-	r.object("ProjectV2ActorEdge", "An edge in a connection.", nil, func() graphql.Fields {
-		return graphql.Fields{
-			"cursor": {
-				Type:        graphql.NewNonNull(r.t("String")),
-				Description: "A cursor for use in pagination.",
-			},
-			"node": {
-				Type:        r.t("ProjectV2Actor"),
-				Description: "The item at the end of the edge.",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineProjectV2Collaborator() {
-	r.input("ProjectV2Collaborator", "A collaborator to update on a project. Only one of the userId or teamId should be provided.", func() graphql.InputObjectConfigFieldMap {
-		return graphql.InputObjectConfigFieldMap{
-			"role": {
-				Type:        graphql.NewNonNull(r.t("ProjectV2Roles")),
-				Description: "The role to grant the collaborator",
-			},
-			"teamId": {
-				Type:        r.t("ID"),
-				Description: "The ID of the team as a collaborator.",
-			},
-			"userId": {
-				Type:        r.t("ID"),
-				Description: "The ID of the user as a collaborator.",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineProjectV2Connection() {
-	r.object("ProjectV2Connection", "The connection type for ProjectV2.", nil, func() graphql.Fields {
-		return graphql.Fields{
-			"edges": {
-				Type:        graphql.NewList(r.t("ProjectV2Edge")),
-				Description: "A list of edges.",
-			},
-			"nodes": {
-				Type:        graphql.NewList(r.t("ProjectV2")),
-				Description: "A list of nodes.",
-			},
-			"pageInfo": {
-				Type:        graphql.NewNonNull(r.t("PageInfo")),
-				Description: "Information to aid in pagination.",
-			},
-			"totalCount": {
-				Type:        graphql.NewNonNull(r.t("Int")),
-				Description: "Identifies the total count of items in the connection.",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineProjectV2CustomFieldType() {
-	r.enum("ProjectV2CustomFieldType", "The type of a project field.", graphql.EnumValueConfigMap{
-		"DATE": {
-			Value:       "DATE",
-			Description: "Date",
-		},
-		"ITERATION": {
-			Value:       "ITERATION",
-			Description: "Iteration",
-		},
-		"MULTI_SELECT": {
-			Value:       "MULTI_SELECT",
-			Description: "Multi Select",
-		},
-		"NUMBER": {
-			Value:       "NUMBER",
-			Description: "Number",
-		},
-		"SINGLE_SELECT": {
-			Value:       "SINGLE_SELECT",
-			Description: "Single Select",
-		},
-		"TEXT": {
-			Value:       "TEXT",
-			Description: "Text",
-		},
-	})
-}
-
-func (r *Registry) defineProjectV2Edge() {
-	r.object("ProjectV2Edge", "An edge in a connection.", nil, func() graphql.Fields {
-		return graphql.Fields{
-			"cursor": {
-				Type:        graphql.NewNonNull(r.t("String")),
-				Description: "A cursor for use in pagination.",
-			},
-			"node": {
-				Type:        r.t("ProjectV2"),
-				Description: "The item at the end of the edge.",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineProjectV2Event() {
-	r.interfaceType("ProjectV2Event", "Represents an event related to a project on the timeline of an issue or pull request.", func() graphql.Fields {
-		return graphql.Fields{
-			"project": {
-				Type:        r.t("ProjectV2"),
-				Description: "Project referenced by event.",
-			},
-			"wasAutomated": {
-				Type:        graphql.NewNonNull(r.t("Boolean")),
-				Description: "Did this event result from workflow automation?",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineProjectV2Field() {
-	r.object("ProjectV2Field", "A field inside a project.", []string{"Node", "ProjectV2FieldCommon"}, func() graphql.Fields {
-		return graphql.Fields{
-			"createdAt": {
-				Type:        graphql.NewNonNull(r.t("DateTime")),
-				Description: "Identifies the date and time when the object was created.",
-			},
-			"dataType": {
-				Type:        graphql.NewNonNull(r.t("ProjectV2FieldType")),
-				Description: "The field's type.",
-			},
-			"databaseId": {
-				Type:        r.t("Int"),
-				Description: "Identifies the primary key from the database.",
-			},
-			"id": {
-				Type:        graphql.NewNonNull(r.t("ID")),
-				Description: "The Node ID of the ProjectV2Field object",
-			},
-			"isIssueField": {
-				Type:        graphql.NewNonNull(r.t("Boolean")),
-				Description: "Returns true if this field is associated with an organization issue field",
-			},
-			"issueField": {
-				Type:        r.t("IssueFields"),
-				Description: "The organization issue field associated with this project field, if any",
-			},
-			"name": {
-				Type:        graphql.NewNonNull(r.t("String")),
-				Description: "The project field's name.",
-			},
-			"project": {
-				Type:        graphql.NewNonNull(r.t("ProjectV2")),
-				Description: "The project that contains this field.",
-			},
-			"updatedAt": {
-				Type:        graphql.NewNonNull(r.t("DateTime")),
-				Description: "Identifies the date and time when the object was last updated.",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineProjectV2FieldCommon() {
-	r.interfaceType("ProjectV2FieldCommon", "Common fields across different project field types", func() graphql.Fields {
-		return graphql.Fields{
-			"createdAt": {
-				Type:        graphql.NewNonNull(r.t("DateTime")),
-				Description: "Identifies the date and time when the object was created.",
-			},
-			"dataType": {
-				Type:        graphql.NewNonNull(r.t("ProjectV2FieldType")),
-				Description: "The field's type.",
-			},
-			"databaseId": {
-				Type:        r.t("Int"),
-				Description: "Identifies the primary key from the database.",
-			},
-			"id": {
-				Type:        graphql.NewNonNull(r.t("ID")),
-				Description: "The Node ID of the ProjectV2FieldCommon object",
-			},
-			"isIssueField": {
-				Type:        graphql.NewNonNull(r.t("Boolean")),
-				Description: "Returns true if this field is associated with an organization issue field",
-			},
-			"name": {
-				Type:        graphql.NewNonNull(r.t("String")),
-				Description: "The project field's name.",
-			},
-			"project": {
-				Type:        graphql.NewNonNull(r.t("ProjectV2")),
-				Description: "The project that contains this field.",
-			},
-			"updatedAt": {
-				Type:        graphql.NewNonNull(r.t("DateTime")),
-				Description: "Identifies the date and time when the object was last updated.",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineProjectV2FieldConfiguration() {
-	r.union("ProjectV2FieldConfiguration", "Configurations for project fields.", []string{"ProjectV2Field", "ProjectV2IterationField", "ProjectV2MultiSelectField", "ProjectV2SingleSelectField"})
-}
-
-func (r *Registry) defineProjectV2FieldConfigurationConnection() {
-	r.object("ProjectV2FieldConfigurationConnection", "The connection type for ProjectV2FieldConfiguration.", nil, func() graphql.Fields {
-		return graphql.Fields{
-			"edges": {
-				Type:        graphql.NewList(r.t("ProjectV2FieldConfigurationEdge")),
-				Description: "A list of edges.",
-			},
-			"nodes": {
-				Type:        graphql.NewList(r.t("ProjectV2FieldConfiguration")),
-				Description: "A list of nodes.",
-			},
-			"pageInfo": {
-				Type:        graphql.NewNonNull(r.t("PageInfo")),
-				Description: "Information to aid in pagination.",
-			},
-			"totalCount": {
-				Type:        graphql.NewNonNull(r.t("Int")),
-				Description: "Identifies the total count of items in the connection.",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineProjectV2FieldConfigurationEdge() {
-	r.object("ProjectV2FieldConfigurationEdge", "An edge in a connection.", nil, func() graphql.Fields {
-		return graphql.Fields{
-			"cursor": {
-				Type:        graphql.NewNonNull(r.t("String")),
-				Description: "A cursor for use in pagination.",
-			},
-			"node": {
-				Type:        r.t("ProjectV2FieldConfiguration"),
-				Description: "The item at the end of the edge.",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineProjectV2FieldConnection() {
-	r.object("ProjectV2FieldConnection", "The connection type for ProjectV2Field.", nil, func() graphql.Fields {
-		return graphql.Fields{
-			"edges": {
-				Type:        graphql.NewList(r.t("ProjectV2FieldEdge")),
-				Description: "A list of edges.",
-			},
-			"nodes": {
-				Type:        graphql.NewList(r.t("ProjectV2Field")),
-				Description: "A list of nodes.",
-			},
-			"pageInfo": {
-				Type:        graphql.NewNonNull(r.t("PageInfo")),
-				Description: "Information to aid in pagination.",
-			},
-			"totalCount": {
-				Type:        graphql.NewNonNull(r.t("Int")),
-				Description: "Identifies the total count of items in the connection.",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineProjectV2FieldEdge() {
-	r.object("ProjectV2FieldEdge", "An edge in a connection.", nil, func() graphql.Fields {
-		return graphql.Fields{
-			"cursor": {
-				Type:        graphql.NewNonNull(r.t("String")),
-				Description: "A cursor for use in pagination.",
-			},
-			"node": {
-				Type:        r.t("ProjectV2Field"),
-				Description: "The item at the end of the edge.",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineProjectV2FieldOrder() {
-	r.input("ProjectV2FieldOrder", "Ordering options for project v2 field connections", func() graphql.InputObjectConfigFieldMap {
-		return graphql.InputObjectConfigFieldMap{
-			"direction": {
-				Type:        graphql.NewNonNull(r.t("OrderDirection")),
-				Description: "The ordering direction.",
-			},
-			"field": {
-				Type:        graphql.NewNonNull(r.t("ProjectV2FieldOrderField")),
-				Description: "The field to order the project v2 fields by.",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineProjectV2FieldOrderField() {
-	r.enum("ProjectV2FieldOrderField", "Properties by which project v2 field connections can be ordered.", graphql.EnumValueConfigMap{
-		"CREATED_AT": {
-			Value:       "CREATED_AT",
-			Description: "Order project v2 fields by creation time",
-		},
-		"NAME": {
-			Value:       "NAME",
-			Description: "Order project v2 fields by name",
-		},
-		"POSITION": {
-			Value:       "POSITION",
-			Description: "Order project v2 fields by position",
-		},
-	})
-}
-
-func (r *Registry) defineProjectV2FieldType() {
-	r.enum("ProjectV2FieldType", "The type of a project field.", graphql.EnumValueConfigMap{
-		"ASSIGNEES": {
-			Value:       "ASSIGNEES",
-			Description: "Assignees",
-		},
-		"CLOSED": {
-			Value:       "CLOSED",
-			Description: "Closed",
-		},
-		"CREATED": {
-			Value:       "CREATED",
-			Description: "Created",
-		},
-		"DATE": {
-			Value:       "DATE",
-			Description: "Date",
-		},
-		"ISSUE_TYPE": {
-			Value:       "ISSUE_TYPE",
-			Description: "Issue type",
-		},
-		"ITERATION": {
-			Value:       "ITERATION",
-			Description: "Iteration",
-		},
-		"LABELS": {
-			Value:       "LABELS",
-			Description: "Labels",
-		},
-		"LINKED_PULL_REQUESTS": {
-			Value:       "LINKED_PULL_REQUESTS",
-			Description: "Linked Pull Requests",
-		},
-		"MILESTONE": {
-			Value:       "MILESTONE",
-			Description: "Milestone",
-		},
-		"MULTI_SELECT": {
-			Value:       "MULTI_SELECT",
-			Description: "Multi Select",
-		},
-		"NUMBER": {
-			Value:       "NUMBER",
-			Description: "Number",
-		},
-		"PARENT_ISSUE": {
-			Value:       "PARENT_ISSUE",
-			Description: "Parent issue",
-		},
-		"REPOSITORY": {
-			Value:       "REPOSITORY",
-			Description: "Repository",
-		},
-		"REVIEWERS": {
-			Value:       "REVIEWERS",
-			Description: "Reviewers",
-		},
-		"SINGLE_SELECT": {
-			Value:       "SINGLE_SELECT",
-			Description: "Single Select",
-		},
-		"SUB_ISSUES_PROGRESS": {
-			Value:       "SUB_ISSUES_PROGRESS",
-			Description: "Sub-issues progress",
-		},
-		"TEXT": {
-			Value:       "TEXT",
-			Description: "Text",
-		},
-		"TITLE": {
-			Value:       "TITLE",
-			Description: "Title",
-		},
-		"TRACKED_BY": {
-			Value:       "TRACKED_BY",
-			Description: "Tracked by",
-		},
-		"TRACKS": {
-			Value:       "TRACKS",
-			Description: "Tracks",
-		},
-		"UPDATED": {
-			Value:       "UPDATED",
-			Description: "Updated",
-		},
-	})
-}
-
-func (r *Registry) defineProjectV2FieldValue() {
-	r.input("ProjectV2FieldValue", "The values that can be used to update a field of an item inside a Project. Only 1 value can be updated at a time.", func() graphql.InputObjectConfigFieldMap {
-		return graphql.InputObjectConfigFieldMap{
-			"date": {
-				Type:        r.t("Date"),
-				Description: "The ISO 8601 date to set on the field.",
-			},
-			"iterationId": {
-				Type:        r.t("String"),
-				Description: "The id of the iteration to set on the field.",
-			},
-			"multiSelectOptionIds": {
-				Type:        graphql.NewList(graphql.NewNonNull(r.t("String"))),
-				Description: "The ids of the multi select options to set on the field.",
-			},
-			"number": {
-				Type:        r.t("Float"),
-				Description: "The number to set on the field.",
-			},
-			"singleSelectOptionId": {
-				Type:        r.t("String"),
-				Description: "The id of the single select option to set on the field.",
-			},
-			"text": {
-				Type:        r.t("String"),
-				Description: "The text to set on the field.",
 			},
 		}
 	})

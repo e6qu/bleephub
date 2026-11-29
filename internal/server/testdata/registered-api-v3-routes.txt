@@ -5,6 +5,8 @@ DELETE /api/v3/admin/pre-receive-hooks/{pre_receive_hook_id}
 DELETE /api/v3/admin/tokens/{token_id}
 DELETE /api/v3/admin/users/{username}
 DELETE /api/v3/admin/users/{username}/authorizations
+DELETE /api/v3/agents/repos/{owner}/{repo}/automations/{automation_id}
+DELETE /api/v3/agents/repos/{owner}/{repo}/pulls/{number}/agent-merge
 DELETE /api/v3/app/installations/{id}
 DELETE /api/v3/app/installations/{id}/suspended
 DELETE /api/v3/applications/{client_id}/{operation}
@@ -125,6 +127,7 @@ DELETE /api/v3/orgs/{org}/security-managers/teams/{team_slug}
 DELETE /api/v3/orgs/{org}/settings/immutable-releases/repositories/{repository_id}
 DELETE /api/v3/orgs/{org}/settings/network-configurations/{network_configuration_id}
 DELETE /api/v3/orgs/{org}/teams/{team_slug}
+DELETE /api/v3/orgs/{org}/teams/{team_slug}/copilot/customizations
 DELETE /api/v3/orgs/{org}/teams/{team_slug}/external-groups
 DELETE /api/v3/orgs/{org}/teams/{team_slug}/memberships/{username}
 DELETE /api/v3/orgs/{org}/teams/{team_slug}/repos/{owner}/{repo}
@@ -181,6 +184,7 @@ DELETE /api/v3/repos/{owner}/{repo}/interaction-limits
 DELETE /api/v3/repos/{owner}/{repo}/interaction-limits/pulls/bypass-list
 DELETE /api/v3/repos/{owner}/{repo}/invitations/{invitation_id}
 DELETE /api/v3/repos/{owner}/{repo}/issues/comments/{comment_id}/reactions/{reaction_id}
+DELETE /api/v3/repos/{owner}/{repo}/issues/{number}/artifacts/{artifact_number}
 DELETE /api/v3/repos/{owner}/{repo}/issues/{number}/assignees
 DELETE /api/v3/repos/{owner}/{repo}/issues/{number}/dependencies/blocked_by/{issue_id}
 DELETE /api/v3/repos/{owner}/{repo}/issues/{number}/labels
@@ -222,6 +226,8 @@ DELETE /api/v3/user/following/{username}
 DELETE /api/v3/user/gpg_keys/{gpg_key_id}
 DELETE /api/v3/user/installations/{id}/repositories/{repo_id}
 DELETE /api/v3/user/interaction-limits
+DELETE /api/v3/user/issue-fields/{issue_field_id}
+DELETE /api/v3/user/issue-types/{issue_type_id}
 DELETE /api/v3/user/keys/{key_id}
 DELETE /api/v3/user/migrations/{migration_id}/archive
 DELETE /api/v3/user/migrations/{migration_id}/repos/{repo_name}/lock
@@ -253,6 +259,15 @@ GET /api/v3/admin/pre-receive-hooks/{pre_receive_hook_id}
 GET /api/v3/admin/tokens
 GET /api/v3/advisories
 GET /api/v3/advisories/{ghsa_id}
+GET /api/v3/agents/automations
+GET /api/v3/agents/repos/{owner}/{repo}/automations
+GET /api/v3/agents/repos/{owner}/{repo}/automations/available-tools
+GET /api/v3/agents/repos/{owner}/{repo}/automations/available-triggers
+GET /api/v3/agents/repos/{owner}/{repo}/automations/{automation_id}
+GET /api/v3/agents/repos/{owner}/{repo}/automations/{automation_id}/revisions
+GET /api/v3/agents/repos/{owner}/{repo}/automations/{automation_id}/revisions/{revision_id}
+GET /api/v3/agents/repos/{owner}/{repo}/automations/{automation_id}/tasks
+GET /api/v3/agents/repos/{owner}/{repo}/pulls/{number}/agent-merge
 GET /api/v3/agents/repos/{owner}/{repo}/tasks
 GET /api/v3/agents/repos/{owner}/{repo}/tasks/{task_id}
 GET /api/v3/agents/tasks
@@ -352,6 +367,7 @@ GET /api/v3/enterprises/{enterprise}/copilot/metrics/reports/repos-1-day
 GET /api/v3/enterprises/{enterprise}/copilot/metrics/reports/user-teams-1-day
 GET /api/v3/enterprises/{enterprise}/copilot/metrics/reports/users-1-day
 GET /api/v3/enterprises/{enterprise}/copilot/metrics/reports/users-28-day/latest
+GET /api/v3/enterprises/{enterprise}/copilot/policies/code-review
 GET /api/v3/enterprises/{enterprise}/copilot/usage-records
 GET /api/v3/enterprises/{enterprise}/dependabot/alerts
 GET /api/v3/enterprises/{enterprise}/dependabot/repository-access
@@ -521,6 +537,8 @@ GET /api/v3/orgs/{org}/copilot-spaces/{space_number}/resources
 GET /api/v3/orgs/{org}/copilot-spaces/{space_number}/resources/{space_resource_id}
 GET /api/v3/orgs/{org}/copilot/billing
 GET /api/v3/orgs/{org}/copilot/billing/seats
+GET /api/v3/orgs/{org}/copilot/code-review/runner
+GET /api/v3/orgs/{org}/copilot/code-review/settings
 GET /api/v3/orgs/{org}/copilot/coding-agent/permissions
 GET /api/v3/orgs/{org}/copilot/coding-agent/permissions/repositories
 GET /api/v3/orgs/{org}/copilot/content_exclusion
@@ -531,6 +549,7 @@ GET /api/v3/orgs/{org}/copilot/metrics/reports/repos-1-day
 GET /api/v3/orgs/{org}/copilot/metrics/reports/user-teams-1-day
 GET /api/v3/orgs/{org}/copilot/metrics/reports/users-1-day
 GET /api/v3/orgs/{org}/copilot/metrics/reports/users-28-day/latest
+GET /api/v3/orgs/{org}/copilot/policies/code-review
 GET /api/v3/orgs/{org}/credential-authorizations
 GET /api/v3/orgs/{org}/custom-repository-roles
 GET /api/v3/orgs/{org}/custom-repository-roles/{role_id}
@@ -637,6 +656,7 @@ GET /api/v3/orgs/{org}/team-sync/groups
 GET /api/v3/orgs/{org}/team/{team_slug}/copilot/metrics
 GET /api/v3/orgs/{org}/teams
 GET /api/v3/orgs/{org}/teams/{team_slug}
+GET /api/v3/orgs/{org}/teams/{team_slug}/copilot/customizations
 GET /api/v3/orgs/{org}/teams/{team_slug}/external-groups
 GET /api/v3/orgs/{org}/teams/{team_slug}/invitations
 GET /api/v3/orgs/{org}/teams/{team_slug}/members
@@ -781,8 +801,10 @@ GET /api/v3/repos/{owner}/{repo}/compare/{range...}
 GET /api/v3/repos/{owner}/{repo}/contents/{path...}
 GET /api/v3/repos/{owner}/{repo}/contributors
 GET /api/v3/repos/{owner}/{repo}/copilot/cloud-agent/configuration
+GET /api/v3/repos/{owner}/{repo}/copilot/code-review/settings
 GET /api/v3/repos/{owner}/{repo}/dependabot/alerts
 GET /api/v3/repos/{owner}/{repo}/dependabot/alerts/{alert_number}
+GET /api/v3/repos/{owner}/{repo}/dependabot/runner-settings
 GET /api/v3/repos/{owner}/{repo}/dependabot/secrets
 GET /api/v3/repos/{owner}/{repo}/dependabot/secrets/public-key
 GET /api/v3/repos/{owner}/{repo}/dependabot/secrets/{secret_name}
@@ -842,6 +864,8 @@ GET /api/v3/repos/{owner}/{repo}/issues/comments
 GET /api/v3/repos/{owner}/{repo}/issues/events
 GET /api/v3/repos/{owner}/{repo}/issues/{issue_number}/suggestions
 GET /api/v3/repos/{owner}/{repo}/issues/{number}
+GET /api/v3/repos/{owner}/{repo}/issues/{number}/artifacts
+GET /api/v3/repos/{owner}/{repo}/issues/{number}/artifacts/{artifact_number}
 GET /api/v3/repos/{owner}/{repo}/issues/{p1}/{p2}
 GET /api/v3/repos/{owner}/{repo}/issues/{p1}/{p2}/{p3}
 GET /api/v3/repos/{owner}/{repo}/keys
@@ -860,6 +884,7 @@ GET /api/v3/repos/{owner}/{repo}/pages/builds/latest
 GET /api/v3/repos/{owner}/{repo}/pages/builds/{build_id}
 GET /api/v3/repos/{owner}/{repo}/pages/deployments/{pages_deployment_id}
 GET /api/v3/repos/{owner}/{repo}/pages/health
+GET /api/v3/repos/{owner}/{repo}/planning-statuses
 GET /api/v3/repos/{owner}/{repo}/pre-receive-hooks
 GET /api/v3/repos/{owner}/{repo}/pre-receive-hooks/{pre_receive_hook_id}
 GET /api/v3/repos/{owner}/{repo}/private-vulnerability-reporting
@@ -900,6 +925,8 @@ GET /api/v3/repos/{owner}/{repo}/secret-scanning/custom-patterns
 GET /api/v3/repos/{owner}/{repo}/secret-scanning/scan-history
 GET /api/v3/repos/{owner}/{repo}/security-advisories
 GET /api/v3/repos/{owner}/{repo}/security-advisories/{ghsa_id}
+GET /api/v3/repos/{owner}/{repo}/security-advisories/{ghsa_id}/comments
+GET /api/v3/repos/{owner}/{repo}/security-advisories/{ghsa_id}/comments/{comment_id}
 GET /api/v3/repos/{owner}/{repo}/stacks
 GET /api/v3/repos/{owner}/{repo}/stacks/{stack_number}
 GET /api/v3/repos/{owner}/{repo}/stargazers
@@ -969,6 +996,8 @@ GET /api/v3/user/gpg_keys/{gpg_key_id}
 GET /api/v3/user/installations
 GET /api/v3/user/installations/{id}/repositories
 GET /api/v3/user/interaction-limits
+GET /api/v3/user/issue-fields
+GET /api/v3/user/issue-types
 GET /api/v3/user/issues
 GET /api/v3/user/keys
 GET /api/v3/user/keys/{key_id}
@@ -1048,6 +1077,7 @@ PATCH /api/v3/admin/organizations/{org}
 PATCH /api/v3/admin/pre-receive-environments/{pre_receive_environment_id}
 PATCH /api/v3/admin/pre-receive-hooks/{pre_receive_hook_id}
 PATCH /api/v3/admin/users/{username}
+PATCH /api/v3/agents/repos/{owner}/{repo}/automations/{automation_id}
 PATCH /api/v3/app/hook/config
 PATCH /api/v3/applications/{client_id}/token
 PATCH /api/v3/authorizations/{authorization_id}
@@ -1085,6 +1115,7 @@ PATCH /api/v3/orgs/{org}/announcement
 PATCH /api/v3/orgs/{org}/campaigns/{campaign_number}
 PATCH /api/v3/orgs/{org}/code-scanning/ai-scan
 PATCH /api/v3/orgs/{org}/code-security/configurations/{configuration_id}
+PATCH /api/v3/orgs/{org}/copilot/code-review/settings
 PATCH /api/v3/orgs/{org}/custom-repository-roles/{role_id}
 PATCH /api/v3/orgs/{org}/custom_roles/{role_id}
 PATCH /api/v3/orgs/{org}/dependabot/repository-access
@@ -1123,6 +1154,7 @@ PATCH /api/v3/repos/{owner}/{repo}/code-scanning/ai-scan
 PATCH /api/v3/repos/{owner}/{repo}/code-scanning/alerts/{alert_number}
 PATCH /api/v3/repos/{owner}/{repo}/code-scanning/default-setup
 PATCH /api/v3/repos/{owner}/{repo}/comments/{comment_id}
+PATCH /api/v3/repos/{owner}/{repo}/copilot/code-review/settings
 PATCH /api/v3/repos/{owner}/{repo}/dependabot/alerts/{alert_number}
 PATCH /api/v3/repos/{owner}/{repo}/dismissal-requests/code-scanning/{alert_number}
 PATCH /api/v3/repos/{owner}/{repo}/dismissal-requests/dependabot/{alert_number}
@@ -1138,6 +1170,7 @@ PATCH /api/v3/repos/{owner}/{repo}/interaction-limits/pulls/creation-cap
 PATCH /api/v3/repos/{owner}/{repo}/invitations/{invitation_id}
 PATCH /api/v3/repos/{owner}/{repo}/issues/comments/{comment_id}
 PATCH /api/v3/repos/{owner}/{repo}/issues/{number}
+PATCH /api/v3/repos/{owner}/{repo}/issues/{number}/artifacts/{artifact_number}
 PATCH /api/v3/repos/{owner}/{repo}/issues/{number}/sub_issues/priority
 PATCH /api/v3/repos/{owner}/{repo}/labels/{name}
 PATCH /api/v3/repos/{owner}/{repo}/milestones/{number}
@@ -1150,6 +1183,7 @@ PATCH /api/v3/repos/{owner}/{repo}/releases/{release_id}
 PATCH /api/v3/repos/{owner}/{repo}/secret-scanning/alerts/{alert_number}
 PATCH /api/v3/repos/{owner}/{repo}/secret-scanning/custom-patterns/{pattern_id}
 PATCH /api/v3/repos/{owner}/{repo}/security-advisories/{ghsa_id}
+PATCH /api/v3/repos/{owner}/{repo}/security-advisories/{ghsa_id}/comments/{comment_id}
 PATCH /api/v3/scim/v2/enterprises/{enterprise}/Groups/{scim_group_id}
 PATCH /api/v3/scim/v2/enterprises/{enterprise}/Users/{scim_user_id}
 PATCH /api/v3/scim/v2/organizations/{org}/Users/{scim_user_id}
@@ -1158,6 +1192,7 @@ PATCH /api/v3/teams/{team_id}/team-sync/group-mappings
 PATCH /api/v3/user
 PATCH /api/v3/user/codespaces/{codespace_name}
 PATCH /api/v3/user/email/visibility
+PATCH /api/v3/user/issue-fields/{issue_field_id}
 PATCH /api/v3/user/memberships/orgs/{org}
 PATCH /api/v3/user/repository_invitations/{invitation_id}
 PATCH /api/v3/users/{username}/projectsV2/{project_number}/items/{item_id}
@@ -1172,6 +1207,8 @@ POST /api/v3/admin/pre-receive-environments/{pre_receive_environment_id}/downloa
 POST /api/v3/admin/pre-receive-hooks
 POST /api/v3/admin/users
 POST /api/v3/admin/users/{username}/authorizations
+POST /api/v3/agents/repos/{owner}/{repo}/automations
+POST /api/v3/agents/repos/{owner}/{repo}/automations/{automation_id}/tasks
 POST /api/v3/agents/repos/{owner}/{repo}/tasks
 POST /api/v3/app-manifests/{code}/conversions
 POST /api/v3/app/hook/deliveries/{delivery_id}/attempts
@@ -1336,6 +1373,7 @@ POST /api/v3/repos/{owner}/{repo}/issues
 POST /api/v3/repos/{owner}/{repo}/issues/comments/{comment_id}/reactions
 POST /api/v3/repos/{owner}/{repo}/issues/{issue_number}/suggestions/{suggestion_id}/approve
 POST /api/v3/repos/{owner}/{repo}/issues/{issue_number}/suggestions/{suggestion_id}/dismiss
+POST /api/v3/repos/{owner}/{repo}/issues/{number}/artifacts
 POST /api/v3/repos/{owner}/{repo}/issues/{number}/assignees
 POST /api/v3/repos/{owner}/{repo}/issues/{number}/comments
 POST /api/v3/repos/{owner}/{repo}/issues/{number}/dependencies/blocked_by
@@ -1357,6 +1395,7 @@ POST /api/v3/repos/{owner}/{repo}/projects
 POST /api/v3/repos/{owner}/{repo}/pulls
 POST /api/v3/repos/{owner}/{repo}/pulls/{number}/comments
 POST /api/v3/repos/{owner}/{repo}/pulls/{number}/comments/{comment_id}/replies
+POST /api/v3/repos/{owner}/{repo}/pulls/{number}/copilot-code-review
 POST /api/v3/repos/{owner}/{repo}/pulls/{number}/requested_reviewers
 POST /api/v3/repos/{owner}/{repo}/pulls/{number}/requested_reviewers/rerequest
 POST /api/v3/repos/{owner}/{repo}/pulls/{number}/reviews
@@ -1372,6 +1411,7 @@ POST /api/v3/repos/{owner}/{repo}/secret-scanning/custom-patterns
 POST /api/v3/repos/{owner}/{repo}/secret-scanning/push-protection-bypasses
 POST /api/v3/repos/{owner}/{repo}/security-advisories
 POST /api/v3/repos/{owner}/{repo}/security-advisories/{ghsa_id}
+POST /api/v3/repos/{owner}/{repo}/security-advisories/{ghsa_id}/comments
 POST /api/v3/repos/{owner}/{repo}/security-advisories/{ghsa_id}/cve
 POST /api/v3/repos/{owner}/{repo}/security-advisories/{ghsa_id}/forks
 POST /api/v3/repos/{owner}/{repo}/stacks
@@ -1390,6 +1430,8 @@ POST /api/v3/user/codespaces/{codespace_name}/start
 POST /api/v3/user/codespaces/{codespace_name}/stop
 POST /api/v3/user/emails
 POST /api/v3/user/gpg_keys
+POST /api/v3/user/issue-fields
+POST /api/v3/user/issue-types
 POST /api/v3/user/keys
 POST /api/v3/user/migrations
 POST /api/v3/user/packages/{package_type}/{package_name}/restore
@@ -1408,6 +1450,7 @@ POST /api/v3/users/{username}/packages/{package_type}/{package_name}/restore
 POST /api/v3/users/{username}/packages/{package_type}/{package_name}/versions/{package_version_id}/restore
 POST /api/v3/users/{username}/projectsV2/{project_number}/fields
 POST /api/v3/users/{username}/projectsV2/{project_number}/items
+PUT /api/v3/agents/repos/{owner}/{repo}/pulls/{number}/agent-merge
 PUT /api/v3/app/installations/{id}/suspended
 PUT /api/v3/authorizations/clients/{client_id}
 PUT /api/v3/authorizations/clients/{client_id}/{fingerprint}
@@ -1432,6 +1475,7 @@ PUT /api/v3/enterprises/{enterprise}/audit-log/streams/{stream_id}
 PUT /api/v3/enterprises/{enterprise}/code-security/configurations/{configuration_id}/defaults
 PUT /api/v3/enterprises/{enterprise}/copilot/content_exclusion
 PUT /api/v3/enterprises/{enterprise}/copilot/custom-agents/source
+PUT /api/v3/enterprises/{enterprise}/copilot/policies/code-review
 PUT /api/v3/enterprises/{enterprise}/copilot/policies/coding_agent
 PUT /api/v3/enterprises/{enterprise}/dependabot/repository-access/default-level
 PUT /api/v3/enterprises/{enterprise}/enterprise-roles/teams/{team_slug}/{role_id}
@@ -1485,10 +1529,12 @@ PUT /api/v3/orgs/{org}/codespaces/secrets/{secret_name}/repositories/{repository
 PUT /api/v3/orgs/{org}/copilot-spaces/{space_number}
 PUT /api/v3/orgs/{org}/copilot-spaces/{space_number}/collaborators/{actor_type}/{actor_identifier}
 PUT /api/v3/orgs/{org}/copilot-spaces/{space_number}/resources/{space_resource_id}
+PUT /api/v3/orgs/{org}/copilot/code-review/runner
 PUT /api/v3/orgs/{org}/copilot/coding-agent/permissions
 PUT /api/v3/orgs/{org}/copilot/coding-agent/permissions/repositories
 PUT /api/v3/orgs/{org}/copilot/coding-agent/permissions/repositories/{repository_id}
 PUT /api/v3/orgs/{org}/copilot/content_exclusion
+PUT /api/v3/orgs/{org}/copilot/policies/code-review
 PUT /api/v3/orgs/{org}/dependabot/repository-access/default-level
 PUT /api/v3/orgs/{org}/dependabot/secrets/{secret_name}
 PUT /api/v3/orgs/{org}/dependabot/secrets/{secret_name}/repositories
@@ -1506,6 +1552,7 @@ PUT /api/v3/orgs/{org}/security-managers/teams/{team_slug}
 PUT /api/v3/orgs/{org}/settings/immutable-releases
 PUT /api/v3/orgs/{org}/settings/immutable-releases/repositories
 PUT /api/v3/orgs/{org}/settings/immutable-releases/repositories/{repository_id}
+PUT /api/v3/orgs/{org}/teams/{team_slug}/copilot/customizations
 PUT /api/v3/orgs/{org}/teams/{team_slug}/memberships/{username}
 PUT /api/v3/orgs/{org}/teams/{team_slug}/repos/{owner}/{repo}
 PUT /api/v3/repos/{owner}/{repo}/actions/cache/retention-limit
@@ -1533,6 +1580,7 @@ PUT /api/v3/repos/{owner}/{repo}/branches/{branch}/protection/restrictions/users
 PUT /api/v3/repos/{owner}/{repo}/codespaces/secrets/{secret_name}
 PUT /api/v3/repos/{owner}/{repo}/collaborators/{username}
 PUT /api/v3/repos/{owner}/{repo}/contents/{path...}
+PUT /api/v3/repos/{owner}/{repo}/dependabot/runner-settings
 PUT /api/v3/repos/{owner}/{repo}/dependabot/secrets/{secret_name}
 PUT /api/v3/repos/{owner}/{repo}/environments/{env_name}
 PUT /api/v3/repos/{owner}/{repo}/environments/{env_name}/deployment-branch-policies/{branch_policy_id}
@@ -1572,6 +1620,7 @@ PUT /api/v3/user/codespaces/secrets/{secret_name}/repositories/{repository_id}
 PUT /api/v3/user/following/{username}
 PUT /api/v3/user/installations/{id}/repositories/{repo_id}
 PUT /api/v3/user/interaction-limits
+PUT /api/v3/user/issue-types/{issue_type_id}
 PUT /api/v3/user/starred/{owner}/{repo}
 PUT /api/v3/users/{username}/copilot-spaces/{space_number}
 PUT /api/v3/users/{username}/copilot-spaces/{space_number}/collaborators/{actor_type}/{actor_identifier}

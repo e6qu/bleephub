@@ -15,6 +15,7 @@ import (
 // the user can see.
 
 func (s *Server) registerGHUserIssuesRoutes() {
+	s.registerUserIssueCatalogRoutes()
 	s.route("GET /api/v3/issues", s.handleListGlobalUserIssues)
 }
 
