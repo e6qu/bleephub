@@ -1,5 +1,10 @@
 version: 2
 
+multi-ecosystem-groups:
+  dependencies:
+    schedule:
+      interval: daily
+
 # A release must exist for a full day before an automated update may consume
 # it. This limits exposure to compromised or immediately-yanked releases while
 # the CI dependency-age ratchet independently checks the resolved graph.
@@ -13,22 +18,22 @@ updates:
       - /sdk-tests
       - /terraform/wake
       - /test/terraform-sockerless
-    schedule:
-      interval: daily
+    patterns: ["*"]
+    multi-ecosystem-group: dependencies
     cooldown:
       default-days: 1
 
   - package-ecosystem: bun
     directory: /web
-    schedule:
-      interval: daily
+    patterns: ["*"]
+    multi-ecosystem-group: dependencies
     cooldown:
       default-days: 1
 
   - package-ecosystem: terraform
     directory: /terraform
-    schedule:
-      interval: daily
+    patterns: ["*"]
+    multi-ecosystem-group: dependencies
     cooldown:
       default-days: 1
 
@@ -40,14 +45,14 @@ updates:
 
   - package-ecosystem: github-actions
     directory: /
-    schedule:
-      interval: daily
+    patterns: ["*"]
+    multi-ecosystem-group: dependencies
     cooldown:
       default-days: 1
 
   - package-ecosystem: pip
     directory: /.github
-    schedule:
-      interval: daily
+    patterns: ["*"]
+    multi-ecosystem-group: dependencies
     cooldown:
       default-days: 1
