@@ -24,6 +24,10 @@ func (s *Server) handleCopilotTeamCustomization(w http.ResponseWriter, r *http.R
 	}
 	ctx := r.Context()
 	viewer := ghUserFromContext(ctx)
+	if viewer == nil && ghInstallationTokenFromContext(ctx) == nil && ghJobTokenFromContext(ctx) == nil {
+		writeGHError(w, http.StatusUnauthorized, "Requires authentication")
+		return
+	}
 	if viewer == nil || ghInstallationTokenFromContext(ctx) != nil || ghJobTokenFromContext(ctx) != nil {
 		writeGHError(w, http.StatusForbidden, "Forbidden")
 		return
@@ -80,7 +84,7 @@ func (s *Server) handleCopilotTeamCustomization(w http.ResponseWriter, r *http.R
 
 func validateCopilotTeamCustomization(w http.ResponseWriter, doc map[string]json.RawMessage) bool {
 	fail := func(field string) bool {
-		store.WriteGHValidationError(w, "CopilotCustomization", field, "invalid")
+		writeGHValidationErrorSimple(w, field+" is invalid")
 		return false
 	}
 	if doc == nil {

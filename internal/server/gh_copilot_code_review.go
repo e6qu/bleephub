@@ -72,7 +72,7 @@ func (s *Server) handleEnterpriseCodeReviewPolicy(w http.ResponseWriter, r *http
 		s.store.SetEnterpriseCopilotCodeReviewPolicy(req.State)
 		w.WriteHeader(http.StatusNoContent)
 	default:
-		store.WriteGHValidationError(w, "CopilotCodeReview", "policy_state", "invalid")
+		writeGHValidationErrorSimple(w, "policy_state is invalid")
 	}
 }
 
@@ -104,15 +104,18 @@ func (s *Server) handleOrganizationCodeReviewPolicy(w http.ResponseWriter, r *ht
 		return
 	}
 	state, manager := s.codeReviewPolicy(org)
+	policy := map[string]interface{}{
+		"configured_state": nullIfEmpty(org.CopilotReview.Policy), "effective_state": state,
+		"editable": manager == "organization", "managed_by": manager,
+	}
 	if r.Method == http.MethodGet {
-		writeJSON(w, http.StatusOK, map[string]interface{}{
-			"configured_state": nullIfEmpty(org.CopilotReview.Policy), "effective_state": state,
-			"editable": manager == "organization", "managed_by": manager,
-		})
+		writeJSON(w, http.StatusOK, policy)
 		return
 	}
 	if manager == "enterprise" {
-		writeGHError(w, http.StatusConflict, "The enterprise controls this policy")
+		writeJSON(w, http.StatusConflict, map[string]interface{}{
+			"message": "The enterprise controls this policy", "code": "POLICY_MANAGED_BY_ENTERPRISE", "policy": policy,
+		})
 		return
 	}
 	var req struct {
@@ -122,7 +125,7 @@ func (s *Server) handleOrganizationCodeReviewPolicy(w http.ResponseWriter, r *ht
 		return
 	}
 	if req.State != "enabled" && req.State != "disabled" {
-		store.WriteGHValidationError(w, "CopilotCodeReview", "state", "invalid")
+		writeGHValidationErrorSimple(w, "state is invalid")
 		return
 	}
 	if !s.store.UpdateOrg(org.Login, func(current *store.Org) { current.CopilotReview.Policy = req.State }) {
@@ -167,13 +170,13 @@ func (s *Server) handleOrganizationCodeReviewRunner(w http.ResponseWriter, r *ht
 	for i, label := range req.Labels {
 		req.Labels[i] = strings.TrimSpace(label)
 		if req.Labels[i] == "" {
-			store.WriteGHValidationError(w, "CopilotCodeReviewRunner", "runner_labels", "invalid")
+			writeGHValidationErrorSimple(w, "runner_labels must not contain an empty label")
 			return
 		}
 	}
 	hasSelector := req.Group != "" || len(req.Labels) != 0
 	if !(req.Type == "labeled" && hasSelector || req.Type == "standard" && !hasSelector) {
-		store.WriteGHValidationError(w, "CopilotCodeReviewRunner", "runner_type", "invalid")
+		writeGHValidationErrorSimple(w, "a labeled runner needs labels or a group and a standard runner accepts neither")
 		return
 	}
 	var updated store.CopilotCodeReviewRunner
@@ -204,8 +207,7 @@ func validCodeReviewEffort(w http.ResponseWriter, effort *string, field string) 
 	if effort == nil || *effort == "inherit" || slices.Contains(codeReviewEfforts, *effort) {
 		return true
 	}
-	writeGHValidationErrorMessage(w, "CopilotCodeReviewSettings", field, "invalid",
-		"Available review efforts: "+strings.Join(codeReviewEfforts, ", "))
+	writeGHValidationErrorSimple(w, field+" must be inherit or one of "+strings.Join(codeReviewEfforts, ", "))
 	return false
 }
 
@@ -218,7 +220,10 @@ func (s *Server) handleOrganizationCodeReviewSettings(w http.ResponseWriter, r *
 	_, manager := s.codeReviewPolicy(org)
 	if r.Method == http.MethodPatch {
 		if manager == "enterprise" {
-			writeGHError(w, http.StatusConflict, "The enterprise controls this setting")
+			writeJSON(w, http.StatusConflict, map[string]interface{}{
+				"message": "The enterprise controls this setting", "code": "SETTING_NOT_EDITABLE",
+				"settings": organizationCodeReviewSettingsJSON(configured, manager),
+			})
 			return
 		}
 		var req struct {
@@ -235,13 +240,17 @@ func (s *Server) handleOrganizationCodeReviewSettings(w http.ResponseWriter, r *
 			}
 		}
 	}
-	writeJSON(w, http.StatusOK, map[string]interface{}{
+	writeJSON(w, http.StatusOK, organizationCodeReviewSettingsJSON(configured, manager))
+}
+
+func organizationCodeReviewSettingsJSON(configured, manager string) map[string]interface{} {
+	return map[string]interface{}{
 		"default_review_effort": map[string]interface{}{
 			"configured": nullIfEmpty(configured), "effective": codeReviewEffort(configured, "balanced"),
 			"github_default": "balanced", "editable": manager == "organization", "managed_by": manager,
 		},
 		"available_review_efforts": codeReviewEfforts,
-	})
+	}
 }
 
 func (s *Server) handleRepositoryCodeReviewSettings(w http.ResponseWriter, r *http.Request) {
@@ -266,7 +275,7 @@ func (s *Server) handleRepositoryCodeReviewSettings(w http.ResponseWriter, r *ht
 			return
 		}
 		if req.Severity != nil && !slices.Contains([]string{"no_filter", "low", "low_and_medium"}, *req.Severity) {
-			store.WriteGHValidationError(w, "CopilotCodeReviewSettings", "severity_filter", "invalid")
+			writeGHValidationErrorSimple(w, "severity_filter is invalid")
 			return
 		}
 		if !s.store.UpdateRepo(r.PathValue("owner"), r.PathValue("repo"), func(current *store.Repo) {
@@ -318,7 +327,11 @@ func (s *Server) handleRequestCopilotCodeReview(w http.ResponseWriter, r *http.R
 		return
 	}
 	viewer := ghUserFromContext(r.Context())
-	if viewer == nil || !s.viewerHasRepoPermission(r.Context(), repo, store.ScopePullRequests, store.PermWrite) {
+	if viewer == nil {
+		writeGHError(w, http.StatusUnauthorized, "Requires authentication")
+		return
+	}
+	if !s.viewerHasRepoPermission(r.Context(), repo, store.ScopePullRequests, store.PermWrite) {
 		writeGHError(w, http.StatusForbidden, "Forbidden")
 		return
 	}
@@ -334,11 +347,11 @@ func (s *Server) handleRequestCopilotCodeReview(w http.ResponseWriter, r *http.R
 	if !decodeJSONBodyOptional(w, r, &req) {
 		return
 	}
-	reject := func(reason, message string) {
-		writeJSON(w, http.StatusUnprocessableEntity, map[string]string{"message": message, "failure_reason": reason})
+	reject := func(status int, reason, message string) {
+		writeJSON(w, status, map[string]string{"message": message, "failure_reason": reason})
 	}
 	if req.Effort != "" && !slices.Contains(codeReviewEfforts, req.Effort) {
-		reject("INVALID_REVIEW_EFFORT", "The requested review effort is unavailable")
+		reject(http.StatusUnprocessableEntity, "INVALID_REVIEW_EFFORT", "The requested review effort is unavailable")
 		return
 	}
 	var org *store.Org
@@ -346,18 +359,22 @@ func (s *Server) handleRequestCopilotCodeReview(w http.ResponseWriter, r *http.R
 		org = s.store.GetOrgByID(repo.OwnerID)
 	}
 	if org == nil {
-		reject("LICENSING_ORGANIZATION_UNAVAILABLE", "The repository has no Copilot licensing organization")
+		reject(http.StatusUnprocessableEntity, "LICENSED_ORGANIZATION_UNAVAILABLE", "The repository has no Copilot licensing organization")
 		return
 	}
 	state, _ := s.codeReviewPolicy(org)
-	if state != "enabled" || s.store.GetCopilotSeat(org.Login, viewer.ID) == nil {
-		reject("NOT_ELIGIBLE", "Copilot code review is unavailable to this actor")
+	if state != "enabled" {
+		reject(http.StatusForbidden, "REPOSITORY_INELIGIBLE", "The repository does not permit Copilot code review")
+		return
+	}
+	if s.store.GetCopilotSeat(org.Login, viewer.ID) == nil {
+		reject(http.StatusForbidden, "ACTOR_INELIGIBLE", "Copilot code review is unavailable to this actor")
 		return
 	}
 	effort := codeReviewEffort(req.Effort, codeReviewEffort(repo.CopilotReview.Effort, codeReviewEffort(org.CopilotReview.Effort, "balanced")))
 	request, pending := s.store.QueueCopilotCodeReview(pr.ID, viewer.ID, effort)
 	if pending {
-		writeGHError(w, http.StatusConflict, "A Copilot code review is already pending")
+		reject(http.StatusConflict, "REQUEST_CONFLICT", "A Copilot code review is already pending")
 		return
 	}
 	if request.NodeID == "" {

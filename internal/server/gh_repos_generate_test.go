@@ -190,3 +190,28 @@ func TestAGeneratedRepositoryHoldsOnlyWhatTheTemplateTipsHold(t *testing.T) {
 		t.Fatalf("the generated repository lacks the template's README: %v", err)
 	}
 }
+
+func TestGenerateRepositoryFromTemplateSetsCustomProperties(t *testing.T) {
+	t.Parallel()
+	s := newIsolatedServer(t)
+	template := s.createRepoWriteRepo(t, true)
+	templateURL := "/api/v3/repos/admin/" + template
+	requireStatus(t, s.patch(t, templateURL, defaultToken, map[string]bool{"is_template": true}), 200)
+	org := s.createTestOrg(t)
+	requireStatus(t, s.put(t, "/api/v3/orgs/"+org+"/properties/schema/environment", defaultToken, map[string]interface{}{
+		"value_type": "single_select", "allowed_values": []string{"development", "production"},
+	}), 200)
+	body := map[string]interface{}{
+		"owner": org, "name": "generated-with-properties",
+		"custom_properties": map[string]string{"environment": "typo"},
+	}
+	requireStatus(t, s.post(t, templateURL+"/generate", defaultToken, body), 422)
+	url := "/api/v3/repos/" + org + "/generated-with-properties"
+	requireStatus(t, s.get(t, url, defaultToken), 404)
+	body["custom_properties"] = map[string]string{"environment": "production"}
+	requireStatus(t, s.post(t, templateURL+"/generate", defaultToken, body), 201)
+	props := decodeJSONArray(t, s.get(t, url+"/properties/values", defaultToken))
+	if len(props) != 1 || props[0]["property_name"] != "environment" || props[0]["value"] != "production" {
+		t.Fatalf("generated property values = %v", props)
+	}
+}

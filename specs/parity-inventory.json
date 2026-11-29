@@ -593,7 +593,7 @@
         "id": "PAR-012",
         "location": "scripts/check-github-openapi-drift.sh, third_party/github-openapi.VERSION",
         "severity": "B",
-        "status": "partial \u2014 PR #685 registers all 49 operations against the refreshed snapshot and persists the new settings, artifacts, enrollment and manual task requests. Automatic execution of agent automations and Copilot review remains open. The GraphQL snapshot and coverage report are current. Existing REST changes now include issue planning status transitions, restricted issue-field input, done notification filtering, anonymous registries, moderation roles and code security configuration validation. Verify the full response-shape gate and finish the rule-suite metadata and repository-template property changes.",
+        "status": "partial \u2014 PR #685 registers all 49 operations against the refreshed snapshot and persists the new settings, artifacts, enrollment and manual task requests. Automatic execution of agent automations and Copilot review remains open. The GraphQL snapshot and coverage report are current. Existing REST changes now include issue planning status transitions, restricted issue-field input, done notification filtering, anonymous registries, moderation roles and code security configuration validation. Rule-suite requests can include captured check metadata, and template generation validates and applies custom properties. The full response-shape and CI gates must pass. Copilot review execution, automation event dispatch, and Agent Merge execution still require a worker and lifecycle design.",
         "status_kind": "partial"
       }
     ],

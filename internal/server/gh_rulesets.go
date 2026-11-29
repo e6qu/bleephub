@@ -90,7 +90,7 @@ func (s *Server) handleGetRepoRuleSuite(w http.ResponseWriter, r *http.Request) 
 		writeGHError(w, http.StatusNotFound, "Not Found")
 		return
 	}
-	writeJSON(w, http.StatusOK, rulesetSuiteToJSON(suite, true))
+	s.writeRulesetSuite(w, r, suite)
 }
 
 func (s *Server) registerGHOrgRulesetRoutes() {
@@ -623,7 +623,7 @@ func (s *Server) handleGetOrgRuleSuite(w http.ResponseWriter, r *http.Request) {
 		writeGHError(w, http.StatusNotFound, "Not Found")
 		return
 	}
-	writeJSON(w, http.StatusOK, rulesetSuiteToJSON(suite, true))
+	s.writeRulesetSuite(w, r, suite)
 }
 
 func (s *Server) handleListOrgRulesetHistory(w http.ResponseWriter, r *http.Request) {
@@ -680,6 +680,20 @@ func (s *Server) lookupOrgRuleset(w http.ResponseWriter, r *http.Request, org *s
 		return nil
 	}
 	return rs
+}
+
+func (s *Server) writeRulesetSuite(w http.ResponseWriter, r *http.Request, suite *store.RulesetSuite) {
+	switch r.URL.Query().Get("include_metadata") {
+	case "", "false":
+		for i := range suite.RuleEvaluations {
+			suite.RuleEvaluations[i].Metadata = nil
+		}
+	case "true":
+	default:
+		store.WriteGHValidationError(w, "RuleSuite", "include_metadata", "invalid")
+		return
+	}
+	writeJSON(w, http.StatusOK, rulesetSuiteToJSON(suite, true))
 }
 
 func rulesetSuiteToJSON(suite *store.RulesetSuite, detailed bool) map[string]interface{} {

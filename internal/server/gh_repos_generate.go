@@ -44,11 +44,12 @@ func (s *Server) handleGenerateRepoFromTemplate(w http.ResponseWriter, r *http.R
 	}
 
 	var req struct {
-		Owner              string   `json:"owner"`
-		Name               string   `json:"name"`
-		Description        string   `json:"description"`
-		IncludeAllBranches flexBool `json:"include_all_branches"`
-		Private            flexBool `json:"private"`
+		Owner              string                 `json:"owner"`
+		Name               string                 `json:"name"`
+		Description        string                 `json:"description"`
+		IncludeAllBranches flexBool               `json:"include_all_branches"`
+		Private            flexBool               `json:"private"`
+		CustomProperties   map[string]interface{} `json:"custom_properties"`
 	}
 	if !decodeJSONBody(w, r, &req) {
 		return
@@ -58,10 +59,19 @@ func (s *Server) handleGenerateRepoFromTemplate(w http.ResponseWriter, r *http.R
 		return
 	}
 
+	properties := make([]store.CustomPropertyValuePayload, 0, len(req.CustomProperties))
+	for name, value := range req.CustomProperties {
+		properties = append(properties, store.CustomPropertyValuePayload{PropertyName: name, Value: value})
+	}
+
 	// Owner is the caller by default, or an org the caller is a member of.
 	var repo *store.Repo
 	switch {
 	case req.Owner == "" || strings.EqualFold(req.Owner, user.Login):
+		if len(properties) != 0 {
+			store.WriteGHValidationError(w, "Repository", "custom_properties", "invalid")
+			return
+		}
 		repo = s.store.CreateRepo(user, req.Name, req.Description, bool(req.Private))
 	default:
 		org := s.store.GetOrg(req.Owner)
@@ -71,6 +81,9 @@ func (s *Server) handleGenerateRepoFromTemplate(w http.ResponseWriter, r *http.R
 		}
 		if !s.viewerIsOrgMember(r.Context(), org.Login) {
 			writeGHError(w, http.StatusForbidden, "You must be a member of the organization to create a repository in it.")
+			return
+		}
+		if !s.validateCustomPropertyValues(w, org.Login, properties) {
 			return
 		}
 		repo = s.store.CreateOrgRepo(org, user, req.Name, req.Description, bool(req.Private))
@@ -103,6 +116,9 @@ func (s *Server) handleGenerateRepoFromTemplate(w http.ResponseWriter, r *http.R
 		rp.PushedAt = time.Now().UTC()
 	})
 
+	if len(properties) != 0 {
+		s.store.SetRepoCustomPropertyValues(repo.FullName, properties)
+	}
 	repo = s.store.GetRepoByFullName(repo.FullName)
 	s.recordAuditEvent("repo.generate", user.Login, "", map[string]interface{}{
 		"repo": repo.FullName, "repo_id": repo.ID, "template": template.FullName,

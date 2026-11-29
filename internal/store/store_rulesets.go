@@ -55,6 +55,25 @@ type RulesetEvaluation struct {
 	Result      string                  `json:"result"`
 	RuleType    string                  `json:"rule_type"`
 	Details     *string                 `json:"details"`
+	Metadata    *RulesetCheckMetadata   `json:"metadata,omitempty"`
+}
+
+type RulesetCheckMetadata struct {
+	Checks []RulesetCheckResult `json:"checks"`
+}
+
+type RulesetCheckResult struct {
+	ID      int64            `json:"id"`
+	Context string           `json:"context"`
+	State   string           `json:"state"`
+	Type    string           `json:"type"`
+	App     *RulesetCheckApp `json:"app"`
+}
+
+type RulesetCheckApp struct {
+	ID   int    `json:"id"`
+	Slug string `json:"slug"`
+	Name string `json:"name"`
 }
 
 // RulesetEvaluationSource identifies the repository or organization ruleset
