@@ -885,6 +885,67 @@ func (v *shapeValidator) unusedAllowlistEntries() ([]string, error) {
 	return unused, nil
 }
 
+func (v *shapeValidator) checkSuiteCoverage() error {
+	validated, exchanges := v.coverage()
+	fmt.Fprintf(os.Stderr, "openapi-shape coverage: %d/%d /api/v3 responses validated (floor %d)\n", validated, exchanges, minShapeCoverage)
+	if validated < minShapeCoverage {
+		return fmt.Errorf("openapi-shape coverage floor: %d validated responses is below %d", validated, minShapeCoverage)
+	}
+	unused, err := v.unusedAllowlistEntries()
+	if err != nil {
+		return fmt.Errorf("openapi-shape allowlist sweep: %w", err)
+	}
+	if len(unused) > 0 {
+		return fmt.Errorf("openapi-shape allowlist: %d entries never triggered (PAR-022):\n  %s", len(unused), strings.Join(unused, "\n  "))
+	}
+	return nil
+}
+
+type shapeShardReport struct {
+	Validated  int
+	Exchanges  int
+	Violations map[string]shapeViolation
+}
+
+func (v *shapeValidator) writeShardReport(file string) error {
+	v.mu.Lock()
+	data, err := json.Marshal(shapeShardReport{
+		Validated: v.validated, Exchanges: v.exchanges, Violations: v.seen,
+	})
+	v.mu.Unlock()
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(file, data, 0600)
+}
+
+func checkShardedShapeCoverage(dir string) error {
+	files, err := filepath.Glob(filepath.Join(dir, "server-*.json"))
+	if err != nil {
+		return err
+	}
+	if len(files) == 0 {
+		return fmt.Errorf("no server shard reports in %s", dir)
+	}
+	combined := shapeValidator{seen: make(map[string]shapeViolation)}
+	for _, file := range files {
+		data, err := os.ReadFile(file)
+		if err != nil {
+			return err
+		}
+		var shard shapeShardReport
+		if err := json.Unmarshal(data, &shard); err != nil {
+			return fmt.Errorf("%s: %w", file, err)
+		}
+		combined.validated += shard.Validated
+		combined.exchanges += shard.Exchanges
+		for key, violation := range shard.Violations {
+			combined.seen[key] = violation
+		}
+	}
+	return combined.checkSuiteCoverage()
+}
+
 // repoRoot walks up from the package directory to the module root.
 func repoRoot(t *testing.T) string {
 	t.Helper()

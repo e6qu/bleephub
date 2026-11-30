@@ -115,6 +115,14 @@ func bearerHeader(token string) string {
 }
 
 func TestMain(m *testing.M) {
+	if dir := os.Getenv("BLEEPHUB_SHAPE_REPORT_DIR"); dir != "" {
+		if err := checkShardedShapeCoverage(dir); err != nil {
+			fmt.Fprintf(os.Stderr, "openapi-shape shard reports: %v\n", err)
+			os.Exit(1)
+		}
+		os.Exit(0)
+	}
+
 	// The fuzz targets build isolated in-memory servers when they need one.
 	// Starting the package-wide HTTP/SSH harness in the coordinator and every
 	// fuzz worker both wastes a listener per process and can prevent baseline
@@ -268,25 +276,6 @@ func TestMain(m *testing.M) {
 	}
 	_ = os.RemoveAll(packageDataDir)
 
-	// Coverage floor (PAR-011): on a full run the shape-parity gate must have
-	// validated a substantial number of /api/v3 responses. A collapse toward
-	// zero — the observer unwired, or nearly every exchange skipped — makes a
-	// green ratchet meaningless, so fail loudly. Only on a full run: a `-run
-	// <subset>` (or the `-run ^$` fuzz pass) legitimately observes few.
-	if isFullTestRun() {
-		validated, exchanges := apiShapeValidator.coverage()
-		// Always report the count so a near-floor result is diagnosable from any
-		// run's log (a floor breach is otherwise the only time the number is
-		// visible, making an intermittent dip look like a mystery).
-		fmt.Fprintf(os.Stderr, "openapi-shape coverage: %d/%d /api/v3 responses validated (floor %d)\n", validated, exchanges, minShapeCoverage)
-		if validated < minShapeCoverage {
-			fmt.Fprintf(os.Stderr, "openapi-shape coverage floor: only %d /api/v3 response(s) validated against the OpenAPI description (floor %d) — the parity gate has gone vacuous\n", validated, minShapeCoverage)
-			if code == 0 {
-				code = 1
-			}
-		}
-	}
-
 	if report := graphqlSourceAuditReport(); report != "" {
 		fmt.Fprint(os.Stderr, report)
 		if code == 0 {
@@ -305,22 +294,16 @@ func TestMain(m *testing.M) {
 		}
 	}
 
-	// Dead-entry sweep (PAR-022): on a full run every allowlisted deviation
-	// should have been triggered by the endpoint it cites. An entry no observed
-	// violation matched is a dead suppression that only inflates the ledger, so
-	// fail and name it for removal. Full runs only — a subset legitimately
-	// exercises few of the cited endpoints.
 	if isFullTestRun() {
-		if unused, err := apiShapeValidator.unusedAllowlistEntries(); err != nil {
-			fmt.Fprintf(os.Stderr, "openapi-shape allowlist dead-entry sweep skipped: %v\n", err)
-		} else if len(unused) > 0 {
-			fmt.Fprintf(os.Stderr, "\nopenapi-shape allowlist: %d dead entry/entries never triggered by any exercised endpoint (PAR-022) — remove them and lower the ceiling:\n", len(unused))
-			for _, key := range unused {
-				fmt.Fprintf(os.Stderr, "  %s\n", key)
-			}
-			if code == 0 {
-				code = 1
-			}
+		if err := apiShapeValidator.checkSuiteCoverage(); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			code = 1
+		}
+	}
+	if file := os.Getenv("BLEEPHUB_SHAPE_REPORT"); file != "" {
+		if err := apiShapeValidator.writeShardReport(file); err != nil {
+			fmt.Fprintf(os.Stderr, "openapi-shape write shard report: %v\n", err)
+			code = 1
 		}
 	}
 

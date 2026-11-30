@@ -38,15 +38,23 @@ tags=noui
 server_pkg=github.com/e6qu/bleephub/internal/server
 
 run_tests() {
-  local name=$1
+  local name=$1 shape_report=""
   shift
   local test_flags=("${flags[@]}")
   if [[ "$mode" = coverage ]]; then
     local profile="$profile_dir/$name.out"
     test_flags+=("-coverprofile=$profile")
     profiles+=("$profile")
+    if [[ "$name" != other ]]; then
+      shape_report="$profile_dir/$name.json"
+    fi
   fi
-  go test -tags "$tags" -count=1 -timeout "$timeout" "${test_flags[@]}" "$@"
+  BLEEPHUB_SHAPE_REPORT="$shape_report" \
+    go test -tags "$tags" -count=1 -timeout "$timeout" "${test_flags[@]}" "$@"
+  if [[ -n "$shape_report" && ! -s "$shape_report" ]]; then
+    echo "missing OpenAPI shape report for $name" >&2
+    return 1
+  fi
 }
 
 packages=$(go list -tags "$tags" ./...)
@@ -59,7 +67,10 @@ done <<<"$packages"
 echo "== $mode: ${#other[@]} packages (excluding internal/server) =="
 run_tests other "${other[@]}"
 
-listed=$(go test -tags "$tags" -list '^(Test|Example|Fuzz)' "$server_pkg")
+if ! listed=$(go test -tags "$tags" -run '^$' -list '^(Test|Example|Fuzz)' "$server_pkg"); then
+  printf '%s\n' "$listed" >&2
+  exit 1
+fi
 names=$(awk '/^(Test|Example|Fuzz)/' <<<"$listed" | sort)
 if [[ -z "$names" ]]; then
   echo "no tests found in $server_pkg" >&2
@@ -83,6 +94,8 @@ for ((shard = 0; shard < shards && shard < total; shard++)); do
 done
 
 if [[ "$mode" = coverage ]]; then
+  BLEEPHUB_SHAPE_REPORT_DIR="$profile_dir" \
+    go test -v -tags "$tags" -count=1 -timeout "$timeout" -run '^$' "$server_pkg"
   # go tool cover merges repeated locations with logical OR in set mode.
   awk '
     BEGIN { print "mode: set" }
