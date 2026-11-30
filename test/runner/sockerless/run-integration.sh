@@ -104,7 +104,7 @@ wait_for_url() {
 }
 
 # --- Simulator data-plane authentication helpers -----------------------------
-# The Sockerless simulators now verify credentials on their cloud data planes,
+# The sockerless-cloud simulators verify credentials on their cloud data planes,
 # exactly as the real clouds do. These helpers authenticate the harness's
 # provisioning calls the same way a real client would; they differ from a
 # real-cloud call ONLY in coordinates (the endpoint base URL and the seeded
@@ -1420,8 +1420,17 @@ jobs:
       web:
         image: '"$WORKLOAD_NGINX"'
     steps:
-      - run: for i in $(seq 1 30); do wget -qO- http://web/ >/tmp/idx.html 2>/dev/null && break; sleep 1; done
-      - run: grep -qi nginx /tmp/idx.html
+      - name: Fetch nginx through the service alias
+        run: |
+          for attempt in $(seq 1 30); do
+            if wget -T 1 -S -O /tmp/idx.html http://web/ 2>/tmp/web-wget.log; then
+              grep -qi nginx /tmp/idx.html
+              exit $?
+            fi
+            if [ "$attempt" -lt 30 ]; then sleep 1; fi
+          done
+          cat /tmp/web-wget.log /etc/hosts /etc/resolv.conf >&2
+          exit 1
 ' 300
 
 sleep 3
