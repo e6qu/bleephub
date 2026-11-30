@@ -1589,7 +1589,7 @@ func (r *Registry) defineUpdateIssueInput() {
 			},
 			"statusId": {
 				Type:        r.t("ID"),
-				Description: "The Node ID of the planning status to move the issue into. It must be one\nlisted in the owner's planningStatuses. The planning status decides whether\nthe issue is open or closed and why, so the issue is closed or reopened if\nneeded. `state` or `stateInput` can also be sent, but only with the same state\nand close reason as the planning status, and without `suggest: true`. When the\nplanning status closes the issue, `stateInput.rationale` is used as the close\nrationale, and a Duplicate planning status takes the issue it duplicates from\n`stateInput.duplicateIssueId`. The issue's status can't be cleared. Issue\nstatuses are in preview and only available to accounts enrolled in the preview.",
+				Description: "The Node ID of the planning status to move the issue into. It must be one\nlisted in the owner's planningStatuses. The planning status decides whether\nthe issue is open or closed and why, so the issue is closed or reopened if\nneeded. `state` or `stateInput` can also be sent, but only with the same state\nand close reason as the planning status, and without `suggest: true`. When the\nplanning status closes the issue, `stateInput.rationale` is used as the close\nrationale, and a Duplicate planning status takes the issue it duplicates from\n`stateInput.duplicateIssueId`. The issue's status can't be cleared. Issue\nstatuses are in public preview and subject to change. They're rolling out\ngradually, so they might not be available in your repositories yet.",
 			},
 			"title": {
 				Type:        r.t("String"),

@@ -28844,6 +28844,7 @@
         "SECRET_SCANNING",
         "TAG",
         "TAG_NAME_PATTERN",
+        "UNKNOWN",
         "UPDATE",
         "WORKFLOWS",
         "WORKFLOW_UPDATES"

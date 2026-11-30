@@ -67,13 +67,17 @@ shauth-sso-test: build
 	@test -f "$(SHAUTH_SOURCE_DIR)/compose.yaml" || { echo "SHAUTH_SOURCE_DIR is not a Shauth checkout"; exit 1; }
 	SHAUTH_SOURCE_DIR="$(SHAUTH_SOURCE_DIR)" bash scripts/test-shauth-sso.sh
 
-# The socket probe pulls alpine from Amazon ECR Public's copy of Docker's
-# official image, at the digest Docker Hub serves: Docker Hub limits anonymous
-# pulls, and the shared CI runners exhaust it.
+# The socket probe uses the Google mirror of the pinned official Alpine image.
+RUNNER_SOCKET_PROBE_IMAGE = mirror.gcr.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
 runner-sockerless-test:
 	@test -n "$(SOCKERLESS_ROOT)" || { echo "SOCKERLESS_ROOT must point to a Sockerless checkout"; exit 1; }
 	@test -f "$(SOCKERLESS_ROOT)/go.work" || { echo "SOCKERLESS_ROOT is not a Sockerless checkout"; exit 1; }
-	@docker run --rm -v /var/run/docker.sock:/var/run/docker.sock public.ecr.aws/docker/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf true >/dev/null 2>&1 || { echo "runner harness requires a bind-mountable Linux Docker API socket at /var/run/docker.sock"; exit 1; }
+	@docker image inspect "$(RUNNER_SOCKET_PROBE_IMAGE)" >/dev/null 2>&1 || \
+		RETRY_MAX_ATTEMPTS=3 ./scripts/retry-command.sh timeout --kill-after=5s 40s docker pull "$(RUNNER_SOCKET_PROBE_IMAGE)"
+	@timeout --kill-after=5s 30s docker run --rm --pull=never --security-opt label=disable \
+		--mount type=bind,source=/var/run/docker.sock,target=/var/run/docker.sock \
+		"$(RUNNER_SOCKET_PROBE_IMAGE)" test -S /var/run/docker.sock || \
+		{ echo "runner harness requires a bind-mountable Linux Docker API socket at /var/run/docker.sock"; exit 1; }
 	docker buildx build --load --build-context sockerless="$(SOCKERLESS_ROOT)" -f test/runner/sockerless/Dockerfile -t bleephub-runner-sockerless:local .
 	rm -rf /tmp/bleephub-runner-sockerless-data
 	mkdir -p /tmp/bleephub-runner-sockerless-data

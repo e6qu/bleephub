@@ -356,15 +356,21 @@ def docker_dependencies() -> dict[str, dt.datetime]:
         if "node_modules" not in path.parts and path.is_file()
     )
     pattern = re.compile(
-        r"^\s*FROM\s+(?:--platform=\S+\s+)?(\S+)", re.MULTILINE | re.IGNORECASE
+        r"^[ \t]*FROM[ \t]+(?:--platform=\S+[ \t]+)?(\S+)"
+        r"(?:[ \t]+AS[ \t]+([a-z0-9_.-]+)(?=[ \t\r\n]|$))?",
+        re.MULTILINE | re.IGNORECASE,
     )
     image_pattern = re.compile(
         r"^(?P<image>[^:@]+(?:/[^:@]+)*):(?P<tag>[^@\s]+)"
         r"@(?P<digest>sha256:[0-9a-f]{64})$"
     )
     for path in dockerfiles:
-        for reference in pattern.findall(path.read_text(encoding="utf-8")):
-            if reference in local_bases:
+        stages: set[str] = set()
+        for reference, stage in pattern.findall(path.read_text(encoding="utf-8")):
+            is_local = reference.lower() in stages or reference in local_bases
+            if stage:
+                stages.add(stage.lower())
+            if is_local:
                 continue
             match = image_pattern.fullmatch(reference)
             if not match:

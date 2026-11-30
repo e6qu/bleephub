@@ -763,7 +763,7 @@ func (r *Registry) defineOrganization() {
 			},
 			"planningStatuses": {
 				Type:        r.t("PlanningStatusConnection"),
-				Description: "The planning statuses issues in the organization's repositories can be in, or\nnull when issue statuses aren't available. Planning statuses are returned in\ndisplay order. Issue statuses are in preview and only available to accounts\nenrolled in the preview.",
+				Description: "The planning statuses issues in the organization's repositories can be in, or\nnull when issue statuses aren't available. Planning statuses are returned in\ndisplay order. Issue statuses are in public preview and subject to change.\nThey're rolling out gradually, so they might not be available in your\nrepositories yet.",
 				Args: graphql.FieldConfigArgument{
 					"after": {
 						Type:        r.t("String"),
@@ -3871,7 +3871,7 @@ func (r *Registry) definePinnedIssueFieldOrderField() {
 }
 
 func (r *Registry) definePlanningStatus() {
-	r.object("PlanningStatus", "A planning status an issue can be in. Issue statuses are in preview and only available to accounts enrolled in the preview.", []string{"Node"}, func() graphql.Fields {
+	r.object("PlanningStatus", "A planning status an issue can be in. Issue statuses are in public preview and\nsubject to change. They're rolling out gradually, so they might not be available\nin your repositories yet.", []string{"Node"}, func() graphql.Fields {
 		return graphql.Fields{
 			"category": {
 				Type:        graphql.NewNonNull(r.t("PlanningStatusCategory")),
@@ -3890,11 +3890,11 @@ func (r *Registry) definePlanningStatus() {
 }
 
 func (r *Registry) definePlanningStatusCategory() {
-	r.object("PlanningStatusCategory", "The category of a planning status, which decides whether the issue is open or\nclosed. Issue statuses are in preview and only available to accounts enrolled in the preview.", nil, func() graphql.Fields {
+	r.object("PlanningStatusCategory", "The category of a planning status, which decides whether the issue is open or\nclosed. Issue statuses are in public preview and subject to change. They're\nrolling out gradually, so they might not be available in your repositories yet.", nil, func() graphql.Fields {
 		return graphql.Fields{
 			"key": {
 				Type:        graphql.NewNonNull(r.t("String")),
-				Description: "A stable identifier for the category, such as `new`, `backlog`, `planned`,\n`started`, `completed`, `not_planned` or `duplicate`. Clients should expect\nnew keys to be added.",
+				Description: "A stable identifier for the category, such as `backlog`, `planned`, `started`,\n`completed`, `not_planned` or `duplicate`. Clients should expect new keys to be added.",
 			},
 			"name": {
 				Type:        graphql.NewNonNull(r.t("String")),

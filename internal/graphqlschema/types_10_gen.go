@@ -3424,7 +3424,7 @@ func (r *Registry) defineRepository() {
 			},
 			"planningStatuses": {
 				Type:        r.t("PlanningStatusConnection"),
-				Description: "The planning statuses issues in this repository can be in, or null when issue\nstatuses aren't available for this repository or viewer. Planning statuses are\nreturned in display order. Issue statuses are in preview and only available to\naccounts enrolled in the preview.",
+				Description: "The planning statuses issues in this repository can be in, or null when issue\nstatuses aren't available for this repository or viewer. Planning statuses are\nreturned in display order. Issue statuses are in public preview and subject to\nchange. They're rolling out gradually, so they might not be available in your\nrepositories yet.",
 				Args: graphql.FieldConfigArgument{
 					"after": {
 						Type:        r.t("String"),
@@ -5736,6 +5736,10 @@ func (r *Registry) defineRepositoryRuleType() {
 		"TAG_NAME_PATTERN": {
 			Value:       "TAG_NAME_PATTERN",
 			Description: "Tag name pattern",
+		},
+		"UNKNOWN": {
+			Value:       "UNKNOWN",
+			Description: "The rule type is unavailable in the current schema. This value cannot be used to create or update a rule.",
 		},
 		"UPDATE": {
 			Value:       "UPDATE",

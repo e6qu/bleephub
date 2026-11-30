@@ -4,7 +4,7 @@ set -euo pipefail
 
 : "${SHAUTH_SOURCE_DIR:?SHAUTH_SOURCE_DIR must point to a Shauth checkout}"
 
-readonly expected_shauth_commit="226ffffb9a046378334098c9bf34cc31776c34d4"
+readonly expected_shauth_commit="ac771562be6a4975b289f0c280239807e627f8ca"
 actual_shauth_commit="$(git -C "$SHAUTH_SOURCE_DIR" rev-parse HEAD)"
 if [[ "$actual_shauth_commit" != "$expected_shauth_commit" ]]; then
   echo "Shauth checkout is $actual_shauth_commit; expected $expected_shauth_commit" >&2
@@ -141,7 +141,9 @@ SHAUTH_BOOTSTRAP_APPS_JSON="$(jq -cn \
   ]')"
 
 "${compose[@]}" down --volumes --remove-orphans >/dev/null 2>&1 || true
-"${compose[@]}" up --build --detach
+RETRY_MAX_ATTEMPTS=3 RETRY_INITIAL_DELAY_SECONDS=2 "$root/scripts/retry-command.sh" \
+  timeout --kill-after=5s 30s "${compose[@]}" pull postgres
+"${compose[@]}" up --build --pull never --detach
 
 for service in bleephub-primary bleephub-secondary; do
   container_id="$("${compose[@]}" ps --quiet "$service")"
