@@ -777,7 +777,7 @@ jobs:
         with:
           persist-credentials: false
           repository: e6qu/sockerless
-          ref: a81fdb1bf8f736c22af728fa3eb587733f53c553
+          ref: 655d01cb690e7dfb42249e79bacfbda6817c6e89
           path: sockerless
       - name: Exercise the official runner against the real simulator and backend
         # Keep this timeout below the job's timeout-minutes (25) so the suite is

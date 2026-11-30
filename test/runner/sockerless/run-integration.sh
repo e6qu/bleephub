@@ -290,42 +290,23 @@ provision_ecs() {
     PIDS+=($!)
     wait_for_url "http://$SIM_ADDR/health"
 
-    log "Bootstrapping sim: ECS cluster, execution role, log group, and EFS workspace"
+    log "Bootstrapping sim: ECS cluster + EFS workspace"
+    # The ECS control plane (awsJson POST /) is SigV4-gated; sign it exactly as
+    # the AWS SDK does. The EFS calls below hit a separate non-gated REST service
+    # (/2015-02-01/*), so they stay unsigned, matching how a real client reaches
+    # Amazon EFS's own endpoint.
     aws_sigv4_post "http://$SIM_ADDR" \
         "AmazonEC2ContainerServiceV20141113.CreateCluster" \
         '{"clusterName":"sim-cluster"}' \
         "ecs" || fail "create ECS cluster"
-    aws_sigv4_post "http://$SIM_ADDR" "Logs_20140328.CreateLogGroup" \
-        '{"logGroupName":"/sockerless"}' "logs" || fail "create ECS log group"
-
-    local -a iam=(curl -fsS --max-time 10 --aws-sigv4 "aws:amz:$AWS_REGION:iam"
-        --user "$AWS_ACCESS_KEY_ID:$AWS_SECRET_ACCESS_KEY")
-    local role_response
-    role_response=$("${iam[@]}" "http://$SIM_ADDR/" \
-        --data 'Action=CreateRole&Version=2010-05-08&RoleName=bleephub-runner-exec' \
-        --data-urlencode 'AssumeRolePolicyDocument={"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"Service":"ecs-tasks.amazonaws.com"},"Action":"sts:AssumeRole"}]}') \
-        || fail "create ECS execution role"
-    SOCKERLESS_ECS_EXECUTION_ROLE_ARN=$(python3 -c \
-        'import sys, xml.etree.ElementTree as ET; print(ET.parse(sys.stdin).findtext(".//{*}Arn") or "")' <<<"$role_response")
-    [ -n "$SOCKERLESS_ECS_EXECUTION_ROLE_ARN" ] || fail "read ECS execution role ARN"
-    export SOCKERLESS_ECS_EXECUTION_ROLE_ARN
-    "${iam[@]}" "http://$SIM_ADDR/" \
-        --data 'Action=AttachRolePolicy&Version=2010-05-08&RoleName=bleephub-runner-exec' \
-        --data-urlencode 'PolicyArn=arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy' \
-        >/dev/null || fail "attach ECS execution policy"
 
     # EFS filesystem + two access points: the runner workspace and the
     # runner externals — the same shape the live cell terraform provisions.
-    local -a efs=(curl -fsS --max-time 10 --aws-sigv4 "aws:amz:$AWS_REGION:elasticfilesystem"
-        --user "$AWS_ACCESS_KEY_ID:$AWS_SECRET_ACCESS_KEY" -H 'Content-Type: application/json')
-    FS_ID=$("${efs[@]}" "http://$SIM_ADDR/2015-02-01/file-systems" \
-        -d '{"CreationToken":"bleephub-runner"}' | jq -r '.FileSystemId // empty')
+    FS_ID=$(curl -sf -X POST "http://$SIM_ADDR/2015-02-01/file-systems"     -H 'Content-Type: application/json'     -d '{"CreationToken":"bleephub-runner"}' | jq -r '.FileSystemId // empty')
     [ -n "$FS_ID" ] || fail "create EFS filesystem"
-    WS_AP_ID=$("${efs[@]}" "http://$SIM_ADDR/2015-02-01/access-points" \
-        -d "{\"ClientToken\":\"ws\",\"FileSystemId\":\"$FS_ID\",\"RootDirectory\":{\"Path\":\"/runner-ws\"}}" | jq -r '.AccessPointId // empty')
+    WS_AP_ID=$(curl -sf -X POST "http://$SIM_ADDR/2015-02-01/access-points"     -H 'Content-Type: application/json'     -d "{\"ClientToken\":\"ws\",\"FileSystemId\":\"$FS_ID\",\"RootDirectory\":{\"Path\":\"/runner-ws\"}}" | jq -r '.AccessPointId // empty')
     [ -n "$WS_AP_ID" ] || fail "create workspace access point"
-    EXT_AP_ID=$("${efs[@]}" "http://$SIM_ADDR/2015-02-01/access-points" \
-        -d "{\"ClientToken\":\"ext\",\"FileSystemId\":\"$FS_ID\",\"RootDirectory\":{\"Path\":\"/runner-externals\"}}" | jq -r '.AccessPointId // empty')
+    EXT_AP_ID=$(curl -sf -X POST "http://$SIM_ADDR/2015-02-01/access-points"     -H 'Content-Type: application/json'     -d "{\"ClientToken\":\"ext\",\"FileSystemId\":\"$FS_ID\",\"RootDirectory\":{\"Path\":\"/runner-externals\"}}" | jq -r '.AccessPointId // empty')
     [ -n "$EXT_AP_ID" ] || fail "create externals access point"
 
     # The runner's workspace lives ON the workspace access point (the
@@ -347,6 +328,7 @@ provision_ecs() {
     export SOCKERLESS_ENDPOINT_URL="http://$SIM_ADDR"
     export SOCKERLESS_ECS_CLUSTER=sim-cluster
     export SOCKERLESS_ECS_SUBNETS=subnet-0123456789abcdef0
+    export SOCKERLESS_ECS_EXECUTION_ROLE_ARN=arn:aws:iam::000000000000:role/sim
     export SOCKERLESS_ECS_CPU_ARCHITECTURE="$ECS_ARCH"
     # Workload containers run on the HOST engine and dial back through the
     # published backend port (the sim adds host.docker.internal:host-gateway

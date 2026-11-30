@@ -35,16 +35,16 @@ WORKDIR /src
 # than compiling them here — building the simulators would drag the AWS, Azure
 # and GCP SDKs into this image. Pin every tarball by SHA-256 per architecture.
 ARG TARGETARCH
-ARG SOCKERLESS_CLOUD_VERSION=v3.9.1
+ARG SOCKERLESS_CLOUD_VERSION=v0.30.10
 RUN set -eux; \
     base="https://github.com/e6qu/sockerless-cloud/releases/download/${SOCKERLESS_CLOUD_VERSION}"; \
     case "${TARGETARCH}" in \
-      amd64) aws=82af216c67bde7796802f2909091b57a60e02ab3f875013b65564ae01d4b0245; \
-             azure=8af23464f22a23b8cdd37ca2295743d9453a499066e818a16da4cc061bb3aa7a; \
-             gcp=e75da52396f9b1dbe176d8e112c9336eab1a28daf324b7ce25ca33236678547d ;; \
-      arm64) aws=770ed8cd5b2c54bd9b264d69021af3dbe1b0134a0d5b430eb407bb63662b584b; \
-             azure=25add4ce33cef456e8d347090fb4c85a7058dee969d70cf4dbc115805bbdb03a; \
-             gcp=b31ae46dabfeadf4ced9908b10310fdd88a98499e1556f74cf6ceacc030e7942 ;; \
+      amd64) aws=d77e60471cb2f44935bddf4f838ceeffab5e03912c7643e608a81fd9dcdffe1b; \
+             azure=92cdc3f79d3bba9d394cb874e6c189cee0d4ca57b8686dbb4007604c86d40033; \
+             gcp=ab569a330298e703ac56467032fd9e41999332266b7f4c53749f541b30c04b27 ;; \
+      arm64) aws=5c408e4ff808b6967df272bcb1dc6f3bf7f167c6a786fa38a807d562cac7c45d; \
+             azure=f7a421ab85adebd67c73fec85930b321a57a0c5e0709b0f7e40270b850d665a2; \
+             gcp=f70897146cee24f947cd6b1072911c4adeec985a46e49e83fa44df8706520fdf ;; \
       *) echo "unsupported TARGETARCH: ${TARGETARCH}" >&2; exit 1 ;; \
     esac; \
     mkdir -p /out; \
