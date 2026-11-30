@@ -43,8 +43,18 @@ FROM mirror.gcr.io/library/golang:1.27.4-bookworm@sha256:ce59b41415e2524ae99926f
 FROM mirror.gcr.io/library/ubuntu:26.04@sha256:d66b366dac61b575bee2aef07e9c26e8070096fbe84a3d4d3eb0da069b5d76db AS ubuntu-snapshot
 ARG UBUNTU_SNAPSHOT=20261127T000000Z
 COPY --from=go-toolchain /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
-RUN sed -i -E "s@https?://(archive.ubuntu.com/ubuntu/?|security.ubuntu.com/ubuntu/?|ports.ubuntu.com/ubuntu-ports/?)@https://snapshot.ubuntu.com/ubuntu/${UBUNTU_SNAPSHOT}/@g" /etc/apt/sources.list.d/ubuntu.sources \
-    && printf 'Acquire::Check-Valid-Until "false";\nAcquire::Retries "3";\nAcquire::http::Timeout "30";\nAcquire::https::Timeout "30";\nAcquire::https::CAInfo "/etc/ssl/certs/ca-certificates.crt";\n' > /etc/apt/apt.conf.d/80-snapshot
+# Only the snapshot supplies signed indexes. APT can fetch the exact package
+# files from the official archive and verifies them against those indexes.
+RUN set -eu; \
+    case "$(dpkg --print-architecture)" in \
+        amd64) archive=https://archive.ubuntu.com/ubuntu/ ;; \
+        *) archive=https://ports.ubuntu.com/ubuntu-ports/ ;; \
+    esac; \
+    printf '%s\tpriority:1 type:deb\n%s\tpriority:2\n' \
+        "$archive" "https://snapshot.ubuntu.com/ubuntu/${UBUNTU_SNAPSHOT}/" \
+        > /etc/apt/ubuntu-snapshot-mirrors.list; \
+    sed -i 's|^URIs: .*|URIs: mirror+file:/etc/apt/ubuntu-snapshot-mirrors.list|' /etc/apt/sources.list.d/ubuntu.sources; \
+    printf 'Acquire::Check-Valid-Until "false";\nAcquire::Retries "3";\nAcquire::https::Timeout "30";\nAcquire::https::CAInfo "/etc/ssl/certs/ca-certificates.crt";\n' > /etc/apt/apt.conf.d/80-snapshot
 
 FROM ubuntu-snapshot AS ubuntu-snapshot-indexes
 RUN --mount=type=bind,source=docker/update-ubuntu-snapshot-indexes.sh,target=/tmp/update-snapshot-indexes \
