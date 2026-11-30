@@ -34,10 +34,6 @@ jobs:
   server:
     name: Go server (full race + coverage)
     runs-on: ubuntu-latest
-    # Two passes now (race, then coverage) instead of one combined pass, so the
-    # budget is raised to cover both without the combined-instrumentation OOM.
-    # The race pass is additionally concurrency-throttled (see below), which
-    # roughly doubles its wall time, so the budget covers the slower pass too.
     timeout-minutes: 90
     steps:
       - &checkout
@@ -48,52 +44,18 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
-      # The suite takes a little over seven minutes on a warm developer
-      # machine. The previous 8m budget left about nine percent of headroom, so
-      # a slower runner turned a slow suite into a timeout — which surfaces as a
-      # hung test rather than a slow one, and sends whoever is on the PR looking
-      # for a deadlock that isn't there.
-      # The race detector and whole-repo coverage instrumentation are each
-      # memory-heavy; run together over the (large) internal/server suite they
-      # exhaust the runner's RAM and the step is OOM-killed (exit 143). They
-      # are split into two passes — race first, then coverage — so neither
-      # pass carries both instrumentations at once. The suite is still fully
-      # exercised under `-race` and fully measured for the coverage floor.
-      #
-      # The race pass needs more than the split, though: the race detector keeps
-      # per-process "shadow memory" for every location a test touches and never
-      # reclaims it, so a single `go test -race` over internal/server's 2400+
-      # tests climbs monotonically past the 16 GB runner and the VM is torn down
-      # (a ~1-hour hang on one step, then exit 143 + "runner received a shutdown
-      # signal"). Throttling -p/-parallel only slowed the climb (12 min → 63 min
-      # to OOM); it does not cap accumulation. run-race-suite.sh instead runs
-      # internal/server across several fresh, count-balanced shard processes —
-      # each starts with empty shadow memory — while racing every other package
-      # together, holding a single shard's peak RSS well under the ceiling.
-      # GOMEMLIMIT backstops the GC-managed (non-shadow) heap.
+      # Run each instrumented server pass across fresh processes so one test
+      # binary cannot hold all server allocations for the life of the suite.
       - name: Run the complete server suite under the race detector
         env:
           GOMEMLIMIT: 12GiB
-        run: bash ./scripts/run-race-suite.sh
-      - name: Re-run for the coverage profile
-        # -coverpkg follows the ARCH-001 module split: internal/store carries
-        # no test binary of its own — it is exercised through internal/server's
-        # suite — and without cross-package attribution the profile would count
-        # its statements as 0% and read as a coverage collapse that never
-        # happened. The gitstore library is a module of its own, outside
-        # `./...`; its suite and its coverage floor run in the nested-modules job.
-        #
-        # -coverpkg=./... instruments the whole tree into internal/server's test
-        # binary, and at the default -parallel that binary's concurrent test
-        # servers also exhausted the 16 GB runner (exit 143 on internal/server,
-        # same as the race pass). Coverage counters are bounded (one per
-        # statement, allocated once) rather than monotonically accumulating like
-        # race shadow memory, so the driver is concurrent-test memory, not the
-        # instrumentation — capping -parallel is enough here (no sharding). At
-        # -parallel 2 peak RSS measures ~5 GB; GOMEMLIMIT backstops the heap.
+        run: bash ./scripts/run-go-suite.sh race
+      - name: Collect statement coverage across the complete server suite
+        # Cross-package coverage includes internal/store, which the server tests
+        # exercise. The merged profile keeps the same whole-repository floor.
         env:
-          GOMEMLIMIT: 12GiB
-        run: go test -tags noui -count=1 -timeout 40m -p 2 -parallel 2 -coverpkg=./... -coverprofile=coverage.out ./...
+          GOMEMLIMIT: 6GiB
+        run: bash ./scripts/run-go-suite.sh coverage coverage.out
       - name: Enforce the Go coverage floor
         run: bash ./scripts/check-go-coverage.sh coverage.out
       # The main suite runs under `-tags noui`, which compiles the embedded SPA

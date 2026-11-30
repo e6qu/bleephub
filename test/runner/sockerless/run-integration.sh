@@ -1,15 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# The container-mode tests' workload images: Amazon ECR Public's copy of
-# Docker's official images, at the index digest Docker Hub serves, because
-# Docker Hub limits anonymous pulls and the shared CI runners exhaust it.
-# scripts/check-image-pins.py keeps the digests current. Backends whose
-# overlays expect the Docker Hub names get the pinned copy tagged with them.
+# Use Google's Docker Hub mirror at the original index digests. Backends that
+# expect Docker Hub names tag the mirrored images with those names.
 WORKLOAD_ALPINE_NAME="alpine:3.24"
-WORKLOAD_ALPINE_PIN="public.ecr.aws/docker/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+WORKLOAD_ALPINE_PIN="mirror.gcr.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
 WORKLOAD_NGINX_NAME="nginx:alpine"
-WORKLOAD_NGINX_PIN="public.ecr.aws/docker/library/nginx:alpine@sha256:7fc0fb4af7bf006aeb31aea88069976060f8f0a0a86b667126742cc17f4e31ae"
+WORKLOAD_NGINX_PIN="mirror.gcr.io/library/nginx:alpine@sha256:7fc0fb4af7bf006aeb31aea88069976060f8f0a0a86b667126742cc17f4e31ae"
 
 log() { echo "=== [bleephub-test] $*"; }
 fail() {
@@ -707,9 +704,8 @@ provision_cloudrun() {
     # overlay build rewrites a Docker Hub base (e.g. alpine:3.24) to the
     # AR docker-hub pull-through ref via the registry coordinate; the sim
     # serves that ref by hydrating from the local daemon, so the base
-    # must be present locally. Pull from the ECR public gallery (no Docker
-    # Hub anonymous-pull throttle) and tag under the bare Docker Hub name
-    # the pull-through maps to.
+    # must be present locally. Pull from Google's mirror and tag the image
+    # with the Docker Hub name expected by the pull-through registry.
     log "Staging workload base images (alpine, nginx) into the host daemon…"
     local img src
     for img in "$WORKLOAD_ALPINE_NAME" "$WORKLOAD_NGINX_NAME"; do
