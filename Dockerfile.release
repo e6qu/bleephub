@@ -46,6 +46,10 @@ COPY --from=go-toolchain /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-ce
 RUN sed -i -E "s@https?://(archive.ubuntu.com/ubuntu/?|security.ubuntu.com/ubuntu/?|ports.ubuntu.com/ubuntu-ports/?)@https://snapshot.ubuntu.com/ubuntu/${UBUNTU_SNAPSHOT}/@g" /etc/apt/sources.list.d/ubuntu.sources \
     && printf 'Acquire::Check-Valid-Until "false";\nAcquire::Retries "3";\nAcquire::http::Timeout "30";\nAcquire::https::Timeout "30";\nAcquire::https::CAInfo "/etc/ssl/certs/ca-certificates.crt";\n' > /etc/apt/apt.conf.d/80-snapshot
 
+FROM ubuntu-snapshot AS ubuntu-snapshot-indexes
+RUN --mount=type=bind,source=docker/update-ubuntu-snapshot-indexes.sh,target=/tmp/update-snapshot-indexes \
+    sh /tmp/update-snapshot-indexes
+
 FROM ubuntu-snapshot AS dqlite-builder
 COPY --from=go-toolchain /usr/local/go /usr/local/go
 ENV PATH=/usr/local/go/bin:$PATH
@@ -54,8 +58,10 @@ ARG BLEEPHUB_COMMIT=none
 ARG BLEEPHUB_PUBLISHED_AT=not-yet-published
 # A build stage only: its packages never reach the image, so it installs what
 # the build needs without upgrading the rest.
-RUN --mount=type=bind,source=docker/install-ubuntu-snapshot-packages.sh,target=/tmp/install-snapshot-packages \
-    sh /tmp/install-snapshot-packages ca-certificates build-essential libdqlite-dev=1.18.4-1 && \
+RUN --mount=type=bind,from=ubuntu-snapshot-indexes,source=/var/lib/apt/lists,target=/tmp/snapshot-indexes \
+    cp -a /tmp/snapshot-indexes/. /var/lib/apt/lists/ && \
+    DEBIAN_FRONTEND=noninteractive timeout --kill-after=5s 180s apt-get install -y \
+        --no-install-recommends ca-certificates build-essential libdqlite-dev=1.18.4-1 && \
     rm -rf /var/lib/apt/lists/*
 WORKDIR /src
 COPY go.mod go.sum ./
@@ -73,7 +79,7 @@ RUN CGO_ENABLED=1 go build -trimpath -tags 'nosqlite3,dqlite' -ldflags="-s -w -X
     BLEEPHUB_VERSION="${BLEEPHUB_VERSION}" BLEEPHUB_COMMIT="${BLEEPHUB_COMMIT}" BLEEPHUB_PUBLISHED_AT="${BLEEPHUB_PUBLISHED_AT}" \
         scripts/write-build-info.sh /bleephub-dqlite-node /build-info/bleephub-dqlite-node.build-info.txt
 
-FROM ubuntu-snapshot
+FROM ubuntu-snapshot AS pages-runtime
 # Jekyll and Sass read source files as the process's default external encoding;
 # without a UTF-8 locale Ruby defaults to US-ASCII and any UTF-8 byte in a theme
 # or a site's content (e.g. jekyll-theme-primer's SCSS) aborts the build.
@@ -86,8 +92,10 @@ WORKDIR /opt/bleephub-pages/vendor/cache
 # from reaching past the verified cache for anything the pins missed.
 # Keep the publication workflow's archive-state cache argument.
 ARG UBUNTU_ARCHIVE_STATE=unset
-RUN --mount=type=bind,source=docker/install-ubuntu-snapshot-packages.sh,target=/tmp/install-snapshot-packages \
-    sh /tmp/install-snapshot-packages ca-certificates curl ruby-full ruby-bundler \
+RUN --mount=type=bind,from=ubuntu-snapshot-indexes,source=/var/lib/apt/lists,target=/tmp/snapshot-indexes \
+    cp -a /tmp/snapshot-indexes/. /var/lib/apt/lists/ && \
+    DEBIAN_FRONTEND=noninteractive timeout --kill-after=5s 180s apt-get install -y \
+        --no-install-recommends ca-certificates curl ruby-full ruby-bundler \
         build-essential git libdqlite0=1.18.4-1 libssl-dev pkg-config && \
     mkdir -p /opt/bleephub-pages/vendor/cache && \
     while read -r digest gem; do \
@@ -100,10 +108,12 @@ RUN --mount=type=bind,source=docker/install-ubuntu-snapshot-packages.sh,target=/
     timeout --kill-after=5s 180s apt-get purge -y --auto-remove build-essential curl libssl-dev pkg-config && \
     DEBIAN_FRONTEND=noninteractive timeout --kill-after=5s 180s apt-get upgrade -y && \
     rm -rf /var/lib/apt/lists/* /root/.bundle/cache /usr/local/bundle/cache /opt/bleephub-pages/vendor/cache
+COPY --chmod=0755 pages-jekyll /usr/local/bin/bleephub-pages-jekyll
+
+FROM pages-runtime
 COPY --from=builder /bleephub /usr/local/bin/bleephub
 COPY --from=builder /bleephub-ssh-gateway /usr/local/bin/bleephub-ssh-gateway
 COPY --from=dqlite-builder /bleephub-dqlite-node /usr/local/bin/bleephub-dqlite-node
-COPY pages-jekyll /usr/local/bin/bleephub-pages-jekyll
 # The terms of what these binaries contain, where someone holding only the image
 # can read them: bleephub's own licence, and the licence and attribution notices
 # of every module linked into it, which those licences require to accompany it.
@@ -117,7 +127,6 @@ COPY --from=dqlite-builder /build-info/ /usr/share/doc/bleephub/
 # never invokes it, and retaining a network daemon with its own Go dependency
 # graph would expand both the runtime surface and vulnerability inventory.
 RUN rm -f /usr/bin/pebble && \
-    chmod 0755 /usr/local/bin/bleephub-pages-jekyll && \
     useradd --system --uid 10001 --home-dir /nonexistent --shell /usr/sbin/nologin bleephub
 WORKDIR /
 USER 10001:10001

@@ -22,13 +22,7 @@ import (
 
 const pagesJekyllTestImage = "bleephub-pages-test"
 
-// pagesJekyllBuildTimeout bounds the release-image build the Jekyll Pages test
-// shells out to. A cold Dockerfile.release build (Go + web bundle + Jekyll
-// layer) finishes in a few minutes on a healthy runner; without a ceiling a
-// stalled `docker buildx build` — a slow registry, a wedged buildkit — would
-// otherwise run until the whole -race suite hits its 40m wall and reports an
-// opaque suite-wide timeout instead of naming this test. The bound is set well
-// under that wall so the build is the failure that surfaces.
+// Bound the production Pages runtime build independently of the suite.
 const pagesJekyllBuildTimeout = 20 * time.Minute
 
 var pagesJekyllImageOnce sync.Once
@@ -44,15 +38,15 @@ func realPagesJekyllExecutable(t *testing.T) string {
 		}
 		ctx, cancel := context.WithTimeout(context.Background(), pagesJekyllBuildTimeout)
 		defer cancel()
-		cmd := exec.CommandContext(ctx, "docker", "buildx", "build", "--load", "-f", "Dockerfile.release", "-t", pagesJekyllTestImage, ".")
+		cmd := exec.CommandContext(ctx, "docker", "buildx", "build", "--load", "-f", "Dockerfile.release", "--target", "pages-runtime", "-t", pagesJekyllTestImage, ".")
 		cmd.Dir = root
 		output, err := cmd.CombinedOutput()
 		if ctx.Err() == context.DeadlineExceeded {
-			pagesJekyllImageErr = fmt.Errorf("build Bleephub release image: timed out after %s: %s", pagesJekyllBuildTimeout, output)
+			pagesJekyllImageErr = fmt.Errorf("build Bleephub Pages runtime: timed out after %s: %s", pagesJekyllBuildTimeout, output)
 			return
 		}
 		if err != nil {
-			pagesJekyllImageErr = fmt.Errorf("build Bleephub release image: %w: %s", err, output)
+			pagesJekyllImageErr = fmt.Errorf("build Bleephub Pages runtime: %w: %s", err, output)
 		}
 	})
 	if pagesJekyllImageErr != nil {
