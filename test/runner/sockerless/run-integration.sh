@@ -4,7 +4,7 @@ set -euo pipefail
 # Use Google's Docker Hub mirror at the original index digests. Backends that
 # expect Docker Hub names tag the mirrored images with those names.
 WORKLOAD_ALPINE_NAME="alpine:3.24"
-WORKLOAD_ALPINE_PIN="mirror.gcr.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+WORKLOAD_ALPINE_PIN="mirror.gcr.io/library/alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc"
 WORKLOAD_NGINX_NAME="nginx:alpine"
 WORKLOAD_NGINX_PIN="mirror.gcr.io/library/nginx:alpine@sha256:7fc0fb4af7bf006aeb31aea88069976060f8f0a0a86b667126742cc17f4e31ae"
 

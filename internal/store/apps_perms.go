@@ -31,6 +31,7 @@ const (
 	ScopePATRequests             PermScope = "organization_personal_access_token_requests"
 	ScopePATs                    PermScope = "organization_personal_access_tokens"
 	ScopeCopilotSpaces           PermScope = "copilot_spaces"
+	ScopeAgentTasks              PermScope = "agent_tasks"
 	ScopeOrgCopilotAgentSettings PermScope = "organization_copilot_agent_settings"
 	// ScopeOrgExternalProperties governs the external custom properties a
 	// registered app installation keeps for an organization's repositories.

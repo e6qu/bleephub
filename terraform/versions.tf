@@ -1,20 +1,20 @@
 terraform {
-  # CI provisions exactly this Terraform minor. A wider constraint would admit
-  # releases nothing in this repository ever runs.
-  required_version = "~> 1.16.0"
+  required_version = ">= 1.16.0, < 2.0.0"
 
+  # Callers resolve providers for the entire root module. The lock file pins
+  # the versions used when this directory is initialized as a root.
   required_providers {
     aws = {
       source  = "hashicorp/aws"
-      version = "6.73.0"
+      version = "~> 6.56"
     }
     random = {
       source  = "hashicorp/random"
-      version = "3.9.1"
+      version = "~> 3.9"
     }
     tls = {
       source  = "hashicorp/tls"
-      version = "4.4.2"
+      version = "~> 4.4"
     }
   }
 

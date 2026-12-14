@@ -404,12 +404,13 @@ func TestGraphQLViewedFilesAndArchivalWriteThePullRequest(t *testing.T) {
 	s := newIsolatedServer(t)
 	f := newGQLAuthzFixture(t, s.Server, "viewed-archive", false)
 
-	post := func(doc string, input map[string]interface{}) {
+	post := func(doc string, input map[string]interface{}) map[string]interface{} {
 		t.Helper()
 		env := s.gqlAuthzPost(t, f.ownerToken, doc, map[string]interface{}{"input": input})
 		if errs := gqlAuthzErrors(env); len(errs) > 0 {
 			t.Fatalf("%s: %v", doc, errs)
 		}
+		return env["data"].(map[string]interface{})
 	}
 
 	post(`mutation($input:MarkFileAsViewedInput!){markFileAsViewed(input:$input){pullRequest{number}}}`,
@@ -427,8 +428,16 @@ func TestGraphQLViewedFilesAndArchivalWriteThePullRequest(t *testing.T) {
 		t.Fatalf("unmarkFileAsViewed left the path: %v", viewed)
 	}
 
-	post(`mutation($input:ArchivePullRequestInput!){archivePullRequest(input:$input){pullRequest{number}}}`,
+	data := post(`mutation($input:ArchivePullRequestInput!){archivePullRequest(input:$input){pullRequest{isArchived timelineItems(first:10){nodes{__typename ... on ArchivedEvent{pullRequest{number}}}}}}}`,
 		map[string]interface{}{"pullRequestId": f.pr.NodeID})
+	pull := data["archivePullRequest"].(map[string]interface{})["pullRequest"].(map[string]interface{})
+	if pull["isArchived"] != true {
+		t.Fatalf("archival field = %v", pull)
+	}
+	nodes := pull["timelineItems"].(map[string]interface{})["nodes"].([]interface{})
+	if len(nodes) == 0 || nodes[len(nodes)-1].(map[string]interface{})["__typename"] != "ArchivedEvent" {
+		t.Fatalf("missing archived event: %v", nodes)
+	}
 	if pr := s.store.GetPullRequest(f.pr.ID); pr == nil || !pr.Archived {
 		t.Fatalf("archivePullRequest did not archive: %+v", pr)
 	}

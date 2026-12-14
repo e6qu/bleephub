@@ -101,17 +101,10 @@ func (s *Server) createCustomPatterns(w http.ResponseWriter, r *http.Request, sc
 		})
 		return
 	}
-	existingNames := map[string]bool{}
-	for _, pattern := range s.store.ListSecretScanningCustomPatterns(scope) {
-		existingNames[pattern.Name] = true
-	}
 	for i, pattern := range request.Patterns {
 		switch {
 		case pattern.Name == "":
 			writePatternError(i, "name", "name is required")
-			return
-		case existingNames[pattern.Name]:
-			writePatternError(i, "name", fmt.Sprintf("a pattern named %q already exists", pattern.Name))
 			return
 		case pattern.Pattern == "":
 			writePatternError(i, "invalid", "pattern is required")
@@ -120,9 +113,12 @@ func (s *Server) createCustomPatterns(w http.ResponseWriter, r *http.Request, sc
 			writePatternError(i, "invalid", "pattern is not a valid regular expression")
 			return
 		}
-		existingNames[pattern.Name] = true
 	}
-	created := s.store.CreateSecretScanningCustomPatterns(scope, request.Patterns)
+	created, duplicate := s.store.CreateSecretScanningCustomPatterns(scope, request.Patterns)
+	if duplicate >= 0 {
+		writePatternError(duplicate, "name", fmt.Sprintf("a pattern named %q already exists", request.Patterns[duplicate].Name))
+		return
+	}
 	writeJSON(w, http.StatusCreated, map[string]interface{}{"created_patterns": created})
 }
 

@@ -870,6 +870,18 @@ func fineGrainedPATPermissionForPattern(pattern, method string) (store.PermScope
 		level = store.PermRead
 	}
 	lower := strings.ToLower(pattern)
+	if strings.Contains(lower, "/secret-scanning/custom-patterns/dry-runs") {
+		if strings.Contains(lower, "/orgs/{org}") {
+			return store.ScopeOrgAdministration, store.PermWrite
+		}
+		return store.ScopeAdministration, store.PermWrite
+	}
+	if strings.Contains(lower, "/automation-tags") || strings.Contains(lower, "/automations/{automation_id}/tags/") {
+		return store.ScopeAgentTasks, level
+	}
+	if strings.HasSuffix(lower, "/automations/configuration") {
+		return store.ScopeContents, level
+	}
 	if strings.Contains(lower, "/orgs/{org}/repos") {
 		return store.ScopeMetadata, level
 	}
@@ -1050,6 +1062,7 @@ type classicScopeGrant struct {
 var classicScopeGrants = map[store.PermScope][]classicScopeGrant{
 	store.ScopeMetadata:          {{"repo", store.PermAdmin}, {"public_repo", store.PermAdmin}},
 	store.ScopeContents:          {{"repo", store.PermWrite}, {"public_repo", store.PermWrite}},
+	store.ScopeAgentTasks:        {{"repo", store.PermWrite}, {"public_repo", store.PermWrite}},
 	store.ScopeIssues:            {{"repo", store.PermWrite}, {"public_repo", store.PermWrite}},
 	store.ScopeDiscussions:       {{"repo", store.PermWrite}, {"public_repo", store.PermWrite}, {"write:discussion", store.PermWrite}, {"read:discussion", store.PermRead}},
 	store.ScopePullRequests:      {{"repo", store.PermWrite}, {"public_repo", store.PermWrite}},
@@ -1101,7 +1114,7 @@ var allPermScopes = []store.PermScope{
 	store.ScopeMetadata, store.ScopeContents, store.ScopeIssues, store.ScopeDiscussions, store.ScopePullRequests, store.ScopeActions,
 	store.ScopeChecks, store.ScopeSecrets, store.ScopeDeployments, store.ScopeAdministration, store.ScopeMembers,
 	store.ScopeOrgAdministration, store.ScopeOrganizationHooks, store.ScopeSecurityEvents, store.ScopeDependabotSecrets, store.ScopeCodespaces,
-	store.ScopeReactions, store.ScopeProjects, store.ScopePages, store.ScopePATRequests, store.ScopePATs, store.ScopeCopilotSpaces,
+	store.ScopeReactions, store.ScopeProjects, store.ScopePages, store.ScopePATRequests, store.ScopePATs, store.ScopeCopilotSpaces, store.ScopeAgentTasks,
 	store.ScopeOrgExternalProperties, store.ScopeRepositoryAdvisories, store.ScopeOrgCopilotAgentSettings,
 }
 

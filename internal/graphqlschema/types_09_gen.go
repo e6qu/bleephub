@@ -5,6 +5,62 @@ package graphqlschema
 
 import "github.com/graphql-go/graphql"
 
+func (r *Registry) definePullRequestOrderField() {
+	r.enum("PullRequestOrderField", "Properties by which pull_requests connections can be ordered.", graphql.EnumValueConfigMap{
+		"CREATED_AT": {
+			Value:       "CREATED_AT",
+			Description: "Order pull_requests by creation time",
+		},
+		"UPDATED_AT": {
+			Value:       "UPDATED_AT",
+			Description: "Order pull_requests by update time",
+		},
+	})
+}
+
+func (r *Registry) definePullRequestParameters() {
+	r.object("PullRequestParameters", "Require all commits be made to a non-target branch and submitted via a pull request before they can be merged.", nil, func() graphql.Fields {
+		return graphql.Fields{
+			"allowedMergeMethods": {
+				Type:        graphql.NewList(graphql.NewNonNull(r.t("PullRequestAllowedMergeMethods"))),
+				Description: "Array of allowed merge methods. Allowed values include `merge`, `squash`, and\n`rebase`. At least one option must be enabled.",
+			},
+			"dismissStaleReviewsOnPush": {
+				Type:        graphql.NewNonNull(r.t("Boolean")),
+				Description: "New, reviewable commits pushed will dismiss previous pull request review approvals.",
+			},
+			"dismissalRestriction": {
+				Type:        r.t("DismissalRestriction"),
+				Description: "Specify people, teams, or apps allowed to dismiss pull request reviews.",
+			},
+			"requireCodeOwnerReview": {
+				Type:        graphql.NewNonNull(r.t("Boolean")),
+				Description: "Require an approving review in pull requests that modify files that have a designated code owner.",
+			},
+			"requireExtraApprovalForUnattributedChanges": {
+				Type:        graphql.NewNonNull(r.t("Boolean")),
+				Description: "When Copilot opens a pull request without a human collaborator, require one\nmore approving review if a non-zero approval count is required.",
+			},
+			"requireLastPushApproval": {
+				Type:        graphql.NewNonNull(r.t("Boolean")),
+				Description: "Whether the most recent reviewable push must be approved by someone other than the person who pushed it.",
+			},
+			"requiredApprovingReviewCount": {
+				Type:        graphql.NewNonNull(r.t("Int")),
+				Description: "The number of approving reviews that are required before a pull request can be merged.",
+			},
+			"requiredReviewThreadResolution": {
+				Type:        graphql.NewNonNull(r.t("Boolean")),
+				Description: "All conversations on code must be resolved before a pull request can be merged.",
+			},
+			"requiredReviewers": {
+				Type:        graphql.NewList(graphql.NewNonNull(r.t("RequiredReviewerConfiguration"))),
+				Description: "A collection of reviewers and associated file patterns. Each reviewer has a\nlist of file patterns which determine the files that reviewer is required to review.",
+			},
+		}
+	})
+}
+
 func (r *Registry) definePullRequestParametersInput() {
 	r.input("PullRequestParametersInput", "Require all commits be made to a non-target branch and submitted via a pull request before they can be merged.", func() graphql.InputObjectConfigFieldMap {
 		return graphql.InputObjectConfigFieldMap{
@@ -1214,7 +1270,7 @@ func (r *Registry) definePullRequestTimelineItemEdge() {
 }
 
 func (r *Registry) definePullRequestTimelineItems() {
-	r.union("PullRequestTimelineItems", "An item in a pull request timeline", []string{"AddedToMergeQueueEvent", "AddedToProjectEvent", "AddedToProjectV2Event", "AddedToStackEvent", "AssignedEvent", "AutoMergeDisabledEvent", "AutoMergeEnabledEvent", "AutoRebaseEnabledEvent", "AutoSquashEnabledEvent", "AutomaticBaseChangeFailedEvent", "AutomaticBaseChangeSucceededEvent", "BaseRefChangedEvent", "BaseRefDeletedEvent", "BaseRefForcePushedEvent", "BlockedByAddedEvent", "BlockedByRemovedEvent", "BlockingAddedEvent", "BlockingRemovedEvent", "ClosedEvent", "CommentDeletedEvent", "ConnectedEvent", "ConvertToDraftEvent", "ConvertedFromDraftEvent", "ConvertedNoteToIssueEvent", "ConvertedToDiscussionEvent", "CrossReferencedEvent", "DemilestonedEvent", "DeployedEvent", "DeploymentEnvironmentChangedEvent", "DisconnectedEvent", "HeadRefDeletedEvent", "HeadRefForcePushedEvent", "HeadRefRestoredEvent", "IssueComment", "IssueCommentPinnedEvent", "IssueCommentUnpinnedEvent", "IssueFieldAddedEvent", "IssueFieldChangedEvent", "IssueFieldRemovedEvent", "IssueTypeAddedEvent", "IssueTypeChangedEvent", "IssueTypeRemovedEvent", "LabeledEvent", "LockedEvent", "MarkedAsDuplicateEvent", "MentionedEvent", "MergedEvent", "MilestonedEvent", "MovedColumnsInProjectEvent", "ParentIssueAddedEvent", "ParentIssueRemovedEvent", "PinnedEvent", "ProjectV2ItemStatusChangedEvent", "PullRequestCommit", "PullRequestCommitCommentThread", "PullRequestReview", "PullRequestReviewThread", "PullRequestRevisionMarker", "ReadyForReviewEvent", "ReferencedEvent", "RemovedFromMergeQueueEvent", "RemovedFromProjectEvent", "RemovedFromProjectV2Event", "RemovedFromStackEvent", "RenamedTitleEvent", "ReopenedEvent", "ReviewDismissedEvent", "ReviewRequestRemovedEvent", "ReviewRequestedEvent", "SubIssueAddedEvent", "SubIssueRemovedEvent", "SubscribedEvent", "TransferredEvent", "UnassignedEvent", "UnlabeledEvent", "UnlockedEvent", "UnmarkedAsDuplicateEvent", "UnpinnedEvent", "UnsubscribedEvent", "UserBlockedEvent"})
+	r.union("PullRequestTimelineItems", "An item in a pull request timeline", []string{"AddedToMergeQueueEvent", "AddedToProjectEvent", "AddedToProjectV2Event", "AddedToStackEvent", "ArchivedEvent", "AssignedEvent", "AutoMergeDisabledEvent", "AutoMergeEnabledEvent", "AutoRebaseEnabledEvent", "AutoSquashEnabledEvent", "AutomaticBaseChangeFailedEvent", "AutomaticBaseChangeSucceededEvent", "BaseRefChangedEvent", "BaseRefDeletedEvent", "BaseRefForcePushedEvent", "BlockedByAddedEvent", "BlockedByRemovedEvent", "BlockingAddedEvent", "BlockingRemovedEvent", "ClosedEvent", "CommentDeletedEvent", "ConnectedEvent", "ConvertToDraftEvent", "ConvertedFromDraftEvent", "ConvertedNoteToIssueEvent", "ConvertedToDiscussionEvent", "CrossReferencedEvent", "DemilestonedEvent", "DeployedEvent", "DeploymentEnvironmentChangedEvent", "DisconnectedEvent", "HeadRefDeletedEvent", "HeadRefForcePushedEvent", "HeadRefRestoredEvent", "IssueComment", "IssueCommentPinnedEvent", "IssueCommentUnpinnedEvent", "IssueFieldAddedEvent", "IssueFieldChangedEvent", "IssueFieldRemovedEvent", "IssueTypeAddedEvent", "IssueTypeChangedEvent", "IssueTypeRemovedEvent", "LabeledEvent", "LockedEvent", "MarkedAsDuplicateEvent", "MentionedEvent", "MergedEvent", "MilestonedEvent", "MovedColumnsInProjectEvent", "ParentIssueAddedEvent", "ParentIssueRemovedEvent", "PinnedEvent", "ProjectV2ItemStatusChangedEvent", "PullRequestCommit", "PullRequestCommitCommentThread", "PullRequestReview", "PullRequestReviewThread", "PullRequestRevisionMarker", "ReadyForReviewEvent", "ReferencedEvent", "RemovedFromMergeQueueEvent", "RemovedFromProjectEvent", "RemovedFromProjectV2Event", "RemovedFromStackEvent", "RenamedTitleEvent", "ReopenedEvent", "ReviewDismissedEvent", "ReviewRequestRemovedEvent", "ReviewRequestedEvent", "SubIssueAddedEvent", "SubIssueRemovedEvent", "SubscribedEvent", "TransferredEvent", "UnarchivedEvent", "UnassignedEvent", "UnlabeledEvent", "UnlockedEvent", "UnmarkedAsDuplicateEvent", "UnpinnedEvent", "UnsubscribedEvent", "UserBlockedEvent"})
 }
 
 func (r *Registry) definePullRequestTimelineItemsConnection() {
@@ -4280,40 +4336,6 @@ func (r *Registry) defineReopenedEvent() {
 			"stateReason": {
 				Type:        r.t("IssueStateReason"),
 				Description: "The reason the issue state was changed to open.",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineReorderEnvironmentInput() {
-	r.input("ReorderEnvironmentInput", "Autogenerated input type of ReorderEnvironment", func() graphql.InputObjectConfigFieldMap {
-		return graphql.InputObjectConfigFieldMap{
-			"clientMutationId": {
-				Type:        r.t("String"),
-				Description: "A unique identifier for the client performing the mutation.",
-			},
-			"environmentId": {
-				Type:        graphql.NewNonNull(r.t("ID")),
-				Description: "The ID of the environment to modify",
-			},
-			"position": {
-				Type:        graphql.NewNonNull(r.t("Int")),
-				Description: "The desired position of the environment",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineReorderEnvironmentPayload() {
-	r.object("ReorderEnvironmentPayload", "Autogenerated return type of ReorderEnvironment.", nil, func() graphql.Fields {
-		return graphql.Fields{
-			"clientMutationId": {
-				Type:        r.t("String"),
-				Description: "A unique identifier for the client performing the mutation.",
-			},
-			"environment": {
-				Type:        r.t("Environment"),
-				Description: "The environment that was reordered",
 			},
 		}
 	})

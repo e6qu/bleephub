@@ -36,9 +36,10 @@ func TestCurrentRESTSurfacesPersistAcrossRestart(t *testing.T) {
 		Location: store.CodeQualityFindingLocation{Path: "main.go", StartLine: 4},
 		Message:  store.CodeQualityFindingMessage{Text: "Unused declaration", Markdown: "Unused declaration"},
 	})
-	pattern := st1.CreateSecretScanningCustomPatterns(customPatternScope("repo", repo.FullName), []store.SecretScanningPatternCreate{{
+	createdPatterns, _ := st1.CreateSecretScanningCustomPatterns(customPatternScope("repo", repo.FullName), []store.SecretScanningPatternCreate{{
 		Name: "Internal token", Pattern: `bleep_[0-9a-f]{16}`,
-	}})[0]
+	}})
+	pattern := createdPatterns[0]
 	st1.SetPRCreationCap(repo.FullName, store.PRCreationCap{Enabled: true, MaxOpenPullRequests: 7})
 	st1.SetOrgPRCreationCap(org.Login, store.PRCreationCap{Enabled: true, MaxOpenPullRequests: 4})
 	st1.ChangePRCreationBypass(repo.FullName, []string{admin.Login}, true)

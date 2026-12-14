@@ -160,12 +160,12 @@ def go_dependencies() -> dict[str, dt.datetime]:
                 # through its entry in the list above.
                 continue
             resolved = replacement or item
-            published = resolved.get("Time") or item.get("Time")
+            published = resolved.get("Time")
             if not published:
                 raise RuntimeError(
-                    f"Go module {item['Path']}@{item['Version']} has no publication time"
+                    f"Go module {resolved['Path']}@{resolved['Version']} has no publication time"
                 )
-            dependencies[f"go:{item['Path']}@{item['Version']}"] = parse_time(published)
+            dependencies[f"go:{resolved['Path']}@{resolved['Version']}"] = parse_time(published)
 
     analyzer_version = re.search(
         r"^go ([0-9]+\.[0-9]+\.[0-9]+)$",
@@ -195,13 +195,28 @@ def go_dependencies() -> dict[str, dt.datetime]:
 
 
 def bun_dependency_specs() -> set[tuple[str, str]]:
-    output = subprocess.check_output(["bun", "pm", "ls", "--all"], cwd=ROOT / "web", text=True)
+    # Read the complete lock, including optional packages for other platforms
+    # and additional versions installed beneath a dependency's node_modules.
+    output = subprocess.check_output(
+        [
+            "bun",
+            "-e",
+            'const lock = Bun.JSONC.parse(await Bun.file("bun.lock").text());'
+            "console.log(JSON.stringify(Object.values(lock.packages)));",
+        ],
+        cwd=ROOT / "web",
+        text=True,
+    )
     specs: set[tuple[str, str]] = set()
-    for line in output.splitlines():
-        match = re.match(r"^[├└]── (.+)@([^@]+)$", line)
-        if not match or match.group(2).startswith("workspace:"):
+    for package in json.loads(output):
+        if not isinstance(package, list) or not package or not isinstance(package[0], str):
+            raise RuntimeError(f"Bun lock contains an invalid package entry: {package!r}")
+        name, sep, version = package[0].rpartition("@")
+        if sep and name and version.startswith("workspace:"):
             continue
-        specs.add((match.group(1), match.group(2)))
+        if not sep or not name or not re.fullmatch(r"\d+\.\d+\.\d+(?:[-+][\w.+-]+)?", version):
+            raise RuntimeError(f"Bun lock contains an unversioned package: {package[0]!r}")
+        specs.add((name, version))
     if not specs:
         raise RuntimeError("Bun resolved no registry dependencies")
     return specs
@@ -592,6 +607,7 @@ def python_dependencies() -> dict[str, dt.datetime]:
             raise RuntimeError(f"security requirement is not exactly pinned: {line}")
         required[re.sub(r"[-_.]+", "-", name).lower()] = version
 
+    specs = python_lock_specs(ROOT / ".github/security-requirements.txt")
     python = os.environ.get("BLEEPHUB_PYTHON")
     if python:
         # Resolve BLEEPHUB_PYTHON to a concrete interpreter path before exec.
@@ -628,10 +644,27 @@ def python_dependencies() -> dict[str, dt.datetime]:
                     f"installed Python analyzer {name} is {installed.get(name)!r}, "
                     f"requirements pin {version}"
                 )
-        specs = installed.items()
-    else:
-        specs = required.items()
+        specs.update(installed.items())
+    return python_publications(specs)
 
+
+def python_lock_specs(requirements: pathlib.Path) -> set[tuple[str, str]]:
+    specs: set[tuple[str, str]] = set()
+    for raw_line in requirements.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or line.startswith("--hash"):
+            continue
+        name, separator, remainder = line.partition("==")
+        version = re.split(r"[\s;\\]+", remainder, maxsplit=1)[0]
+        if not separator or not name or not version:
+            raise RuntimeError(f"requirement in {requirements.name} is not exactly pinned: {line}")
+        specs.add((re.sub(r"[-_.]+", "-", name).lower(), version))
+    if not specs:
+        raise RuntimeError(f"{requirements.name} contains no Python packages")
+    return specs
+
+
+def python_publications(specs: set[tuple[str, str]]) -> dict[str, dt.datetime]:
     dependencies: dict[str, dt.datetime] = {}
     for name, version in sorted(specs):
         metadata = request_json(f"https://pypi.org/pypi/{name}/{version}/json")
@@ -646,8 +679,6 @@ def python_dependencies() -> dict[str, dt.datetime]:
         # Pip may select that newer artifact, so every artifact for the resolved
         # version must clear quarantine rather than only the oldest one.
         dependencies[f"pypi:{name}=={version}"] = max(uploads)
-    if not dependencies:
-        raise RuntimeError("security requirements contain no Python packages")
     return dependencies
 
 
@@ -662,33 +693,7 @@ def conformance_dependencies() -> dict[str, dt.datetime]:
     walks; and the GitHub CLI comes from Dockerfile.gh-test's digest-checked
     release, which the `docker` ecosystem's image pin covers.
     """
-    dependencies: dict[str, dt.datetime] = {}
-
-    requirements = ROOT / "test/conformance/requirements.txt"
-    pinned: dict[str, str] = {}
-    for raw_line in requirements.read_text(encoding="utf-8").splitlines():
-        line = raw_line.strip()
-        if not line or line.startswith("#") or line.startswith("--hash"):
-            continue
-        name, separator, remainder = line.partition("==")
-        if not separator:
-            raise RuntimeError(f"conformance requirement is not exactly pinned: {line}")
-        version = remainder.split()[0].strip().rstrip("\\").strip()
-        pinned[re.sub(r"[-_.]+", "-", name).lower()] = version
-    if not pinned:
-        raise RuntimeError("the conformance requirements lock contains no packages")
-    for name, version in sorted(pinned.items()):
-        metadata = request_json(f"https://pypi.org/pypi/{name}/{version}/json")
-        uploads = [
-            parse_time(item["upload_time_iso_8601"])
-            for item in metadata.get("urls", [])
-            if item.get("upload_time_iso_8601")
-        ]
-        if not uploads:
-            raise RuntimeError(f"PyPI package {name}=={version} has no upload time")
-        dependencies[f"pypi:{name}=={version}"] = max(uploads)
-
-    return dependencies
+    return python_publications(python_lock_specs(ROOT / "test/conformance/requirements.txt"))
 
 
 WAIVERS_PATH = ROOT / ".github/dependency-age-waivers.txt"

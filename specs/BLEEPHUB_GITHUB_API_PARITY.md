@@ -21,8 +21,8 @@ The GitHub Enterprise Server coordinates are intentional: official clients alrea
 
 [`parity-inventory.json`](parity-inventory.json) is the reviewable, machine-readable snapshot of the implementation and its known defects. It contains:
 
-- all 1,216 operations and documented statuses in the vendored GitHub REST description;
-- all 1,219 routes produced by the real `/api/v3` runtime registration table, with source locations (or an explicit programmatic-registration marker);
+- all 1,295 operations and documented statuses in the vendored GitHub REST description;
+- all 1,643 routes produced by the real `/api/v3` runtime registration table, with source locations (or an explicit programmatic-registration marker);
 - every routed UI component and the tests that exercise it;
 - the pinned official GraphQL schema, canonical Bleephub introspection digest, compatibility-gap count, resolver files, and test files;
 - literal GitHub Actions event producers plus the scheduled-workflow implementation and test; and
@@ -30,7 +30,7 @@ The GitHub Enterprise Server coordinates are intentional: official clients alrea
 
 `scripts/parity_inventory.py --check` regenerates the snapshot in memory and fails CI on any drift. `BUGS.md` remains the human-editable source for findings; the same parser checks its totals and status vocabulary. A new route, UI page, resolver, event producer, OpenAPI update, or ledger edit therefore cannot pass with an outdated coverage claim.
 
-[`rest-semantic-contracts.json`](rest-semantic-contracts.json) is the companion per-operation semantic matrix. For all 1,216 official operations it records path/query/header parameters and constraints, required request-body fields by media type, documented success and error statuses, security alternatives and scopes, pagination inputs, conditional-request declarations, and mutation obligations for reload persistence, event emission, and failure atomicity (currently 342 body-bearing operations, 277 required bodies, 283 paginated, 582 state-changing). It deliberately distinguishes a described obligation from behavioural evidence — e.g. the current OpenAPI pin declares no conditional-request headers, so it records an explicit zero rather than a false green. Runtime status/shape observation, authorization matrices, pagination/Link tests, reload tests, event tests, and injected storage-failure tests remain the evidence layers named in the matrix's `coverage_boundary`.
+[`rest-semantic-contracts.json`](rest-semantic-contracts.json) is the companion per-operation semantic matrix. For all 1,295 official operations it records path/query/header parameters and constraints, required request-body fields by media type, documented success and error statuses, security alternatives and scopes, pagination inputs, conditional-request declarations, and mutation obligations for reload persistence, event emission, and failure atomicity (currently 374 body-bearing operations, 306 required bodies, 289 paginated, 623 state-changing). It deliberately distinguishes a described obligation from behavioural evidence — e.g. the current OpenAPI pin declares no conditional-request headers, so it records an explicit zero rather than a false green. Runtime status/shape observation, authorization matrices, pagination/Link tests, reload tests, event tests, and injected storage-failure tests remain the evidence layers named in the matrix's `coverage_boundary`.
 
 ### Ratchets
 

@@ -25,8 +25,10 @@ func (s *Server) registerGHAgentsTasksRoutes() {
 func (s *Server) agentTaskJSON(t *store.AgentTask, baseURL string) map[string]interface{} {
 	repo := s.store.GetRepoByID(t.RepoID)
 	fullName := ""
+	ownerID := t.OwnerID
 	if repo != nil {
 		fullName = repo.FullName
+		ownerID = repo.OwnerID
 	}
 
 	var archivedAt interface{}
@@ -41,7 +43,7 @@ func (s *Server) agentTaskJSON(t *store.AgentTask, baseURL string) map[string]in
 		"name":          t.Name,
 		"creator":       map[string]interface{}{"id": t.CreatorID},
 		"creator_type":  t.CreatorType,
-		"owner":         map[string]interface{}{"id": t.OwnerID},
+		"owner":         map[string]interface{}{"id": ownerID},
 		"repository":    map[string]interface{}{"id": t.RepoID},
 		"state":         t.State,
 		"session_count": len(t.Sessions),
@@ -52,11 +54,11 @@ func (s *Server) agentTaskJSON(t *store.AgentTask, baseURL string) map[string]in
 	}
 }
 
-func agentTaskSessionJSON(t *store.AgentTask, sess store.AgentTaskSession) map[string]interface{} {
+func agentTaskSessionJSON(t *store.AgentTask, sess store.AgentTaskSession, owner interface{}) map[string]interface{} {
 	out := map[string]interface{}{
 		"id":         sess.ID,
 		"name":       sess.Name,
-		"owner":      map[string]interface{}{"id": t.OwnerID},
+		"owner":      owner,
 		"user":       map[string]interface{}{"id": t.CreatorID},
 		"repository": map[string]interface{}{"id": t.RepoID},
 		"task_id":    t.ID,
@@ -81,7 +83,7 @@ func (s *Server) agentTaskDetailJSON(t *store.AgentTask, baseURL string) map[str
 	out := s.agentTaskJSON(t, baseURL)
 	sessions := make([]map[string]interface{}, 0, len(t.Sessions))
 	for _, sess := range t.Sessions {
-		sessions = append(sessions, agentTaskSessionJSON(t, sess))
+		sessions = append(sessions, agentTaskSessionJSON(t, sess, out["owner"]))
 	}
 	out["sessions"] = sessions
 	return out
@@ -140,6 +142,10 @@ func (s *Server) handleListAgentTasks(w http.ResponseWriter, r *http.Request) {
 	}
 	f := parseAgentTaskFilter(r)
 	f.CreatorID = user.ID
+	f.VisibleRepoIDs = make(map[int]bool)
+	for _, id := range s.store.AgentTaskRepositories(user.ID) {
+		f.VisibleRepoIDs[id] = s.viewerCanReadRepo(r.Context(), s.store.GetRepoByID(id))
+	}
 	s.writeAgentTaskList(w, r, f)
 }
 
@@ -190,7 +196,7 @@ func (s *Server) handleCreateAgentTaskInRepo(w http.ResponseWriter, r *http.Requ
 		writeGHError(w, http.StatusNotFound, "Not Found")
 		return
 	}
-	if !s.viewerCanPushRepo(r.Context(), repo) {
+	if repo.Archived || !s.viewerCanPushRepo(r.Context(), repo) {
 		writeGHError(w, http.StatusForbidden, "Must have write access to Repository.")
 		return
 	}
@@ -219,6 +225,10 @@ func (s *Server) handleCreateAgentTaskInRepo(w http.ResponseWriter, r *http.Requ
 	}
 
 	task := s.store.CreateAgentTask(repo, user, req.Prompt, req.Model, req.CreatePullRequest, req.BaseRef, req.HeadRef)
+	if task == nil {
+		writeGHError(w, http.StatusNotFound, "Not Found")
+		return
+	}
 	writeJSON(w, http.StatusCreated, s.agentTaskJSON(task, s.baseURL(r)))
 }
 

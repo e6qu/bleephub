@@ -2841,6 +2841,7 @@ func pullRequestToGQL(pr *store.PullRequest, st *store.Store) map[string]interfa
 		"headRepository":      headRepository,
 		"headRepositoryOwner": headRepositoryOwner,
 		"repository":          repoToGraphQLLocked(st, st.Repos[pr.RepoID]),
+		"isArchived":          pr.Archived,
 		"isCrossRepository":   store.PullRequestHeadRepoID(pr) != pr.RepoID,
 		"maintainerCanModify": pr.MaintainerCanModify,
 		"reviewRequests": map[string]interface{}{

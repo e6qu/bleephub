@@ -47,7 +47,7 @@ func TestEnterpriseStatePersistenceReload(t *testing.T) {
 		Name: "reload-enterprise-ruleset", Target: "branch", Enforcement: "active",
 		Rules: []store.Rule{{Type: "deletion"}},
 	})
-	enterprisePatterns := st1.CreateSecretScanningCustomPatterns("enterprise:bleephub", []store.SecretScanningPatternCreate{{
+	enterprisePatterns, _ := st1.CreateSecretScanningCustomPatterns("enterprise:bleephub", []store.SecretScanningPatternCreate{{
 		Name: "reload-enterprise-pattern", Pattern: `ent_[0-9a-f]{16}`,
 	}})
 	repo := st1.CreateRepo(admin, "ent-reload-repo", "", false)

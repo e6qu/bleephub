@@ -6,11 +6,11 @@ package graphqlschema
 // Counts of the generated type universe, used to presize the registry's
 // maps and asserted by the completeness ratchet.
 const (
-	generatedTypeCount      = 1867
-	generatedObjectCount    = 1051
+	generatedTypeCount      = 1870
+	generatedObjectCount    = 1053
 	generatedInterfaceCount = 50
 	generatedUnionCount     = 48
-	generatedEnumCount      = 273
+	generatedEnumCount      = 274
 	generatedInputCount     = 432
 	generatedScalarCount    = 13
 	generatedAbstractCount  = 98
@@ -105,6 +105,7 @@ func (r *Registry) defineAllTypes() {
 	r.defineArchivePullRequestPayload()
 	r.defineArchiveRepositoryInput()
 	r.defineArchiveRepositoryPayload()
+	r.defineArchivedEvent()
 	r.defineAssignable()
 	r.defineAssignedEvent()
 	r.defineAssignee()
@@ -280,6 +281,7 @@ func (r *Registry) defineAllTypes() {
 	r.defineCopilotCodeReviewSeverityFilter()
 	r.defineCopilotCodeReviewSource()
 	r.defineCopilotCodeReviewSourceKind()
+	r.defineCopilotCodeReviewSourceScope()
 	r.defineCopilotEndpoints()
 	r.defineCopyProjectV2Input()
 	r.defineCopyProjectV2Payload()
@@ -1655,6 +1657,7 @@ func (r *Registry) defineAllTypes() {
 	r.defineUnarchivePullRequestPayload()
 	r.defineUnarchiveRepositoryInput()
 	r.defineUnarchiveRepositoryPayload()
+	r.defineUnarchivedEvent()
 	r.defineUnassignedEvent()
 	r.defineUnfollowOrganizationInput()
 	r.defineUnfollowOrganizationPayload()

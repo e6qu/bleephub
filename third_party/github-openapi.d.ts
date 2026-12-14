@@ -110,6 +110,169 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/agents/repos/{owner}/{repo}/automation-tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List automation tags in a repository
+         * @description > [!NOTE]
+         *     > This endpoint is in public preview and is subject to change.
+         *
+         *     Lists active automation tags the authenticated caller can see in a repository.
+         *     Visibility filtering happens before `total_count` and pagination, so neither
+         *     includes hidden tags. Tags are ordered by stable ID. An empty catalog returns
+         *     `tags: []` and `total_count: 0`.
+         *
+         *     Follow the `Link` header to retrieve subsequent pages. Offset pages are not
+         *     snapshots across concurrent writes. This operation does not change automation
+         *     membership or the flat automation list; untagged automations remain valid.
+         *
+         *     **Fine-grained access tokens for "List automation tags in a repository"**
+         *
+         *     This endpoint works with the following fine-grained token types:
+         *
+         *     * [GitHub App user access tokens](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-a-user-access-token-for-a-github-app)
+         *     * [Fine-grained personal access tokens](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens#creating-a-fine-grained-personal-access-token)
+         *
+         *     The fine-grained token must have the following permission set:
+         *
+         *     * "Agent tasks" repository permissions (read)
+         *
+         *     GitHub App installation access tokens are not supported for this endpoint.
+         */
+        get: operations["agent-automations/list-repo-automation-tags"];
+        put?: never;
+        /**
+         * Create an automation tag in a repository
+         * @description > [!NOTE]
+         *     > This endpoint is in public preview and is subject to change.
+         *
+         *     Creates an automation tag in a repository without assigning an automation or
+         *     changing automation permissions.
+         *
+         *     Supply an `idempotency_key` for each logical create. A retry by the same caller
+         *     with the same key returns the stored tag with status `201` and its current
+         *     display fields. Different display fields in a retry do not update the tag.
+         *     Completed creates can be replayed subject to the same authentication,
+         *     authorization, and discovery checks.
+         *
+         *     Display names are not unique. A new key creates a new tag even when the name
+         *     matches. Reusing a key after its tag was deleted returns `409`.
+         *
+         *     **Fine-grained access tokens for "Create an automation tag in a repository"**
+         *
+         *     This endpoint works with the following fine-grained token types:
+         *
+         *     * [GitHub App user access tokens](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-a-user-access-token-for-a-github-app)
+         *     * [Fine-grained personal access tokens](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens#creating-a-fine-grained-personal-access-token)
+         *
+         *     The fine-grained token must have the following permission set:
+         *
+         *     * "Agent tasks" repository permissions (write)
+         *
+         *     GitHub App installation access tokens are not supported for this endpoint.
+         */
+        post: operations["agent-automations/create-repo-automation-tag"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agents/repos/{owner}/{repo}/automation-tags/{tag_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get an automation tag in a repository
+         * @description > [!NOTE]
+         *     > This endpoint is in public preview and is subject to change.
+         *
+         *     Returns one active automation tag the authenticated caller can see in a repository.
+         *     Missing, deleted, hidden, out-of-scope, and feature-disabled tags all return `404`,
+         *     so the response does not reveal whether a hidden tag exists.
+         *
+         *     **Fine-grained access tokens for "Get an automation tag in a repository"**
+         *
+         *     This endpoint works with the following fine-grained token types:
+         *
+         *     * [GitHub App user access tokens](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-a-user-access-token-for-a-github-app)
+         *     * [Fine-grained personal access tokens](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens#creating-a-fine-grained-personal-access-token)
+         *
+         *     The fine-grained token must have the following permission set:
+         *
+         *     * "Agent tasks" repository permissions (read)
+         *
+         *     GitHub App installation access tokens are not supported for this endpoint.
+         */
+        get: operations["agent-automations/get-repo-automation-tag"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete an automation tag in a repository
+         * @description > [!NOTE]
+         *     > This endpoint is in public preview and is subject to change.
+         *
+         *     Deletes an automation tag after removing its stored memberships and associated
+         *     data. Automations and their history are preserved. Associated data may remain
+         *     recoverable for a limited period according to the configured retention policy.
+         *     Supply the catalog version returned by a tag read as the `expected_tag_version`
+         *     query parameter.
+         *
+         *     A `503` response can mean cleanup is incomplete; it does not confirm deletion.
+         *     The initiating caller or tag creator can retry with the original request
+         *     version or the current version returned by a tag read. A completed deletion
+         *     can also be retried by these callers, subject to authorization.
+         *     Success is reported only after membership and associated data cleanup.
+         *
+         *     **Fine-grained access tokens for "Delete an automation tag in a repository"**
+         *
+         *     This endpoint works with the following fine-grained token types:
+         *
+         *     * [GitHub App user access tokens](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-a-user-access-token-for-a-github-app)
+         *     * [Fine-grained personal access tokens](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens#creating-a-fine-grained-personal-access-token)
+         *
+         *     The fine-grained token must have the following permission set:
+         *
+         *     * "Agent tasks" repository permissions (write)
+         *
+         *     GitHub App installation access tokens are not supported for this endpoint.
+         */
+        delete: operations["agent-automations/delete-repo-automation-tag"];
+        options?: never;
+        head?: never;
+        /**
+         * Update an automation tag in a repository
+         * @description > [!NOTE]
+         *     > This endpoint is in public preview and is subject to change.
+         *
+         *     Updates display fields without changing the stable ID or authoring scope. Supply
+         *     the catalog version returned by a tag read as expected_tag_version in the JSON
+         *     body.
+         *
+         *     **Fine-grained access tokens for "Update an automation tag in a repository"**
+         *
+         *     This endpoint works with the following fine-grained token types:
+         *
+         *     * [GitHub App user access tokens](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-a-user-access-token-for-a-github-app)
+         *     * [Fine-grained personal access tokens](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens#creating-a-fine-grained-personal-access-token)
+         *
+         *     The fine-grained token must have the following permission set:
+         *
+         *     * "Agent tasks" repository permissions (write)
+         *
+         *     GitHub App installation access tokens are not supported for this endpoint.
+         */
+        patch: operations["agent-automations/update-repo-automation-tag"];
+        trace?: never;
+    };
     "/agents/repos/{owner}/{repo}/automations": {
         parameters: {
             query?: never;
@@ -283,6 +446,55 @@ export interface paths {
          *     * "Agent tasks" repository permissions (read)
          */
         get: operations["agent-automations/list-available-repo-automation-triggers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agents/repos/{owner}/{repo}/automations/configuration": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get repository automation configuration
+         * @description > [!NOTE]
+         *     > This endpoint is in public preview and is subject to change.
+         *
+         *     Returns server-resolved automation enablement, management permission for the
+         *     authenticated caller's token, and effective repository policy constraints.
+         *     Requires repository automation read permission, but remains available when
+         *     the automation rollout, public repository restrictions, or admin policy
+         *     disables automations. This read does not authorize a subsequent mutation or
+         *     guarantee that any particular automation can execute.
+         *
+         *     To call this endpoint, OAuth app tokens and personal access tokens (classic)
+         *     need the `repo` scope, or the `public_repo` scope for public repositories.
+         *     Fine-grained user tokens need "Agent tasks" repository permissions (read)
+         *     when the repository uses Agent tasks permission mode, or "Contents"
+         *     repository permissions (read) in legacy mode. GitHub App installation access
+         *     tokens are not supported.
+         *
+         *     **Fine-grained access tokens for "Get repository automation configuration"**
+         *
+         *     This endpoint works with the following fine-grained token types:
+         *
+         *     * [GitHub App user access tokens](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-a-user-access-token-for-a-github-app)
+         *     * [Fine-grained personal access tokens](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens#creating-a-fine-grained-personal-access-token)
+         *
+         *     The required fine-grained token permission depends on the repository permission mode:
+         *
+         *     * "Agent tasks" repository permissions (read) when Agent tasks permission mode is enabled
+         *     * "Contents" repository permissions (read) in legacy mode
+         *
+         *     GitHub App installation access tokens are not supported for this endpoint.
+         */
+        get: operations["agent-automations/get-repo-automation-configuration"];
         put?: never;
         post?: never;
         delete?: never;
@@ -483,6 +695,89 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agents/repos/{owner}/{repo}/automations/{automation_id}/tags/{tag_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Attach an automation tag
+         * @description > [!NOTE]
+         *     > This endpoint is in public preview and is subject to change.
+         *
+         *     Adds an automation to an automation tag. Supply the automation's membership
+         *     version as `expected_tag_membership_version` in the JSON body. This is not the
+         *     tag's catalog version.
+         *
+         *     The tag must be active and visible to the authenticated caller in this
+         *     repository. Repeating the request for a tag the automation already references,
+         *     with the current version, makes no change. If that tag has been deleted, the
+         *     request returns `404` and the stored reference remains.
+         *
+         *     Attach does not add a tag to an automation that already references a different
+         *     tag, including a deleted one. That request returns `409` without a write; detach
+         *     the existing reference first. Attach does not remove existing references.
+         *
+         *     The automation must have the same ownership scope as every active automation in
+         *     the tag. Shared automations may have different creators; Personal automations
+         *     must belong to the same user. A tag cannot mix Shared and Personal automations.
+         *     An incompatible request returns `409` with code `automation_tag_scope_mismatch`
+         *     without revealing the tag's other automations. A new, unbound tag accepts either
+         *     scope; its first attachment binds the ownership scope. Removing every automation
+         *     does not reset that binding. A tag that already mixes scopes remains readable
+         *     and its automations can be detached, but it cannot accept new automations until
+         *     its members are compatible.
+         *
+         *     **Fine-grained access tokens for "Attach an automation tag"**
+         *
+         *     This endpoint works with the following fine-grained token types:
+         *
+         *     * [GitHub App user access tokens](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-a-user-access-token-for-a-github-app)
+         *     * [Fine-grained personal access tokens](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens#creating-a-fine-grained-personal-access-token)
+         *
+         *     The fine-grained token must have the following permission set:
+         *
+         *     * "Agent tasks" repository permissions (write)
+         *
+         *     GitHub App installation access tokens are not supported for this endpoint.
+         */
+        put: operations["agent-automations/attach-automation-tag"];
+        post?: never;
+        /**
+         * Detach an automation tag
+         * @description > [!NOTE]
+         *     > This endpoint is in public preview and is subject to change.
+         *
+         *     Removes an automation from an automation tag. Supply the automation's
+         *     membership version as the `expected_tag_membership_version` query parameter.
+         *     This is not the tag's catalog version.
+         *
+         *     Detaching a tag the automation does not reference, with the current version,
+         *     makes no change. A reference to a deleted tag can also be removed. The
+         *     automation is never deleted, and an automation without a tag remains valid.
+         *
+         *     **Fine-grained access tokens for "Detach an automation tag"**
+         *
+         *     This endpoint works with the following fine-grained token types:
+         *
+         *     * [GitHub App user access tokens](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-a-user-access-token-for-a-github-app)
+         *     * [Fine-grained personal access tokens](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens#creating-a-fine-grained-personal-access-token)
+         *
+         *     The fine-grained token must have the following permission set:
+         *
+         *     * "Agent tasks" repository permissions (write)
+         *
+         *     GitHub App installation access tokens are not supported for this endpoint.
+         */
+        delete: operations["agent-automations/detach-automation-tag"];
         options?: never;
         head?: never;
         patch?: never;
@@ -9370,6 +9665,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/orgs/{org}/secret-scanning/custom-patterns/dry-runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bulk dry run organization custom patterns
+         * @description Starts a dry run for several unpublished secret scanning custom patterns in an organization.
+         *     The request is all-or-nothing: if any pattern cannot be dry run, no dry run is started.
+         *
+         *     If `selected_repository_ids` is omitted, the dry run covers all repositories in the organization.
+         *     Repositories that do not belong to the organization, or that do not have secret scanning
+         *     enabled, are ignored.
+         *
+         *     Personal access tokens (classic) need the `write:org` scope to use this endpoint.
+         */
+        post: operations["secret-scanning/bulk-dry-run-org-custom-patterns"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orgs/{org}/secret-scanning/custom-patterns/dry-runs/{dry_run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get bulk dry run status for organization custom patterns
+         * @description Gets the status of a bulk dry run of secret scanning custom patterns in an organization, as well as the dry run result for each custom pattern in the run.
+         *
+         *     Personal access tokens (classic) need the `read:org` scope to use this endpoint.
+         */
+        get: operations["secret-scanning/get-bulk-dry-run-org-custom-patterns"];
+        put?: never;
+        post?: never;
+        /**
+         * Cancel bulk dry run for organization custom patterns
+         * @description Cancels a bulk dry run of secret scanning custom patterns in an organization.
+         *     Cancellation is asynchronous: the response has a `status` of `cancelling` while the dry run is being stopped.
+         *
+         *     A dry run that has already completed or been cancelled cannot be cancelled.
+         *
+         *     Personal access tokens (classic) need the `write:org` scope to use this endpoint.
+         */
+        delete: operations["secret-scanning/cancel-bulk-dry-run-org-custom-patterns"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/orgs/{org}/secret-scanning/custom-patterns/{pattern_id}": {
         parameters: {
             query?: never;
@@ -14168,7 +14521,7 @@ export interface paths {
          *
          *     - **`application/vnd.github.diff`**: Returns the diff of the commit. Larger diffs may time out and return a 5xx status code.
          *     - **`application/vnd.github.patch`**: Returns the patch of the commit. Diffs with binary data will have no `patch` property. Larger diffs may time out and return a 5xx status code.
-         *     - **`application/vnd.github.sha`**: Returns the commit's SHA-1 hash. You can use this endpoint to check if a remote reference's SHA-1 hash is the same as your local reference's SHA-1 hash by providing the local SHA-1 reference as the ETag.
+         *     - **`application/vnd.github.sha`**: Returns the commit's object ID. You can use this endpoint to check if a remote reference's object ID is the same as your local reference's object ID by providing the local object ID as the ETag.
          *
          *     **Signature verification object**
          *
@@ -15671,7 +16024,7 @@ export interface paths {
         put?: never;
         /**
          * Create a reference
-         * @description Creates a reference for your repository. You are unable to create new references for empty repositories, even if the commit SHA-1 hash used exists. Empty repositories are repositories without branches.
+         * @description Creates a reference for your repository. You are unable to create new references for empty repositories, even if the commit object ID used exists. Empty repositories are repositories without branches.
          */
         post: operations["git/create-ref"];
         delete?: never;
@@ -18012,7 +18365,7 @@ export interface paths {
          * List planning statuses for a repository
          * @description Lists the selectable planning statuses available.
          *     Planning statuses are returned in deterministic display order:
-         *     Backlog, Todo, In progress, In review, Done, Not planned, and Duplicate.
+         *     Draft, Backlog, Todo, In progress, In review, Done, Not planned, and Duplicate.
          *     Clients should expect new keys to be added.
          *     Returns `404 Not Found` when issue statuses aren't available in the repository.
          *
@@ -18421,13 +18774,6 @@ export interface paths {
          * @description Lists a maximum of 250 commits for a pull request. To receive a complete
          *     commit list for pull requests with more than 250 commits, use the [List commits](https://docs.github.com/rest/commits/commits#list-commits)
          *     endpoint.
-         *
-         *     This endpoint supports the following custom media types. For more information, see "[Media types](https://docs.github.com/rest/using-the-rest-api/getting-started-with-the-rest-api#media-types)."
-         *
-         *     - **`application/vnd.github.raw+json`**: Returns the raw markdown body. Response will include `body`. This is the default if you do not pass any specific media type.
-         *     - **`application/vnd.github.text+json`**: Returns a text only representation of the markdown body. Response will include `body_text`.
-         *     - **`application/vnd.github.html+json`**: Returns HTML rendered from the body's markdown. Response will include `body_html`.
-         *     - **`application/vnd.github.full+json`**: Returns raw, text, and HTML representations. Response will include `body`, `body_text`, and `body_html`.
          */
         get: operations["pulls/list-commits"];
         put?: never;
@@ -18488,13 +18834,6 @@ export interface paths {
          *
          *     > [!NOTE]
          *     > Responses include a maximum of 3000 files. The paginated response returns 30 files per page by default.
-         *
-         *     This endpoint supports the following custom media types. For more information, see "[Media types](https://docs.github.com/rest/using-the-rest-api/getting-started-with-the-rest-api#media-types)."
-         *
-         *     - **`application/vnd.github.raw+json`**: Returns the raw markdown body. Response will include `body`. This is the default if you do not pass any specific media type.
-         *     - **`application/vnd.github.text+json`**: Returns a text only representation of the markdown body. Response will include `body_text`.
-         *     - **`application/vnd.github.html+json`**: Returns HTML rendered from the body's markdown. Response will include `body_html`.
-         *     - **`application/vnd.github.full+json`**: Returns raw, text, and HTML representations. Response will include `body`, `body_text`, and `body_html`.
          */
         get: operations["pulls/list-files"];
         put?: never;
@@ -19423,6 +19762,66 @@ export interface paths {
          *     Fine-grained access tokens require the `administration:write` repository permission.
          */
         delete: operations["secret-scanning/bulk-delete-repo-custom-patterns"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/repos/{owner}/{repo}/secret-scanning/custom-patterns/dry-runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bulk dry run repository custom patterns
+         * @description Starts a dry run for several unpublished secret scanning custom patterns in a repository.
+         *     The request is all-or-nothing: if any pattern cannot be dry run, no dry run is started.
+         *
+         *     OAuth app tokens and personal access tokens (classic) need the `repo` scope to use this endpoint. If this endpoint is only used with public repositories, the token can use the `public_repo` scope instead.
+         *
+         *     Fine-grained access tokens require the `administration:write` repository permission.
+         */
+        post: operations["secret-scanning/bulk-dry-run-repo-custom-patterns"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/repos/{owner}/{repo}/secret-scanning/custom-patterns/dry-runs/{dry_run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get bulk dry run status for repository custom patterns
+         * @description Gets the status of a bulk dry run of secret scanning custom patterns in a repository, as well as the dry run result for each custom pattern in the run.
+         *
+         *     OAuth app tokens and personal access tokens (classic) need the `repo` scope to use this endpoint. If this endpoint is only used with public repositories, the token can use the `public_repo` scope instead.
+         *
+         *     Fine-grained access tokens require the `administration:write` repository permission.
+         */
+        get: operations["secret-scanning/get-bulk-dry-run-repo-custom-patterns"];
+        put?: never;
+        post?: never;
+        /**
+         * Cancel bulk dry run for repository custom patterns
+         * @description Cancels a bulk dry run of secret scanning custom patterns in a repository.
+         *     Cancellation is asynchronous: the response has a `status` of `cancelling` while the dry run is being stopped.
+         *
+         *     A dry run that has already completed or been cancelled cannot be cancelled.
+         *
+         *     OAuth app tokens and personal access tokens (classic) need the `repo` scope to use this endpoint. If this endpoint is only used with public repositories, the token can use the `public_repo` scope instead.
+         *
+         *     Fine-grained access tokens require the `administration:write` repository permission.
+         */
+        delete: operations["secret-scanning/cancel-bulk-dry-run-repo-custom-patterns"];
         options?: never;
         head?: never;
         patch?: never;
@@ -26187,7 +26586,7 @@ export interface components {
                  * @description The reason for the reachability verdict. This field is omitted when reachability analysis is disabled or no result has been computed.
                  * @enum {string}
                  */
-                readonly reason?: "unknown" | "unavailable_unsupported_ecosystem" | "unavailable_analysis_timed_out" | "potentially_reachable_invalid_manifest_path" | "potentially_reachable_missing_vulnerable_function_annotation" | "potentially_reachable_dependency_not_found" | "potentially_reachable_dependency_analysis_incomplete" | "potentially_reachable_repository_analysis_incomplete" | "potentially_reachable_call_found_outside_manifest_scope" | "potentially_reachable_unclassified_analysis_state" | "reachable_vulnerable_function_called" | "unreachable_vulnerable_function_not_called" | "potentially_reachable_unresolved_dynamic_call";
+                readonly reason?: "unknown" | "unavailable_unsupported_ecosystem" | "unavailable_analysis_timed_out" | "potentially_reachable_invalid_manifest_path" | "potentially_reachable_missing_vulnerable_function_annotation" | "potentially_reachable_dependency_not_found" | "potentially_reachable_dependency_analysis_incomplete" | "potentially_reachable_repository_analysis_incomplete" | "potentially_reachable_call_found_outside_manifest_scope" | "potentially_reachable_unclassified_analysis_state" | "reachable_vulnerable_function_called" | "unreachable_vulnerable_function_not_called" | "potentially_reachable_unresolved_dynamic_call" | "potentially_reachable_vulnerability_not_reviewable";
             };
             repository: components["schemas"]["simple-repository"];
         };
@@ -28450,6 +28849,36 @@ export interface components {
                 netQuantity: number;
                 /** @description Net amount of the usage line item. */
                 netAmount: number;
+                /**
+                 * Format: int64
+                 * @description Raw input tokens, without pricing or discount adjustments.
+                 */
+                tokenInput?: number;
+                /**
+                 * Format: int64
+                 * @description Raw output tokens, without pricing or discount adjustments.
+                 */
+                tokenOutput?: number;
+                /**
+                 * Format: int64
+                 * @description Raw image input tokens, without pricing or discount adjustments.
+                 */
+                tokenImageInput?: number;
+                /**
+                 * Format: int64
+                 * @description Raw image output tokens, without pricing or discount adjustments.
+                 */
+                tokenImageOutput?: number;
+                /**
+                 * Format: int64
+                 * @description Raw cache read tokens, without pricing or discount adjustments.
+                 */
+                tokenCacheRead?: number;
+                /**
+                 * Format: int64
+                 * @description Raw cache creation tokens, excluding extended cache creation.
+                 */
+                tokenCacheWrite?: number;
             }[];
         };
         budget: {
@@ -29661,10 +30090,18 @@ export interface components {
             };
         };
         /**
+         * require_lockfile
+         * @description Require workflows to use a lockfile.
+         */
+        "actions-rule-require-lockfile": {
+            /** @enum {string} */
+            type: "require_lockfile";
+        };
+        /**
          * Actions Rule
          * @description An actions rule.
          */
-        "actions-rule": components["schemas"]["actions-rule-restrict-actions-actors"] | components["schemas"]["actions-rule-restrict-action-events"];
+        "actions-rule": components["schemas"]["actions-rule-restrict-actions-actors"] | components["schemas"]["actions-rule-restrict-action-events"] | components["schemas"]["actions-rule-require-lockfile"];
         /**
          * Actions Policy
          * @description An Actions policy defines rules for workflow execution protection.
@@ -34611,14 +35048,14 @@ export interface components {
             /** @description The column at which the secret ends within the end line when the file is interpreted as 8BIT ASCII */
             end_column: number;
             /**
-             * @description SHA-1 hash ID of the associated blob
+             * @description Object ID of the associated blob
              * @example af5626b4a114abcb82d63db7c8082c3c4756e51b
              */
             blob_sha: string;
             /** @description The API URL to get the associated blob resource */
             blob_url: string;
             /**
-             * @description SHA-1 hash ID of the associated commit
+             * @description Object ID of the associated commit
              * @example af5626b4a114abcb82d63db7c8082c3c4756e51b
              */
             commit_sha: string;
@@ -34647,7 +35084,7 @@ export interface components {
             /** @description The column at which the secret ends within the end line when the file is interpreted as 8-bit ASCII. */
             end_column: number;
             /**
-             * @description SHA-1 hash ID of the associated blob
+             * @description Object ID of the associated blob
              * @example af5626b4a114abcb82d63db7c8082c3c4756e51b
              */
             blob_sha: string;
@@ -34657,7 +35094,7 @@ export interface components {
              */
             page_url: string;
             /**
-             * @description SHA-1 hash ID of the associated commit
+             * @description Object ID of the associated commit
              * @example 302c0b7e200761c9dd9b57e57db540ee0b4293a5
              */
             commit_sha: string;
@@ -34829,6 +35266,24 @@ export interface components {
             start_column: number;
             /** @description The one-based column at which the secret ends within the end line of the raw job log. */
             end_column: number;
+            /** @description The head commit SHA captured for the workflow run, or null when unavailable. */
+            commit_sha?: string | null;
+            /**
+             * Format: int64
+             * @description The ID of the workflow run containing the log, or null when unavailable.
+             */
+            workflow_run_id?: number | null;
+            /**
+             * Format: int64
+             * @description The ID of the job containing the log.
+             */
+            job_id?: number;
+            /**
+             * Format: uri
+             * @description The GitHub URL for the job log, including the step and line fragment when available, or null when the workflow run ID is unavailable.
+             * @example https://github.com/octocat/Hello-World/actions/runs/31745613608/job/94599319428#step:4:12
+             */
+            html_url?: string | null;
         };
         /** @description Details on the location where the token was initially detected. This can be a commit, wiki commit, issue, discussion, pull request, or Actions job log. */
         "nullable-secret-scanning-first-detected-location": (components["schemas"]["secret-scanning-location-commit"] | components["schemas"]["secret-scanning-location-wiki-commit"] | components["schemas"]["secret-scanning-location-issue-title"] | components["schemas"]["secret-scanning-location-issue-body"] | components["schemas"]["secret-scanning-location-issue-comment"] | components["schemas"]["secret-scanning-location-discussion-title"] | components["schemas"]["secret-scanning-location-discussion-body"] | components["schemas"]["secret-scanning-location-discussion-comment"] | components["schemas"]["secret-scanning-location-pull-request-title"] | components["schemas"]["secret-scanning-location-pull-request-body"] | components["schemas"]["secret-scanning-location-pull-request-comment"] | components["schemas"]["secret-scanning-location-pull-request-review"] | components["schemas"]["secret-scanning-location-pull-request-review-comment"] | components["schemas"]["secret-scanning-location-actions-log"]) | null;
@@ -34947,6 +35402,28 @@ export interface components {
              * @description The date and time the custom pattern was last updated in ISO 8601 format.
              */
             updated_at?: string;
+            /** @description The most recent dry run of the custom pattern. `null` if the custom pattern has no dry run. */
+            dry_run?: {
+                /** @description The ID of the bulk dry run this dry run belongs to. `null` if it was not part of a bulk dry run. */
+                dry_run_id: number | null;
+                /**
+                 * @description The status of the dry run.
+                 * @enum {string}
+                 */
+                status: "pending" | "in_progress" | "completed" | "failed" | "cancelled";
+                /** @description The number of matches the dry run found. */
+                match_count: number;
+                /**
+                 * Format: date-time
+                 * @description The date and time the dry run started in ISO 8601 format. `null` if it has not started.
+                 */
+                started_at: string | null;
+                /**
+                 * Format: date-time
+                 * @description The date and time the dry run finished in ISO 8601 format. `null` if it has not finished.
+                 */
+                finished_at: string | null;
+            } | null;
         };
         /**
          * Secret Scanning Custom Pattern To Create
@@ -35016,7 +35493,7 @@ export interface components {
         };
         /**
          * Secret Scanning Custom Pattern Validation Error
-         * @description A validation error for a custom pattern in a batch operation.
+         * @description A validation error for a custom pattern in a bulk operation.
          */
         "secret-scanning-custom-pattern-validation-error": {
             /**
@@ -35035,6 +35512,65 @@ export interface components {
             /** @description The ID of the custom pattern to delete. */
             pattern_id: number;
             custom_pattern_version?: components["schemas"]["secret-scanning-row-version"];
+        };
+        /**
+         * Secret Scanning Custom Pattern To Dry Run
+         * @description A custom pattern to dry run in a bulk operation.
+         */
+        "secret-scanning-custom-pattern-to-dry-run": {
+            /** @description The ID of the custom pattern to dry run. */
+            pattern_id: number;
+            custom_pattern_version: components["schemas"]["secret-scanning-row-version"];
+        };
+        /**
+         * Secret Scanning Custom Pattern Dry Run Result
+         * @description The result of a dry run for a single secret scanning custom pattern.
+         */
+        "secret-scanning-custom-pattern-dry-run-result": {
+            /** @description The ID of the custom pattern. */
+            id: number;
+            /** @description The current name of the custom pattern. */
+            name: string;
+            custom_pattern_version: components["schemas"]["secret-scanning-row-version"];
+            /**
+             * @description The status of the dry run for this pattern.
+             * @enum {string}
+             */
+            status: "pending" | "in_progress" | "completed" | "failed" | "cancelled";
+            /** @description The number of matches found so far. */
+            match_count: number;
+            /**
+             * @description Why the dry run for this pattern finished early. `result_cap_reached` means the match count
+             *     reached the maximum that is recorded. `null` otherwise.
+             */
+            reason: string | null;
+        };
+        /**
+         * Secret Scanning Custom Pattern Bulk Dry Run Status
+         * @description The status of a bulk dry run, including the dry run result for each custom pattern in the run.
+         */
+        "secret-scanning-custom-pattern-bulk-dry-run-status": {
+            /** @description The ID of the dry run. */
+            dry_run_id: number;
+            /**
+             * @description The overall status of the dry run.
+             * @enum {string}
+             */
+            status: "pending" | "in_progress" | "completed" | "failed" | "cancelled";
+            /** @description The number of repositories being scanned by the dry run. */
+            total_repos: number;
+            /**
+             * Format: date-time
+             * @description The date and time the dry run started in ISO 8601 format. `null` if it has not started.
+             */
+            started_at: string | null;
+            /**
+             * Format: date-time
+             * @description The date and time the dry run finished in ISO 8601 format. `null` if it has not finished.
+             */
+            finished_at: string | null;
+            /** @description The results for each custom pattern in the dry run. Deleted patterns are not included. */
+            patterns: components["schemas"]["secret-scanning-custom-pattern-dry-run-result"][];
         };
         /**
          * Secret Scanning Custom Pattern To Update
@@ -39420,7 +39956,7 @@ export interface components {
                  * @description The reason for the reachability verdict. This field is omitted when reachability analysis is disabled or no result has been computed.
                  * @enum {string}
                  */
-                readonly reason?: "unknown" | "unavailable_unsupported_ecosystem" | "unavailable_analysis_timed_out" | "potentially_reachable_invalid_manifest_path" | "potentially_reachable_missing_vulnerable_function_annotation" | "potentially_reachable_dependency_not_found" | "potentially_reachable_dependency_analysis_incomplete" | "potentially_reachable_repository_analysis_incomplete" | "potentially_reachable_call_found_outside_manifest_scope" | "potentially_reachable_unclassified_analysis_state" | "reachable_vulnerable_function_called" | "unreachable_vulnerable_function_not_called" | "potentially_reachable_unresolved_dynamic_call";
+                readonly reason?: "unknown" | "unavailable_unsupported_ecosystem" | "unavailable_analysis_timed_out" | "potentially_reachable_invalid_manifest_path" | "potentially_reachable_missing_vulnerable_function_annotation" | "potentially_reachable_dependency_not_found" | "potentially_reachable_dependency_analysis_incomplete" | "potentially_reachable_repository_analysis_incomplete" | "potentially_reachable_call_found_outside_manifest_scope" | "potentially_reachable_unclassified_analysis_state" | "reachable_vulnerable_function_called" | "unreachable_vulnerable_function_not_called" | "potentially_reachable_unresolved_dynamic_call" | "potentially_reachable_vulnerability_not_reviewable";
             };
         };
         /**
@@ -41537,6 +42073,13 @@ export interface components {
              *         "kind": "CUSTOM_INSTRUCTIONS",
              *         "name": "custom instructions",
              *         "path": ".github/copilot-instructions.md"
+             *       },
+             *       {
+             *         "kind": "CUSTOM_AGENT",
+             *         "name": "style-reviewer",
+             *         "contributor_id": "agent-42",
+             *         "scope": "PLUGIN",
+             *         "plugin_name": "style-checks"
              *       }
              *     ]
              */
@@ -41545,11 +42088,20 @@ export interface components {
                  * @description The kind of contributing source.
                  * @enum {string}
                  */
-                kind: "SKILL" | "MCP" | "CUSTOM_INSTRUCTIONS";
+                kind: "SKILL" | "MCP" | "CUSTOM_INSTRUCTIONS" | "CUSTOM_AGENT";
                 /** @description The reported source name, or "custom instructions" for CUSTOM_INSTRUCTIONS. Copilot Dreaming's reviewer agent and checks skill are reported as one SKILL source named "Copilot dreaming". */
                 name: string;
                 /** @description The validated repository-relative source path, if available. Commit OIDs are not exposed. */
                 path?: string;
+                /** @description The opaque identifier for a contributing custom agent. Agents with the same display name can have different identifiers. */
+                contributor_id?: string;
+                /**
+                 * @description Where the custom agent comes from, if known.
+                 * @enum {string}
+                 */
+                scope?: "REPOSITORY" | "ORGANIZATION" | "ENTERPRISE" | "PLUGIN";
+                /** @description The display name of the plugin that supplied the custom agent, if known. */
+                plugin_name?: string;
             }[];
             /**
              * @description URL for the pull request review comment
@@ -42559,6 +43111,13 @@ export interface components {
              *         "kind": "CUSTOM_INSTRUCTIONS",
              *         "name": "custom instructions",
              *         "path": ".github/copilot-instructions.md"
+             *       },
+             *       {
+             *         "kind": "CUSTOM_AGENT",
+             *         "name": "style-reviewer",
+             *         "contributor_id": "agent-42",
+             *         "scope": "PLUGIN",
+             *         "plugin_name": "style-checks"
              *       }
              *     ]
              */
@@ -42567,11 +43126,20 @@ export interface components {
                  * @description The kind of contributing source.
                  * @enum {string}
                  */
-                kind: "SKILL" | "MCP" | "CUSTOM_INSTRUCTIONS";
+                kind: "SKILL" | "MCP" | "CUSTOM_INSTRUCTIONS" | "CUSTOM_AGENT";
                 /** @description The reported source name, or "custom instructions" for CUSTOM_INSTRUCTIONS. Copilot Dreaming's reviewer agent and checks skill are reported as one SKILL source named "Copilot dreaming". */
                 name: string;
                 /** @description The validated repository-relative source path, if available. Commit OIDs are not exposed. */
                 path?: string;
+                /** @description The opaque identifier for a contributing custom agent. Agents with the same display name can have different identifiers. */
+                contributor_id?: string;
+                /**
+                 * @description Where the custom agent comes from, if known.
+                 * @enum {string}
+                 */
+                scope?: "REPOSITORY" | "ORGANIZATION" | "ENTERPRISE" | "PLUGIN";
+                /** @description The display name of the plugin that supplied the custom agent, if known. */
+                plugin_name?: string;
             }[];
             /**
              * Format: uri
@@ -44545,6 +45113,36 @@ export interface components {
                 netQuantity: number;
                 /** @description Net amount of the usage line item. */
                 netAmount: number;
+                /**
+                 * Format: int64
+                 * @description Raw input tokens, without pricing or discount adjustments.
+                 */
+                tokenInput?: number;
+                /**
+                 * Format: int64
+                 * @description Raw output tokens, without pricing or discount adjustments.
+                 */
+                tokenOutput?: number;
+                /**
+                 * Format: int64
+                 * @description Raw image input tokens, without pricing or discount adjustments.
+                 */
+                tokenImageInput?: number;
+                /**
+                 * Format: int64
+                 * @description Raw image output tokens, without pricing or discount adjustments.
+                 */
+                tokenImageOutput?: number;
+                /**
+                 * Format: int64
+                 * @description Raw cache read tokens, without pricing or discount adjustments.
+                 */
+                tokenCacheRead?: number;
+                /**
+                 * Format: int64
+                 * @description Raw cache creation tokens, excluding extended cache creation.
+                 */
+                tokenCacheWrite?: number;
             }[];
         };
         "billing-premium-request-usage-report-user": {
@@ -97553,6 +98151,17 @@ export interface components {
             repository: components["schemas"]["repository-webhooks"];
             sender?: components["schemas"]["simple-user"];
         };
+        /** secret_scanning_custom_pattern bulk_dry_run_completed event */
+        "webhook-secret-scanning-custom-pattern-bulk-dry-run-completed": {
+            /** @enum {string} */
+            action: "bulk_dry_run_completed";
+            dry_run: components["schemas"]["secret-scanning-custom-pattern-bulk-dry-run-status"];
+            enterprise?: components["schemas"]["enterprise-webhooks"];
+            installation?: components["schemas"]["simple-installation"];
+            organization?: components["schemas"]["organization-simple-webhooks"];
+            repository?: components["schemas"]["repository-webhooks"];
+            sender: components["schemas"]["simple-user"];
+        };
         /** secret_scanning_scan completed event */
         "webhook-secret-scanning-scan-completed": {
             /** @enum {string} */
@@ -102163,6 +102772,8 @@ export interface components {
         "secret-scanning-custom-pattern-state": "published" | "unpublished";
         /** @description Filter custom patterns by whether push protection is enabled. When absent, returns patterns regardless of push protection status. */
         "secret-scanning-custom-pattern-push-protection": "enabled" | "disabled";
+        /** @description Filter custom patterns by the status of their dry run. When absent, returns patterns regardless of dry run status. */
+        "secret-scanning-custom-pattern-dry-run-status": "pending" | "in_progress" | "completed" | "failed" | "cancelled";
         /** @description The property to sort the results by. */
         "secret-scanning-custom-pattern-sort": "created" | "updated" | "name";
         /** @description Unique identifier of the hosted compute network configuration. */
@@ -103073,6 +103684,1505 @@ export interface operations {
             };
         };
     };
+    "agent-automations/list-repo-automation-tags": {
+        parameters: {
+            query?: {
+                /** @description The page number of the results to fetch. */
+                page?: number;
+                /** @description The number of results per page (max 100). */
+                per_page?: number;
+            };
+            header?: never;
+            path: {
+                /** @description The account owner of the repository. The name is not case sensitive. */
+                owner: string;
+                /** @description The name of the repository. The name is not case sensitive. */
+                repo: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Caller-visible active tags retrieved. */
+            200: {
+                headers: {
+                    /** @description Pagination links preserving the repository scope. */
+                    Link?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Tags on this page, ordered by stable ID. */
+                        tags: {
+                            /** @description Stable opaque identity, unchanged by rename or deletion. */
+                            id: string;
+                            /** @description Mutable display name, not a lookup key. */
+                            name: string;
+                            /** @description Description of the tag. */
+                            description: string;
+                            /** @description Opaque catalog version for a subsequent update or deletion. */
+                            version: string;
+                            /**
+                             * Format: date-time
+                             * @description Time the tag was created.
+                             */
+                            created_at: string;
+                            /**
+                             * Format: date-time
+                             * @description Time the tag was last changed.
+                             */
+                            updated_at: string;
+                        }[];
+                        /**
+                         * Format: int32
+                         * @description Total caller-visible tags before pagination, not the raw catalog count.
+                         */
+                        total_count: number;
+                    };
+                };
+            };
+            /** @description The request contains invalid pagination parameters or a body that could not be decoded. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description Authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description The caller cannot perform this operation in the repository. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description The resource is missing, deleted, outside this scope, inaccessible, or feature-disabled. Public endpoint and rollout gates return no response body. Other cases return the documented JSON error. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description The read request timed out. */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description A request parameter or field is invalid. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description The read request was rate limited. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description Automation tag storage or policy is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+        };
+    };
+    "agent-automations/create-repo-automation-tag": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The account owner of the repository. The name is not case sensitive. */
+                owner: string;
+                /** @description The name of the repository. The name is not case sensitive. */
+                repo: string;
+            };
+            cookie?: never;
+        };
+        /** @description Tag display fields, subject to the configured service policy. */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Display name for the new tag. */
+                    name: string;
+                    /** @description Description of the new tag. Omit for an empty description. */
+                    description?: string;
+                    /** @description Caller-generated key, 1-256 bytes of UTF-8, that names one logical create, such as a random UUID. When a create's outcome is unknown, retry with the same key: the retry returns the stored tag with its current display fields, even if the retry supplies a different name or description. It does not update the tag. Keys are scoped to the caller and repository. A new key creates a new tag, even when the name matches an existing one. Reusing a key after its tag was deleted returns 409. */
+                    idempotency_key: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Tag created, or the tag an earlier request with the same idempotency_key created; no automation has been assigned. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Stable opaque identity, unchanged by rename or deletion. */
+                        id: string;
+                        /** @description Mutable display name, not a lookup key. */
+                        name: string;
+                        /** @description Description of the tag. */
+                        description: string;
+                        /** @description Opaque catalog version for a subsequent update or deletion. */
+                        version: string;
+                        /**
+                         * Format: date-time
+                         * @description Time the tag was created.
+                         */
+                        created_at: string;
+                        /**
+                         * Format: date-time
+                         * @description Time the tag was last changed.
+                         */
+                        updated_at: string;
+                    };
+                };
+            };
+            /** @description The request body could not be decoded. Field values that fail validation return `422`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description Authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description The caller cannot perform this operation in the repository. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description The resource is missing, outside this scope, inaccessible, or feature-disabled. Public endpoint and rollout gates return no response body. Other cases return the documented JSON error. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description The create may have completed. Retry with the same idempotency_key to retrieve the tag created by the original request. */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description No write was made. The code `automation_tag_deleted` means the tag this `idempotency_key` created has since been deleted; use a new `idempotency_key`. Other conflict codes mean the request conflicts with stored state; read the current state before retrying. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Human-readable summary of the error. */
+                        message: string;
+                        /** @description Stable machine-readable error code. */
+                        code: string;
+                        /** @description URL to relevant API documentation. */
+                        documentation_url: string;
+                    };
+                };
+            };
+            /** @description A request parameter or field is invalid. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description The request was rate limited. Retry with the same idempotency_key to avoid creating a duplicate. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description An unexpected failure occurred. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description Automation tagging is temporarily unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+        };
+    };
+    "agent-automations/get-repo-automation-tag": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The account owner of the repository. The name is not case sensitive. */
+                owner: string;
+                /** @description The name of the repository. The name is not case sensitive. */
+                repo: string;
+                /** @description Stable opaque tag ID in the repository authoring scope, not a display name. */
+                tag_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Active tag retrieved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Stable opaque identity, unchanged by rename or deletion. */
+                        id: string;
+                        /** @description Mutable display name, not a lookup key. */
+                        name: string;
+                        /** @description Description of the tag. */
+                        description: string;
+                        /** @description Opaque catalog version for a subsequent update or deletion. */
+                        version: string;
+                        /**
+                         * Format: date-time
+                         * @description Time the tag was created.
+                         */
+                        created_at: string;
+                        /**
+                         * Format: date-time
+                         * @description Time the tag was last changed.
+                         */
+                        updated_at: string;
+                    };
+                };
+            };
+            /** @description The request contains invalid pagination parameters or a body that could not be decoded. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description Authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description The caller cannot perform this operation in the repository. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description The resource is missing, deleted, outside this scope, inaccessible, or feature-disabled. Public endpoint and rollout gates return no response body. Other cases return the documented JSON error. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description The read request timed out. */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description A request parameter or field is invalid. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description The read request was rate limited. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description Automation tag storage or policy is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+        };
+    };
+    "agent-automations/delete-repo-automation-tag": {
+        parameters: {
+            query: {
+                /** @description The version from the caller's tag read, copied unchanged. Empty or stale versions return 409 without a write. */
+                expected_tag_version: string;
+            };
+            header?: never;
+            path: {
+                /** @description The account owner of the repository. The name is not case sensitive. */
+                owner: string;
+                /** @description The name of the repository. The name is not case sensitive. */
+                repo: string;
+                /** @description Stable opaque tag ID in the repository authoring scope, not a display name. */
+                tag_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Group deletion and cleanup of memberships and associated data completed. Automations and their history are preserved. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The request parameters could not be decoded. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description Authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description The caller cannot perform this operation in the repository. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description The resource is missing, outside this scope, inaccessible, or feature-disabled. Public endpoint and rollout gates return no response body. Other cases return the documented JSON error. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description Deletion may have started or completed. The initiating caller or tag creator can retry with the original request version. */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description No write was made by this request. The code `automation_tag_version_conflict` means the expected version is empty or stale. Read the tag before retrying. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Human-readable summary of the error. */
+                        message: string;
+                        /** @description Stable machine-readable error code. */
+                        code: string;
+                        /** @description URL to relevant API documentation. */
+                        documentation_url: string;
+                    };
+                };
+            };
+            /** @description A request parameter or field is invalid. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description The request was rate limited. Read the tag before retrying with the original request version. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description An unexpected failure occurred. Deletion may have started or completed. The initiating caller or tag creator can retry with the original request version. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description Automation tagging is temporarily unavailable, or deletion cleanup is incomplete. The initiating caller or tag creator can retry with the original request version. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+        };
+    };
+    "agent-automations/update-repo-automation-tag": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The account owner of the repository. The name is not case sensitive. */
+                owner: string;
+                /** @description The name of the repository. The name is not case sensitive. */
+                repo: string;
+                /** @description Stable opaque tag ID in the repository authoring scope, not a display name. */
+                tag_id: string;
+            };
+            cookie?: never;
+        };
+        /** @description Display fields to change; omitted fields are preserved. */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Replacement display name. */
+                    name?: string;
+                    /** @description Replacement description. An empty string clears the description. */
+                    description?: string;
+                    /** @description The version from the caller's tag read, copied unchanged. Missing versions return 422; empty or stale versions return 409 without a write. */
+                    expected_tag_version: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Tag updated. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Stable opaque identity, unchanged by rename or deletion. */
+                        id: string;
+                        /** @description Mutable display name, not a lookup key. */
+                        name: string;
+                        /** @description Description of the tag. */
+                        description: string;
+                        /** @description Opaque catalog version for a subsequent update or deletion. */
+                        version: string;
+                        /**
+                         * Format: date-time
+                         * @description Time the tag was created.
+                         */
+                        created_at: string;
+                        /**
+                         * Format: date-time
+                         * @description Time the tag was last changed.
+                         */
+                        updated_at: string;
+                    };
+                };
+            };
+            /** @description The request body could not be decoded. Field values that fail validation return `422`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description Authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description The caller cannot perform this operation in the repository. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description The resource is missing, deleted, outside this scope, inaccessible, feature-disabled, or being deleted when called through the public API. Public endpoint and rollout gates return no response body. Other cases return the documented JSON error. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description The update may have committed; read the tag before deciding whether to retry. */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description No write was made. The code `automation_tag_version_conflict` means the expected version is empty or stale; read the tag before retrying. The code `automation_tag_deletion_pending` means the tag is being deleted and can't be updated; public requests mask this state as `404`. The tag creator or the caller who started the deletion can retry DELETE to finish it. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Human-readable summary of the error. */
+                        message: string;
+                        /** @description Stable machine-readable error code. */
+                        code: string;
+                        /** @description URL to relevant API documentation. */
+                        documentation_url: string;
+                    };
+                };
+            };
+            /** @description A request parameter or field is invalid. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description The request was rate limited; read the tag before deciding whether to retry. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description An unexpected failure occurred. The update may have committed; read the tag before deciding whether to retry. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description Automation tagging is temporarily unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+        };
+    };
     "agent-automations/list-repo-automations": {
         parameters: {
             query?: {
@@ -103082,6 +105192,10 @@ export interface operations {
                 per_page?: number;
                 /** @description Filter automations by type. `personal` returns automations owned by their creator, `shared` returns automations owned by the repository. Omit to return both. */
                 type?: "personal" | "shared";
+                /** @description Filter automations by one active tag ID. Tag membership fields are included. Authorization and tag filtering precede totals and pagination. Omit to include both tagged and untagged automations. Names and special Untagged values are not supported. */
+                tag_id?: string;
+                /** @description Opt into tag membership fields: tag_ids, unavailable_tag_ids and tag_membership_version. Unavailable tag storage or policy returns an error, not an empty membership. Omit to preserve the legacy response. */
+                is_tag_membership_included?: boolean;
             };
             header?: never;
             path: {
@@ -103112,6 +105226,12 @@ export interface operations {
                             tools?: string[];
                             /** @description The unique identifier of the automation. */
                             id: string;
+                            /** @description Active tag IDs when tag membership fields are included. Empty means no active tags, not necessarily no stored references; unavailable_tag_ids lists the others. Absent means membership was not requested or is unavailable in a legacy response. */
+                            tag_ids?: string[];
+                            /** @description Stored IDs with no active same-scope catalog entry, returned alongside tag_ids. They count toward the one-group limit and can be explicitly detached. No names or other catalog metadata are returned. Absent means membership was not requested or is unavailable in a legacy response. */
+                            unavailable_tag_ids?: string[];
+                            /** @description Opaque membership version accompanying tag_ids. Catalog changes can change active IDs without changing this token. */
+                            tag_membership_version?: string;
                             /** @description The name of the automation. */
                             name: string;
                             /** @description Whether the automation is currently enabled. */
@@ -103654,8 +105774,148 @@ export interface operations {
                     };
                 };
             };
+            /** @description The caller is not permitted to use this endpoint. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
             /** @description Resource not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description The request timed out. */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description Query parameters failed validation. Binding errors return the "Validation Failed" response. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description The request was rate limited. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description Automation tagging is temporarily unavailable. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -104179,6 +106439,12 @@ export interface operations {
                     "application/json": {
                         /** @description The unique identifier of the automation. */
                         id: string;
+                        /** @description Active tag IDs on a repository read that includes tag membership fields. Empty does not exclude unavailable stored references; unavailable_tag_ids lists those references. Absent is not evidence that the automation is untagged. */
+                        tag_ids?: string[];
+                        /** @description Stored IDs with no active same-scope catalog entry, returned alongside tag_ids on a repository read that includes tag membership fields. These references count toward the one-group limit and can be explicitly detached. No names or other catalog metadata are returned. Absent means membership was not requested or is unavailable in a legacy response. */
+                        unavailable_tag_ids?: string[];
+                        /** @description Opaque membership version, separate from catalog and automation revision versions. */
+                        tag_membership_version?: string;
                         /** @description The name of the automation. */
                         name: string;
                         /** @description Whether the automation is currently enabled. */
@@ -105059,9 +107325,132 @@ export interface operations {
             };
         };
     };
-    "agent-automations/get-repo-automation": {
+    "agent-automations/get-repo-automation-configuration": {
         parameters: {
             query?: never;
+            header?: never;
+            path: {
+                /** @description The account owner of the repository. The name is not case sensitive. */
+                owner: string;
+                /** @description The name of the repository. The name is not case sensitive. */
+                repo: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Repository automation configuration resolved successfully */
+            200: {
+                headers: {
+                    /** @description Caller-specific configuration must not be stored in a shared or persistent cache. */
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Whether repository rollout, visibility restrictions, and effective organization and repository policies permit automations, independent of the caller's write permission. */
+                        automations_enabled: boolean;
+                        /** @description Whether automations are enabled and the authenticated caller's token has the repository permission required to manage them. Always false when automations_enabled is false. Creating or changing an automation still validates the submitted definition and current authorization. */
+                        can_manage_automations: boolean;
+                        /** @description Whether repository policy permits an automation to accept events from read-access actors. Individual automations may still require write access. */
+                        allow_read_access_triggers: boolean;
+                        /** @description Whether effective policy and its enforcement rollout require writes to stay scoped to the triggering resource. */
+                        require_trigger_scoped_writes: boolean;
+                    };
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description Repository not found or access denied */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description Configuration could not be resolved; retry rather than treating this as a policy decision */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+        };
+    };
+    "agent-automations/get-repo-automation": {
+        parameters: {
+            query?: {
+                /** @description Opt into tag membership fields: tag_ids, unavailable_tag_ids and tag_membership_version. Unavailable tag storage or policy returns an error, not an empty membership. Omit to preserve the legacy response. */
+                is_tag_membership_included?: boolean;
+            };
             header?: never;
             path: {
                 /** @description The account owner of the repository. The name is not case sensitive. */
@@ -105084,6 +107473,12 @@ export interface operations {
                     "application/json": {
                         /** @description The unique identifier of the automation. */
                         id: string;
+                        /** @description Active tag IDs on a repository read that includes tag membership fields. Empty does not exclude unavailable stored references; unavailable_tag_ids lists those references. Absent is not evidence that the automation is untagged. */
+                        tag_ids?: string[];
+                        /** @description Stored IDs with no active same-scope catalog entry, returned alongside tag_ids on a repository read that includes tag membership fields. These references count toward the one-group limit and can be explicitly detached. No names or other catalog metadata are returned. Absent means membership was not requested or is unavailable in a legacy response. */
+                        unavailable_tag_ids?: string[];
+                        /** @description Opaque membership version, separate from catalog and automation revision versions. */
+                        tag_membership_version?: string;
                         /** @description The name of the automation. */
                         name: string;
                         /** @description Whether the automation is currently enabled. */
@@ -105629,8 +108024,148 @@ export interface operations {
                     };
                 };
             };
+            /** @description The caller is not permitted to use this endpoint. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
             /** @description Resource not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description The request timed out. */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description Query parameters failed validation. Binding errors return the "Validation Failed" response. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description The request was rate limited. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description Automation tagging is temporarily unavailable. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -106284,6 +108819,12 @@ export interface operations {
                     "application/json": {
                         /** @description The unique identifier of the automation. */
                         id: string;
+                        /** @description Active tag IDs on a repository read that includes tag membership fields. Empty does not exclude unavailable stored references; unavailable_tag_ids lists those references. Absent is not evidence that the automation is untagged. */
+                        tag_ids?: string[];
+                        /** @description Stored IDs with no active same-scope catalog entry, returned alongside tag_ids on a repository read that includes tag membership fields. These references count toward the one-group limit and can be explicitly detached. No names or other catalog metadata are returned. Absent means membership was not requested or is unavailable in a legacy response. */
+                        unavailable_tag_ids?: string[];
+                        /** @description Opaque membership version, separate from catalog and automation revision versions. */
+                        tag_membership_version?: string;
                         /** @description The name of the automation. */
                         name: string;
                         /** @description Whether the automation is currently enabled. */
@@ -108139,6 +110680,573 @@ export interface operations {
             };
             /** @description Resource not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+        };
+    };
+    "agent-automations/attach-automation-tag": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The account owner of the repository. The name is not case sensitive. */
+                owner: string;
+                /** @description The name of the repository. The name is not case sensitive. */
+                repo: string;
+                /** @description The unique identifier of the automation. */
+                automation_id: string;
+                /** @description Stable opaque tag ID in the repository authoring scope, not a display name. */
+                tag_id: string;
+            };
+            cookie?: never;
+        };
+        /** @description Membership version used to guard the attachment. */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description The tag_membership_version from the caller's automation read, or version from its membership read, copied unchanged. Empty or stale versions return 409 without a write. */
+                    expected_tag_membership_version: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Active and unavailable stored references after attachment. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Stable automation ID. */
+                        automation_id: string;
+                        /** @description Active stable tag IDs. An empty array does not exclude unavailable stored references. */
+                        tag_ids: string[];
+                        /** @description Stored IDs with no active same-scope catalog entry. These references still count toward the one-group limit and can be explicitly detached. No names or other catalog metadata are returned. */
+                        unavailable_tag_ids: string[];
+                        /** @description Opaque membership version for the next attach or detach. */
+                        version: string;
+                    };
+                };
+            };
+            /** @description The request body could not be decoded. A missing or mismatched version returns `422`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description Authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description The caller cannot perform this operation in the repository. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description The resource is missing, deleted, outside this scope, inaccessible, or feature-disabled. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description The attachment may have committed; read the current membership before retrying with its current version. */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description No write was made. The code `automation_tag_version_conflict` means the expected membership version is empty or stale, or the tag is being deleted. The code `automation_tag_already_assigned` means the automation already references a different tag, including a deleted one; detach that reference first. The code `automation_tag_scope_mismatch` means the automation's ownership scope doesn't match the tag's active automations. The code `automation_tag_scope_unresolved` means the tag's storage scope cannot be established; delete and recreate the tag to recover. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Human-readable summary of the error. */
+                        message: string;
+                        /** @description Stable machine-readable error code. */
+                        code: string;
+                        /** @description URL to relevant API documentation. */
+                        documentation_url: string;
+                    };
+                };
+            };
+            /** @description A request parameter or field is invalid. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description The request was rate limited; read the current membership before retrying with its current version. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description An unexpected failure occurred. The attachment may have committed; a retry with the same version returns `409` if it did. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+        };
+    };
+    "agent-automations/detach-automation-tag": {
+        parameters: {
+            query: {
+                /** @description The tag_membership_version from the caller's automation read, or version from its membership read, copied unchanged. Empty or stale versions return 409 without a write. */
+                expected_tag_membership_version: string;
+            };
+            header?: never;
+            path: {
+                /** @description The account owner of the repository. The name is not case sensitive. */
+                owner: string;
+                /** @description The name of the repository. The name is not case sensitive. */
+                repo: string;
+                /** @description The unique identifier of the automation. */
+                automation_id: string;
+                /** @description Stable opaque tag ID in the repository authoring scope, not a display name. */
+                tag_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Active and unavailable stored references after detachment. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Stable automation ID. */
+                        automation_id: string;
+                        /** @description Active stable tag IDs. An empty array does not exclude unavailable stored references. */
+                        tag_ids: string[];
+                        /** @description Stored IDs with no active same-scope catalog entry. These references still count toward the one-group limit and can be explicitly detached. No names or other catalog metadata are returned. */
+                        unavailable_tag_ids: string[];
+                        /** @description Opaque membership version for the next attach or detach. */
+                        version: string;
+                    };
+                };
+            };
+            /** @description The request parameters could not be decoded. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description Authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description The caller cannot perform this operation in the repository. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description The automation is missing, deleted, outside this scope, inaccessible, or feature-disabled. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description The detachment may have committed; read the current membership before retrying with its current version. */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description No write was made. The code `automation_tag_version_conflict` means the expected membership version is empty or stale. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Human-readable summary of the error. */
+                        message: string;
+                        /** @description Stable machine-readable error code. */
+                        code: string;
+                        /** @description URL to relevant API documentation. */
+                        documentation_url: string;
+                    };
+                };
+            };
+            /** @description A request parameter or field is invalid. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description The request was rate limited; read the current membership before retrying with its current version. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Summary message (e.g. "Validation Failed", "Not Found") */
+                        message: string;
+                        /** @description List of validation errors (present only for 422 responses) */
+                        errors?: {
+                            /**
+                             * @description Machine-readable error code
+                             * @enum {string}
+                             */
+                            code: "missing" | "missing_field" | "invalid" | "already_exists" | "unprocessable" | "custom";
+                            /** @description Human-readable message (populated when code is "custom") */
+                            message?: string;
+                        }[];
+                        /** @description URL to relevant API documentation */
+                        documentation_url: string;
+                        /** @description Stable machine-readable code identifying the specific known failure. Omitted for failures without a classified cause. */
+                        error_code?: string;
+                        /** @description Which resource was rate limited, present when `error_code` is `rate_limit_exceeded` and the resource is known. One of `api`, `sandbox`, or `token_mint`. Clients should tolerate new values. */
+                        limited_resource?: string;
+                    };
+                };
+            };
+            /** @description An unexpected failure occurred. The detachment may have committed; a retry with the same version returns `409` if it did. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -112324,7 +115432,10 @@ export interface operations {
             };
             403: components["responses"]["forbidden"];
             404: components["responses"]["not_found"];
-            /** @description Conflict because security configuration work is already in progress. */
+            /**
+             * @description Conflict because security configuration work is already in progress, or an organization
+             *     in the enterprise has reached the maximum of 25 enablement events in progress per organization.
+             */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -112371,7 +115482,11 @@ export interface operations {
             202: components["responses"]["accepted"];
             403: components["responses"]["forbidden"];
             404: components["responses"]["not_found"];
-            /** @description Conflict because security configuration work is already in progress. */
+            /**
+             * @description Conflict because security configuration work is already in progress, or an
+             *     organization in the enterprise has reached the maximum of 25 enablement events
+             *     in progress per organization.
+             */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -120403,7 +123518,10 @@ export interface operations {
             };
             403: components["responses"]["forbidden"];
             404: components["responses"]["not_found"];
-            /** @description Conflict because security configuration work is already in progress. */
+            /**
+             * @description Conflict because security configuration work is already in progress, or the organization
+             *     has reached the maximum of 25 enablement events in progress per organization.
+             */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -120456,7 +123574,9 @@ export interface operations {
             /**
              * @description Conflict because security configuration work is already in progress for the
              *     organization, security configuration changes are blocked for the organization,
-             *     or another organization in the same enterprise is applying security configurations.
+             *     another organization in the same enterprise is applying security configurations,
+             *     or the organization has reached the maximum of 25 enablement events in progress
+             *     per organization.
              */
             409: {
                 headers: {
@@ -121719,7 +124839,7 @@ export interface operations {
             401: components["responses"]["requires_authentication"];
             403: components["responses"]["forbidden"];
             404: components["responses"]["not_found"];
-            /** @description Copilot Business or Enterprise is not enabled for this organization, billing has not been set up for this organization, a public code suggestions policy has not been set for this organization, or the organization's Copilot access setting is set to enable Copilot for all users or is unconfigured. */
+            /** @description Copilot is not enabled for this organization, billing has not been set up for this organization, a public code suggestions policy has not been set for this organization, or the organization's Copilot access setting is set to enable Copilot for all users or is unconfigured. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -121762,7 +124882,7 @@ export interface operations {
             401: components["responses"]["requires_authentication"];
             403: components["responses"]["forbidden"];
             404: components["responses"]["not_found"];
-            /** @description Copilot Business or Enterprise is not enabled for this organization, billing has not been set up for this organization, a public code suggestions policy has not been set for this organization, or the organization's Copilot access setting is set to enable Copilot for all users or is unconfigured. */
+            /** @description Copilot is not enabled for this organization, billing has not been set up for this organization, a public code suggestions policy has not been set for this organization, or the organization's Copilot access setting is set to enable Copilot for all users or is unconfigured. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -121805,7 +124925,7 @@ export interface operations {
             401: components["responses"]["requires_authentication"];
             403: components["responses"]["forbidden"];
             404: components["responses"]["not_found"];
-            /** @description Copilot Business or Enterprise is not enabled for this organization, billing has not been set up for this organization, a public code suggestions policy has not been set for this organization, or the organization's Copilot access setting is set to enable Copilot for all users or is unconfigured. */
+            /** @description Copilot is not enabled for this organization, billing has not been set up for this organization, a public code suggestions policy has not been set for this organization, or the organization's Copilot access setting is set to enable Copilot for all users or is unconfigured. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -121848,7 +124968,7 @@ export interface operations {
             401: components["responses"]["requires_authentication"];
             403: components["responses"]["forbidden"];
             404: components["responses"]["not_found"];
-            /** @description Copilot Business or Enterprise is not enabled for this organization, billing has not been set up for this organization, a public code suggestions policy has not been set for this organization, the seat management setting is set to enable Copilot for all users or is unconfigured, or a user's seat cannot be cancelled because it was assigned to them via a team. */
+            /** @description Copilot is not enabled for this organization, billing has not been set up for this organization, a public code suggestions policy has not been set for this organization, the seat management setting is set to enable Copilot for all users or is unconfigured, or a user's seat cannot be cancelled because it was assigned to them via a team. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -124580,7 +127700,7 @@ export interface operations {
             401: components["responses"]["requires_authentication"];
             403: components["responses"]["forbidden"];
             404: components["responses"]["not_found"];
-            /** @description Copilot Business or Enterprise is not enabled for this organization or the user has a pending organization invitation. */
+            /** @description Copilot is not enabled for this organization or the user has a pending organization invitation. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -127455,6 +130575,17 @@ export interface operations {
                      * @enum {string}
                      */
                     merge_commit_message?: "PR_BODY" | "PR_TITLE" | "BLANK";
+                    /**
+                     * @description The hash algorithm to be used for this repository.  This value cannot be changed after repository creation.
+                     *
+                     *     - `sha1` - Use the SHA-1 hash algorithm.
+                     *     - `sha256` - Use the SHA-256 hash algorithm, which requires Git 2.30 or newer.
+                     *
+                     *     > [!NOTE]
+                     *     > Repositories with the SHA-256 hash algorithm are in preview and subject to change.
+                     * @enum {string}
+                     */
+                    hash_algorithm?: "sha1" | "sha256";
                     /** @description The custom properties for the new repository. The keys are the custom property names, and the values are the corresponding custom property values. */
                     custom_properties?: {
                         [key: string]: unknown;
@@ -127904,6 +131035,8 @@ export interface operations {
                 state?: components["parameters"]["secret-scanning-custom-pattern-state"];
                 /** @description Filter custom patterns by whether push protection is enabled. When absent, returns patterns regardless of push protection status. */
                 push_protection?: components["parameters"]["secret-scanning-custom-pattern-push-protection"];
+                /** @description Filter custom patterns by the status of their dry run. When absent, returns patterns regardless of dry run status. */
+                dry_run_status?: components["parameters"]["secret-scanning-custom-pattern-dry-run-status"];
                 /** @description The property to sort the results by. */
                 sort?: components["parameters"]["secret-scanning-custom-pattern-sort"];
                 /** @description The direction to sort the results by. */
@@ -128030,6 +131163,132 @@ export interface operations {
             403: components["responses"]["forbidden"];
             404: components["responses"]["not_found"];
             412: components["responses"]["precondition_failed"];
+        };
+    };
+    "secret-scanning/bulk-dry-run-org-custom-patterns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The organization name. The name is not case sensitive. */
+                org: components["parameters"]["org"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description The list of custom patterns to dry run (maximum 100). */
+                    patterns: components["schemas"]["secret-scanning-custom-pattern-to-dry-run"][];
+                    /**
+                     * @description The IDs of the repositories to dry run the patterns against (minimum 1, maximum 10).
+                     *     If omitted, the dry run covers all repositories in the organization.
+                     */
+                    selected_repository_ids?: number[];
+                };
+            };
+        };
+        responses: {
+            /** @description The dry run was started. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description The ID of the dry run that was started. */
+                        dry_run_id: number;
+                    };
+                };
+            };
+            400: components["responses"]["bad_request"];
+            403: components["responses"]["forbidden"];
+            404: components["responses"]["not_found"];
+            412: components["responses"]["precondition_failed"];
+            /** @description Validation failed for the request or for one or more patterns. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description A summary message describing the error. */
+                        message?: string;
+                        /** @description A map of validation errors keyed by the zero-based index of the pattern that failed. */
+                        validation_errors?: {
+                            [key: string]: {
+                                /** @description List of validation errors for this pattern. */
+                                errors?: components["schemas"]["secret-scanning-custom-pattern-validation-error"][];
+                            };
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "secret-scanning/get-bulk-dry-run-org-custom-patterns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The organization name. The name is not case sensitive. */
+                org: components["parameters"]["org"];
+                /** @description The ID of the dry run, as returned when the dry run was started. */
+                dry_run_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["secret-scanning-custom-pattern-bulk-dry-run-status"];
+                };
+            };
+            403: components["responses"]["forbidden"];
+            404: components["responses"]["not_found"];
+            422: components["responses"]["validation_failed"];
+        };
+    };
+    "secret-scanning/cancel-bulk-dry-run-org-custom-patterns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The organization name. The name is not case sensitive. */
+                org: components["parameters"]["org"];
+                /** @description The ID of the dry run, as returned when the dry run was started. */
+                dry_run_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The dry run is being cancelled. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description The ID of the dry run that is being cancelled. */
+                        dry_run_id: number;
+                        /**
+                         * @description The status of the dry run. Always `cancelling`.
+                         * @enum {string}
+                         */
+                        status: "cancelling";
+                    };
+                };
+            };
+            403: components["responses"]["forbidden"];
+            404: components["responses"]["not_found"];
+            409: components["responses"]["conflict"];
+            422: components["responses"]["validation_failed"];
         };
     };
     "secret-scanning/update-org-custom-pattern": {
@@ -141483,7 +144742,7 @@ export interface operations {
                     /** @description The contents of the issue. */
                     body?: string;
                     /**
-                     * @description The initial status of the issue. Can be `Backlog`, `Todo`, `In progress`, or `In review`. If omitted, the issue starts in `Backlog`. If you do not have permission to set the status, the supplied value is ignored and the issue starts in `Backlog`. Cannot be `null` or an empty string. Ignored when issue statuses aren't available in the repository. Issue statuses are in public preview and subject to change.
+                     * @description The initial status of the issue. Can be `Draft`, `Backlog`, `Todo`, `In progress`, or `In review`. If omitted, the issue starts in `Backlog`. If you do not have permission to set the status, the supplied value is ignored and the issue starts in `Backlog`. Cannot be `null` or an empty string. Ignored when issue statuses aren't available in the repository. Issue statuses are in public preview and subject to change.
                      * @example In progress
                      */
                     status?: string;
@@ -141956,7 +145215,7 @@ export interface operations {
                      */
                     state?: "open" | "closed";
                     /**
-                     * @description The status to give the issue. Can be `Backlog`, `Todo`, `In progress`, `In review`, `Done`, `Not planned`, or `Duplicate`. If omitted, the current status is preserved unless `state` or `state_reason` changes. Setting a status also updates `state` and `state_reason` as needed. If provided, `state` and `state_reason` must be consistent with the requested status. Changing the status to `Duplicate` requires `duplicate_issue_id`. Cannot be `null` or an empty string. The status and other applied field changes are saved together. If the status cannot be saved, those field changes are rolled back. Ignored when issue statuses aren't available in the repository. Issue statuses are in public preview and subject to change.
+                     * @description The status to give the issue. Can be `Draft`, `Backlog`, `Todo`, `In progress`, `In review`, `Done`, `Not planned`, or `Duplicate`. If omitted, the current status is preserved unless `state` or `state_reason` changes. Setting a status also updates `state` and `state_reason` as needed. If provided, `state` and `state_reason` must be consistent with the requested status. Changing the status to `Duplicate` requires `duplicate_issue_id`. Cannot be `null` or an empty string. The status and other applied field changes are saved together. If the status cannot be saved, those field changes are rolled back. Ignored when issue statuses aren't available in the repository. Issue statuses are in public preview and subject to change.
                      * @example In progress
                      */
                     status?: string;
@@ -144724,6 +147983,7 @@ export interface operations {
                     "application/json": components["schemas"]["page-build-status"];
                 };
             };
+            422: components["responses"]["validation_failed"];
         };
     };
     "repos/get-latest-pages-build": {
@@ -147875,6 +151135,8 @@ export interface operations {
                 state?: components["parameters"]["secret-scanning-custom-pattern-state"];
                 /** @description Filter custom patterns by whether push protection is enabled. When absent, returns patterns regardless of push protection status. */
                 push_protection?: components["parameters"]["secret-scanning-custom-pattern-push-protection"];
+                /** @description Filter custom patterns by the status of their dry run. When absent, returns patterns regardless of dry run status. */
+                dry_run_status?: components["parameters"]["secret-scanning-custom-pattern-dry-run-status"];
                 /** @description The property to sort the results by. */
                 sort?: components["parameters"]["secret-scanning-custom-pattern-sort"];
                 /** @description The direction to sort the results by. */
@@ -148007,6 +151269,132 @@ export interface operations {
             403: components["responses"]["forbidden"];
             404: components["responses"]["not_found"];
             412: components["responses"]["precondition_failed"];
+        };
+    };
+    "secret-scanning/bulk-dry-run-repo-custom-patterns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The account owner of the repository. The name is not case sensitive. */
+                owner: components["parameters"]["owner"];
+                /** @description The name of the repository without the `.git` extension. The name is not case sensitive. */
+                repo: components["parameters"]["repo"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description The list of custom patterns to dry run (maximum 100). */
+                    patterns: components["schemas"]["secret-scanning-custom-pattern-to-dry-run"][];
+                };
+            };
+        };
+        responses: {
+            /** @description The dry run was started. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description The ID of the repository dry-run scan that was started. */
+                        dry_run_id: number;
+                    };
+                };
+            };
+            400: components["responses"]["bad_request"];
+            403: components["responses"]["forbidden"];
+            404: components["responses"]["not_found"];
+            /** @description Validation failed for the request or for one or more patterns. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description A summary message describing the error. */
+                        message?: string;
+                        /** @description A map of validation errors keyed by the zero-based index of the pattern that failed. */
+                        validation_errors?: {
+                            [key: string]: {
+                                /** @description List of validation errors for this pattern. */
+                                errors?: components["schemas"]["secret-scanning-custom-pattern-validation-error"][];
+                            };
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "secret-scanning/get-bulk-dry-run-repo-custom-patterns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The account owner of the repository. The name is not case sensitive. */
+                owner: components["parameters"]["owner"];
+                /** @description The name of the repository without the `.git` extension. The name is not case sensitive. */
+                repo: components["parameters"]["repo"];
+                /** @description The ID of the dry run, as returned when the dry run was started. */
+                dry_run_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["secret-scanning-custom-pattern-bulk-dry-run-status"];
+                };
+            };
+            403: components["responses"]["forbidden"];
+            404: components["responses"]["not_found"];
+            422: components["responses"]["validation_failed"];
+        };
+    };
+    "secret-scanning/cancel-bulk-dry-run-repo-custom-patterns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The account owner of the repository. The name is not case sensitive. */
+                owner: components["parameters"]["owner"];
+                /** @description The name of the repository without the `.git` extension. The name is not case sensitive. */
+                repo: components["parameters"]["repo"];
+                /** @description The ID of the dry run, as returned when the dry run was started. */
+                dry_run_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The dry run is being cancelled. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description The ID of the dry run that is being cancelled. */
+                        dry_run_id: number;
+                        /**
+                         * @description The status of the dry run. Always `cancelling`.
+                         * @enum {string}
+                         */
+                        status: "cancelling";
+                    };
+                };
+            };
+            403: components["responses"]["forbidden"];
+            404: components["responses"]["not_found"];
+            409: components["responses"]["conflict"];
+            422: components["responses"]["validation_failed"];
         };
     };
     "secret-scanning/update-repo-custom-pattern": {
@@ -149510,6 +152898,10 @@ export interface operations {
                     new_owner: string;
                     /** @description The new name to be given to the repository. */
                     new_name?: string;
+                    /** @description Custom property values to set when the transfer does not require approval from the new owner. The keys are custom property names, and the values are the corresponding custom property values. */
+                    custom_properties?: {
+                        [key: string]: ((string | null) | string[]) | null;
+                    };
                     /** @description ID of the team or teams to add to the repository. Teams can only be added to organization-owned repositories. */
                     team_ids?: number[];
                 };
@@ -149571,6 +152963,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Accepted. Dependabot alerts are being restored asynchronously. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Response */
             204: {
                 headers: {
@@ -149662,7 +153061,7 @@ export interface operations {
                     private?: boolean;
                     /**
                      * @description The custom properties for the new repository. The keys are the custom property names, and the values are the corresponding custom property values.
-                     *     During rollout, this parameter is available only for organization-owned repositories when template repository custom properties support has been enabled for the destination organization. Otherwise, providing this parameter returns HTTP 422.
+                     *     This parameter is only supported for organization-owned repositories. Providing it when the owner is a user returns HTTP 422.
                      */
                     custom_properties?: {
                         [key: string]: unknown;
@@ -153244,6 +156643,17 @@ export interface operations {
                      * @example true
                      */
                     is_template?: boolean;
+                    /**
+                     * @description The hash algorithm to be used for this repository.  This value cannot be changed after repository creation.
+                     *
+                     *     - `sha1` - Use the SHA-1 hash algorithm.
+                     *     - `sha256` - Use the SHA-256 hash algorithm, which requires Git 2.30 or newer.
+                     *
+                     *     > [!NOTE]
+                     *     > Repositories with the SHA-256 hash algorithm are in preview and subject to change.
+                     * @enum {string}
+                     */
+                    hash_algorithm?: "sha1" | "sha256";
                 };
             };
         };

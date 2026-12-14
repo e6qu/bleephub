@@ -8,19 +8,28 @@ import (
 )
 
 type SecretScanningCustomPattern struct {
-	ID                    int       `json:"id"`
-	Name                  string    `json:"name"`
-	Pattern               string    `json:"pattern"`
-	Slug                  string    `json:"slug"`
-	State                 string    `json:"state"`
-	PushProtectionEnabled bool      `json:"push_protection_enabled"`
-	StartDelimiter        *string   `json:"start_delimiter"`
-	EndDelimiter          *string   `json:"end_delimiter"`
-	MustMatch             []string  `json:"must_match"`
-	MustNotMatch          []string  `json:"must_not_match"`
-	Version               string    `json:"custom_pattern_version"`
-	CreatedAt             time.Time `json:"created_at"`
-	UpdatedAt             time.Time `json:"updated_at"`
+	ID                    int                          `json:"id"`
+	Name                  string                       `json:"name"`
+	Pattern               string                       `json:"pattern"`
+	Slug                  string                       `json:"slug"`
+	State                 string                       `json:"state"`
+	PushProtectionEnabled bool                         `json:"push_protection_enabled"`
+	StartDelimiter        *string                      `json:"start_delimiter"`
+	EndDelimiter          *string                      `json:"end_delimiter"`
+	MustMatch             []string                     `json:"must_match"`
+	MustNotMatch          []string                     `json:"must_not_match"`
+	Version               string                       `json:"custom_pattern_version"`
+	CreatedAt             time.Time                    `json:"created_at"`
+	UpdatedAt             time.Time                    `json:"updated_at"`
+	DryRun                *SecretScanningPatternDryRun `json:"dry_run,omitempty"`
+}
+
+type SecretScanningPatternDryRun struct {
+	ID         int        `json:"dry_run_id"`
+	Status     string     `json:"status"`
+	MatchCount int        `json:"match_count"`
+	StartedAt  *time.Time `json:"started_at"`
+	FinishedAt *time.Time `json:"finished_at"`
 }
 
 func cloneSecretScanningCustomPattern(pattern *SecretScanningCustomPattern) *SecretScanningCustomPattern {
@@ -37,16 +46,31 @@ func (st *Store) ListSecretScanningCustomPatterns(scope string) []*SecretScannin
 	st.Mu.RLock()
 	defer st.Mu.RUnlock()
 	out := make([]*SecretScanningCustomPattern, 0, len(st.SecretScanningCustomPatterns[scope]))
+	latest := st.latestSecretScanningPatternDryRunsLocked(scope)
 	for _, pattern := range st.SecretScanningCustomPatterns[scope] {
-		out = append(out, cloneSecretScanningCustomPattern(pattern))
+		copy := cloneSecretScanningCustomPattern(pattern)
+		copy.DryRun = latest[pattern.ID]
+		out = append(out, copy)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
-	return snapshotSecretScanningCustomPatterns(out)
+	return out
 }
 
-func (st *Store) CreateSecretScanningCustomPatterns(scope string, specs []SecretScanningPatternCreate) []*SecretScanningCustomPattern {
+// CreateSecretScanningCustomPatterns creates the whole batch or reports the
+// index of a duplicate name.
+func (st *Store) CreateSecretScanningCustomPatterns(scope string, specs []SecretScanningPatternCreate) ([]*SecretScanningCustomPattern, int) {
 	st.Mu.Lock()
 	defer st.Mu.Unlock()
+	names := make(map[string]bool, len(st.SecretScanningCustomPatterns[scope])+len(specs))
+	for _, pattern := range st.SecretScanningCustomPatterns[scope] {
+		names[pattern.Name] = true
+	}
+	for i, spec := range specs {
+		if names[spec.Name] {
+			return nil, i
+		}
+		names[spec.Name] = true
+	}
 	if st.SecretScanningCustomPatterns[scope] == nil {
 		st.SecretScanningCustomPatterns[scope] = map[int]*SecretScanningCustomPattern{}
 	}
@@ -65,7 +89,7 @@ func (st *Store) CreateSecretScanningCustomPatterns(scope string, specs []Secret
 		}
 		pattern := &SecretScanningCustomPattern{
 			ID: st.NextSecretScanningPatternID, Name: spec.Name, Pattern: spec.Pattern,
-			Slug: Slugify(spec.Name), State: "published", PushProtectionEnabled: false,
+			Slug: Slugify(spec.Name), State: "unpublished", PushProtectionEnabled: false,
 			StartDelimiter: start, EndDelimiter: end,
 			MustMatch:    append([]string(nil), spec.MustMatch...),
 			MustNotMatch: append([]string(nil), spec.MustNotMatch...),
@@ -78,7 +102,7 @@ func (st *Store) CreateSecretScanningCustomPatterns(scope string, specs []Secret
 	if st.Persist != nil {
 		st.Persist.MustPut("secret_scanning_custom_patterns", scope, st.SecretScanningCustomPatterns[scope])
 	}
-	return out
+	return out, -1
 }
 
 func (st *Store) UpdateSecretScanningCustomPattern(scope string, id int, update SecretScanningPatternUpdate) (*SecretScanningCustomPattern, bool) {

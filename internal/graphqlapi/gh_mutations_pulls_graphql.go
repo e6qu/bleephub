@@ -953,8 +953,11 @@ func (s *Resolver) resolvePullRequestArchival(p graphql.ResolveParams, archived 
 	if err != nil {
 		return nil, err
 	}
-	s.store.UpdatePullRequest(pr.ID, func(item *store.PullRequest) { item.Archived = archived })
-	updated := s.store.GetPullRequest(pr.ID)
+	actorID := 0
+	if user := s.ghUserFromContext(p.Context); user != nil {
+		actorID = user.ID
+	}
+	updated := s.store.SetPullRequestArchived(pr.ID, actorID, archived)
 	if updated == nil {
 		return nil, gqlMissingNodeType("PullRequest")
 	}

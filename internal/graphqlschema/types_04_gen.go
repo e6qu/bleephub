@@ -5,6 +5,54 @@ package graphqlschema
 
 import "github.com/graphql-go/graphql"
 
+func (r *Registry) defineEnterpriseAllowPrivateRepositoryForkingPolicyValue() {
+	r.enum("EnterpriseAllowPrivateRepositoryForkingPolicyValue", "The possible values for the enterprise allow private repository forking policy value.", graphql.EnumValueConfigMap{
+		"ENTERPRISE_ORGANIZATIONS": {
+			Value:       "ENTERPRISE_ORGANIZATIONS",
+			Description: "Members can fork a repository to an organization within this enterprise.",
+		},
+		"ENTERPRISE_ORGANIZATIONS_USER_ACCOUNTS": {
+			Value:       "ENTERPRISE_ORGANIZATIONS_USER_ACCOUNTS",
+			Description: "Members can fork a repository to their enterprise-managed user account or an organization inside this enterprise.",
+		},
+		"EVERYWHERE": {
+			Value:       "EVERYWHERE",
+			Description: "Members can fork a repository to their user account or an organization, either\ninside or outside of this enterprise. Internal repositories can only be forked\ninside of this enterprise.",
+		},
+		"SAME_ORGANIZATION": {
+			Value:       "SAME_ORGANIZATION",
+			Description: "Members can fork a repository only within the same organization (intra-org).",
+		},
+		"SAME_ORGANIZATION_USER_ACCOUNTS": {
+			Value:       "SAME_ORGANIZATION_USER_ACCOUNTS",
+			Description: "Members can fork a repository to their user account or within the same organization.",
+		},
+		"USER_ACCOUNTS": {
+			Value:       "USER_ACCOUNTS",
+			Description: "Members can fork a repository to their user account.",
+		},
+	})
+}
+
+func (r *Registry) defineEnterpriseAuditEntryData() {
+	r.interfaceType("EnterpriseAuditEntryData", "Metadata for an audit entry containing enterprise account information.", func() graphql.Fields {
+		return graphql.Fields{
+			"enterpriseResourcePath": {
+				Type:        r.t("URI"),
+				Description: "The HTTP path for this enterprise.",
+			},
+			"enterpriseSlug": {
+				Type:        r.t("String"),
+				Description: "The slug of the enterprise.",
+			},
+			"enterpriseUrl": {
+				Type:        r.t("URI"),
+				Description: "The HTTP URL for this enterprise.",
+			},
+		}
+	})
+}
+
 func (r *Registry) defineEnterpriseBillingInfo() {
 	r.object("EnterpriseBillingInfo", "Enterprise billing information visible to enterprise billing managers and owners.", nil, func() graphql.Fields {
 		return graphql.Fields{
@@ -19,18 +67,18 @@ func (r *Registry) defineEnterpriseBillingInfo() {
 			},
 			"bandwidthQuota": {
 				Type:              graphql.NewNonNull(r.t("Float")),
-				Description:       "The bandwidth quota in GB for all organizations owned by the enterprise. May return 0 while deprecation in progress.",
-				DeprecationReason: "Quotas based on LFS data packs have been removed. May return 0.",
+				Description:       "The bandwidth quota in GB for all organizations owned by the enterprise.\nQuotas based on LFS data packs have been removed. Always returns 0.",
+				DeprecationReason: "Quotas based on LFS data packs have been removed. Always returns 0.",
 			},
 			"bandwidthUsage": {
 				Type:              graphql.NewNonNull(r.t("Float")),
-				Description:       "The bandwidth usage in GB for all organizations owned by the enterprise. May return 0 while deprecation in progress.",
-				DeprecationReason: "LFS bandwidth usage is now reported through the REST API. May return 0.",
+				Description:       "The bandwidth usage in GB for all organizations owned by the enterprise. LFS\nbandwidth usage is now reported through the REST API. Always returns 0.",
+				DeprecationReason: "LFS bandwidth usage is now reported through the REST API. Always returns 0.",
 			},
 			"bandwidthUsagePercentage": {
 				Type:              graphql.NewNonNull(r.t("Int")),
-				Description:       "The bandwidth usage as a percentage of the bandwidth quota. May return 0 while deprecation in progress.",
-				DeprecationReason: "Quotas based on LFS data packs have been removed. May return 0.",
+				Description:       "The bandwidth usage as a percentage of the bandwidth quota. Quotas based on\nLFS data packs have been removed. Always returns 0.",
+				DeprecationReason: "Quotas based on LFS data packs have been removed. Always returns 0.",
 			},
 			"storageQuota": {
 				Type:        graphql.NewNonNull(r.t("Float")),
@@ -4044,52 +4092,5 @@ func (r *Registry) defineGitSignatureState() {
 			Value:       "VALID",
 			Description: "Valid signature and verified by GitHub",
 		},
-	})
-}
-
-func (r *Registry) defineGitTimestamp() {
-	r.scalar("GitTimestamp", "An ISO-8601 encoded date string. Unlike the DateTime type, GitTimestamp is not converted in UTC.")
-}
-
-func (r *Registry) defineGpgSignature() {
-	r.object("GpgSignature", "Represents a GPG signature on a Commit or Tag.", []string{"GitSignature"}, func() graphql.Fields {
-		return graphql.Fields{
-			"email": {
-				Type:        graphql.NewNonNull(r.t("String")),
-				Description: "Email used to sign this object.",
-			},
-			"isValid": {
-				Type:        graphql.NewNonNull(r.t("Boolean")),
-				Description: "True if the signature is valid and verified by GitHub.",
-			},
-			"keyId": {
-				Type:        r.t("String"),
-				Description: "Hex-encoded ID of the key that signed this object.",
-			},
-			"payload": {
-				Type:        graphql.NewNonNull(r.t("String")),
-				Description: "Payload for GPG signing object. Raw ODB object without the signature header.",
-			},
-			"signature": {
-				Type:        graphql.NewNonNull(r.t("String")),
-				Description: "ASCII-armored signature header from object.",
-			},
-			"signer": {
-				Type:        r.t("User"),
-				Description: "GitHub user corresponding to the email signing this commit.",
-			},
-			"state": {
-				Type:        graphql.NewNonNull(r.t("GitSignatureState")),
-				Description: "The state of this signature. `VALID` if signature is valid and verified by\nGitHub, otherwise represents reason why signature is considered invalid.",
-			},
-			"verifiedAt": {
-				Type:        r.t("DateTime"),
-				Description: "The date the signature was verified, if valid",
-			},
-			"wasSignedByGitHub": {
-				Type:        graphql.NewNonNull(r.t("Boolean")),
-				Description: "True if the signature was made with GitHub's signing key.",
-			},
-		}
 	})
 }
