@@ -10,10 +10,10 @@ import (
 )
 
 var (
-	ErrAutomationTagNotFound = errors.New("Automation or tag not found")
-	ErrAutomationTagConflict = errors.New("Automation tag has changed")
-	ErrAutomationTagLimit    = errors.New("Detach the current automation tag first")
-	ErrAutomationTagScope    = errors.New("Automation and tag ownership scopes do not match")
+	ErrAutomationTagNotFound = errors.New("automation or tag not found")
+	ErrAutomationTagConflict = errors.New("automation tag has changed")
+	ErrAutomationTagLimit    = errors.New("detach the current automation tag first")
+	ErrAutomationTagScope    = errors.New("automation and tag ownership scopes do not match")
 )
 
 type AgentAutomationTag struct {
@@ -32,7 +32,7 @@ type AgentAutomationTag struct {
 	DeletedBy  int    `json:"-"`
 }
 
-// Persist records the private catalog metadata alongside the public fields.
+// Persist private catalog metadata alongside the public fields.
 type automationTagRecord struct {
 	AgentAutomationTag
 	RepoID     int

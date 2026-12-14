@@ -876,6 +876,9 @@ func fineGrainedPATPermissionForPattern(pattern, method string) (store.PermScope
 		}
 		return store.ScopeAdministration, store.PermWrite
 	}
+	if strings.HasSuffix(lower, "/agent-merge") {
+		return store.ScopeAgentTasks, store.PermWrite
+	}
 	if strings.Contains(lower, "/automation-tags") || strings.Contains(lower, "/automations/{automation_id}/tags/") {
 		return store.ScopeAgentTasks, level
 	}

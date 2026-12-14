@@ -1,0 +1,2 @@
+# Use the same Python minor as the security requirements resolver.
+3.14

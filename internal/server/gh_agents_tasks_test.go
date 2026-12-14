@@ -110,6 +110,26 @@ func TestAgentTasks_CreateAndReadBack(t *testing.T) {
 	}
 }
 
+func TestAgentTasksHideRepositoriesAfterAccessIsRevoked(t *testing.T) {
+	t.Parallel()
+	s := newIsolatedServer(t)
+	repo := s.seedRepo(t, "agent-tasks-revoked-access", true)
+	user, token := s.userSurfaceUser(t, "agent-task-former-collaborator")
+	if !s.store.AddRepoCollaborator("admin", repo.Name, user.Login, "push") {
+		t.Fatal("could not grant repository access")
+	}
+	path := "/api/v3/agents/repos/" + repo.FullName + "/tasks"
+	task := decodeBody(t, s.post(t, path, token, map[string]string{"prompt": "Do work"}), 201)
+	if !s.store.RemoveRepoCollaborator("admin", repo.Name, user.Login) {
+		t.Fatal("could not revoke repository access")
+	}
+	list := decodeBody(t, s.get(t, "/api/v3/agents/tasks", token), 200)
+	if len(list["tasks"].([]interface{})) != 0 || list["total_active_count"] != float64(0) {
+		t.Fatalf("global listing leaked the task from a private repository: %v", list)
+	}
+	expectStatus(t, s.get(t, "/api/v3/agents/tasks/"+task["id"].(string), token), 404, "read task after revocation")
+}
+
 func TestAgentTasks_Filters(t *testing.T) {
 	t.Parallel()
 	srv := newIsolatedServer(t)

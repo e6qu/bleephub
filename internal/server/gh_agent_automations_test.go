@@ -26,6 +26,7 @@ func TestAgentAutomationRevisionAndManualRun(t *testing.T) {
 	if resp.StatusCode != http.StatusNotFound {
 		t.Fatalf("another user read a personal automation: %d", resp.StatusCode)
 	}
+	expectStatus(t, srv.patch(t, resource, defaultToken, map[string]interface{}{"enabled": nil}), http.StatusUnprocessableEntity, "reject explicit null")
 	resp = srv.patch(t, resource, defaultToken, map[string]string{"prompt": "Summarize the updated issue"})
 	if got := decodeJSON(t, resp); resp.StatusCode != http.StatusOK || got["prompt"] != "Summarize the updated issue" {
 		t.Fatalf("edit returned %d with %v", resp.StatusCode, got)

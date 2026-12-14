@@ -190,24 +190,31 @@ func (s *Server) handleUpdateAutomation(w http.ResponseWriter, r *http.Request) 
 	if !decodeJSONBody(w, r, &patch) {
 		return
 	}
+	for key, value := range patch {
+		switch {
+		case string(value) == "null":
+			writeAgentValidationError(w, "invalid", key+" cannot be null")
+			return
+		case key == "type":
+			writeAgentValidationError(w, "invalid", "type is immutable")
+			return
+		}
+	}
+	if patch == nil {
+		writeAgentValidationError(w, "invalid", "An automation configuration object is required")
+		return
+	}
 	data, err := json.Marshal(patch)
 	if err != nil {
 		writeGHError(w, http.StatusBadRequest, "Invalid automation changes")
 		return
 	}
 	a, found := s.store.UpdateAgentAutomation(repo.ID, viewer.ID, a.ID, func(config *store.AgentAutomationConfig) bool {
-		kind := config.Type
 		if _, present := patch["triggers"]; present {
 			config.Triggers = nil
 		}
-		if value, present := patch["model"]; present && string(value) == "null" {
-			config.Model = ""
-		}
-		if value, present := patch["reasoning_effort"]; present && string(value) == "null" {
-			config.ReasoningEffort = ""
-		}
-		if json.Unmarshal(data, config) != nil || config.Type != kind {
-			store.WriteGHValidationError(w, "AgentAutomation", "configuration", "invalid")
+		if err := json.Unmarshal(data, config); err != nil {
+			writeAgentValidationError(w, "invalid", "Invalid automation configuration")
 			return false
 		}
 		return validateAutomationConfig(w, *config)
@@ -312,7 +319,7 @@ func (s *Server) handleQueueAutomation(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if req.Event != "manual" || utf8.RuneCountInString(req.Context) > 10_000 {
-		store.WriteGHValidationError(w, "AgentAutomation", "event", "invalid")
+		writeAgentValidationError(w, "invalid", "event must be manual and context must be at most 10,000 characters")
 		return
 	}
 	task, disabled := s.store.QueueAgentAutomation(repo.ID, a.ID, req.Context)

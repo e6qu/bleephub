@@ -40,6 +40,23 @@ func TestCurrentRESTSurfacesPersistAcrossRestart(t *testing.T) {
 		Name: "Internal token", Pattern: `bleep_[0-9a-f]{16}`,
 	}})
 	pattern := createdPatterns[0]
+	patternScope := customPatternScope("repo", repo.FullName)
+	dryRunID, _, failures := st1.CreateSecretScanningDryRun(patternScope, 1, []store.SecretScanningDryRunPattern{
+		{ID: pattern.ID, Version: pattern.Version},
+	})
+	if len(failures) != 0 || !st1.StartSecretScanningDryRun(dryRunID) {
+		t.Fatalf("could not start a dry run: %v", failures)
+	}
+	st1.FinishSecretScanningDryRun(dryRunID, "completed", []int{2}, secretDryRunMatchCap)
+	automation := st1.CreateAgentAutomation(repo.ID, admin.ID, store.AgentAutomationConfig{Name: "Current automation", Type: "shared"})
+	tag, err := st1.CreateAgentAutomationTag(repo.ID, admin.ID, "Current tag", "", "stable-key")
+	if err != nil {
+		t.Fatalf("create automation tag: %v", err)
+	}
+	membership, err := st1.ChangeAgentAutomationTagMembership(repo.ID, admin.ID, automation.ID, tag.ID, automation.MembershipVersion(), true)
+	if err != nil {
+		t.Fatalf("attach automation tag: %v", err)
+	}
 	st1.SetPRCreationCap(repo.FullName, store.PRCreationCap{Enabled: true, MaxOpenPullRequests: 7})
 	st1.SetOrgPRCreationCap(org.Login, store.PRCreationCap{Enabled: true, MaxOpenPullRequests: 4})
 	st1.ChangePRCreationBypass(repo.FullName, []string{admin.Login}, true)
@@ -78,6 +95,18 @@ func TestCurrentRESTSurfacesPersistAcrossRestart(t *testing.T) {
 	}
 	if st2.NextSecretScanningPatternID <= pattern.ID {
 		t.Errorf("secret scanning pattern counter was not restored: %d", st2.NextSecretScanningPatternID)
+	}
+	if run, found := st2.GetSecretScanningDryRun(patternScope, dryRunID); !found ||
+		run.Status != "completed" || len(run.Patterns) != 1 || run.Patterns[0].MatchCount != 2 {
+		t.Errorf("secret scanning dry run did not reload: %#v", run)
+	}
+	replayed, err := st2.CreateAgentAutomationTag(repo.ID, admin.ID, "Ignored retry name", "", "stable-key")
+	if err != nil || replayed.ID != tag.ID || replayed.Name != tag.Name {
+		t.Errorf("automation tag idempotency did not survive reload: %#v, %v", replayed, err)
+	}
+	if reloaded := st2.AgentAutomation(repo.ID, automation.ID); reloaded == nil ||
+		reloaded.TagID != tag.ID || reloaded.MembershipVersion() != membership.Version {
+		t.Errorf("automation membership did not reload: %#v", reloaded)
 	}
 	if got := st2.GetPRCreationCap(repo.FullName); !got.Enabled || got.MaxOpenPullRequests != 7 {
 		t.Errorf("pull request creation cap did not reload: %#v", got)

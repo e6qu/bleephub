@@ -4495,6 +4495,7 @@ func (st *Store) idCounterBuckets() map[string]*int {
 		"repos":                            &st.NextRepo,
 		"runner_groups":                    &st.NextRunnerGroupID,
 		"secret_scanning_alerts":           &st.NextSecretScanningAlertID,
+		"secret_scanning_dry_runs":         &st.NextSecretScanningDryRunID,
 		"security_advisories":              &st.NextSecurityAdvisoryID,
 		"security_advisory_reports":        &st.NextSecurityAdvisoryReportID,
 		"teams":                            &st.NextTeam,

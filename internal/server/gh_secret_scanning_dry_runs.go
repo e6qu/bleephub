@@ -114,7 +114,7 @@ func (s *Server) createSecretScanningDryRun(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	s.goBackground(func() {
-		s.scanSecretScanningDryRun(id, repoIDs, patterns)
+		s.scanSecretScanningDryRun(id, scope, repoIDs, patterns)
 	})
 	writeJSON(w, http.StatusAccepted, map[string]int{"dry_run_id": id})
 }
@@ -189,7 +189,7 @@ func (p dryRunPattern) matches(body string, remaining int) int {
 	return count
 }
 
-func (s *Server) scanSecretScanningDryRun(id int, repoIDs []int, specs []*store.SecretScanningCustomPattern) {
+func (s *Server) scanSecretScanningDryRun(id int, scope string, repoIDs []int, specs []*store.SecretScanningCustomPattern) {
 	if !s.store.StartSecretScanningDryRun(id) {
 		return
 	}
@@ -205,12 +205,17 @@ func (s *Server) scanSecretScanningDryRun(id int, repoIDs []int, specs []*store.
 		patterns = append(patterns, compiled)
 	}
 
+	org, orgRun := strings.CutPrefix(scope, "org:")
 	for _, repoID := range repoIDs {
 		if s.lifetime.Err() != nil || !s.store.SecretScanningDryRunActive(id) {
 			return
 		}
 		repo := s.store.GetRepoByID(repoID)
-		if repo == nil {
+		if !secretScanningEnabled(repo) {
+			continue
+		}
+		owner, _, _ := strings.Cut(repo.FullName, "/")
+		if orgRun && (repo.OwnerType != "Organization" || !strings.EqualFold(owner, org)) {
 			continue
 		}
 		if err := s.scanSecretDryRunRepo(s.lifetime, id, repo, patterns, counts); err != nil {

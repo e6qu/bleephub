@@ -212,15 +212,7 @@ func (s *Server) handleCreateAgentTaskInRepo(w http.ResponseWriter, r *http.Requ
 		return
 	}
 	if req.Prompt == "" {
-		// This op's documented 422 items declare only code/message, not the
-		// generic helper's resource/field members.
-		writeJSON(w, http.StatusUnprocessableEntity, map[string]interface{}{
-			"message":           "Validation Failed",
-			"documentation_url": "https://docs.github.com/rest",
-			"errors": []map[string]string{
-				{"code": "missing_field", "message": "prompt is required"},
-			},
-		})
+		writeAgentValidationError(w, "missing_field", "prompt is required")
 		return
 	}
 
@@ -249,4 +241,12 @@ func (s *Server) handleGetAgentTaskInRepo(w http.ResponseWriter, r *http.Request
 		return
 	}
 	writeJSON(w, http.StatusOK, s.agentTaskDetailJSON(task, s.baseURL(r)))
+}
+
+func writeAgentValidationError(w http.ResponseWriter, code, message string) {
+	writeJSON(w, http.StatusUnprocessableEntity, map[string]interface{}{
+		"message":           "Validation Failed",
+		"documentation_url": "https://docs.github.com/rest",
+		"errors":            []map[string]string{{"code": code, "message": message}},
+	})
 }

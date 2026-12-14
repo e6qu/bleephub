@@ -32,11 +32,11 @@ type secretScanningDryRunRecord struct {
 	QueuedAt time.Time
 }
 
-const SecretScanningDryRunTimeout = 10 * time.Minute
+const secretScanningDryRunTimeout = 10 * time.Minute
 
 func (run SecretScanningDryRun) active(now time.Time) bool {
 	return (run.Status == "pending" || run.Status == "in_progress") &&
-		now.Sub(run.QueuedAt) < SecretScanningDryRunTimeout
+		now.Sub(run.QueuedAt) < secretScanningDryRunTimeout
 }
 
 type SecretScanningDryRunPattern struct {
@@ -46,7 +46,7 @@ type SecretScanningDryRunPattern struct {
 
 func (run SecretScanningDryRun) effectiveStatus(now time.Time) (string, *time.Time) {
 	if (run.Status == "pending" || run.Status == "in_progress") && !run.active(now) {
-		finished := run.QueuedAt.Add(SecretScanningDryRunTimeout)
+		finished := run.QueuedAt.Add(secretScanningDryRunTimeout)
 		return "failed", &finished
 	}
 	return run.Status, run.FinishedAt

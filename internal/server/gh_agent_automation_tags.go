@@ -52,11 +52,22 @@ func (s *Server) automationTagResource(w http.ResponseWriter, r *http.Request, w
 		writeGHError(w, http.StatusForbidden, "Forbidden")
 		return nil, nil
 	}
-	if scopes, classic := classicOAuthScopesOffered(r.Context()); classic && !classicScopeCovers(scopes, store.ScopeContents, store.PermWrite) {
+	if !agentRepoClassicScopeAllowed(r, repo) {
 		denyMissingScope(w, store.ScopeContents)
 		return nil, nil
 	}
 	return repo, viewer
+}
+
+func agentRepoClassicScopeAllowed(r *http.Request, repo *store.Repo) bool {
+	scopes, classic := classicOAuthScopesOffered(r.Context())
+	if !classic {
+		return true
+	}
+	offered := parseClassicScopes(scopes)
+	_, private := offered["repo"]
+	_, public := offered["public_repo"]
+	return private || public && !repo.Private && repo.Visibility != "internal"
 }
 
 func (s *Server) handleListAutomationTags(w http.ResponseWriter, r *http.Request) {
