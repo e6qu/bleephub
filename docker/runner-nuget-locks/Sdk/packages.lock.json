@@ -51,9 +51,9 @@
       },
       "System.Formats.Asn1": {
         "type": "Direct",
-        "requested": "[10.0.15, )",
-        "resolved": "10.0.15",
-        "contentHash": "v74r4sIPf6jj80nBIISv4duxjrEvuyAOPQFHb7EePO7elvjfjGsdMpG8lbTm1nG+osyvXLg80A9qsygaTfsjrQ=="
+        "requested": "[10.0.16, )",
+        "resolved": "10.0.16",
+        "contentHash": "FZ6x92fgHOP4GqR057MnW0iIJUUwPhgCnjZ098JMeZHkQKRTEJlsVTjcLzYpbI8AYbQuJjrb6OT9nNnwGvLKCQ=="
       },
       "System.Net.Http": {
         "type": "Direct",
@@ -110,12 +110,12 @@
       },
       "System.Security.Cryptography.Pkcs": {
         "type": "Direct",
-        "requested": "[10.0.15, )",
-        "resolved": "10.0.15",
-        "contentHash": "4jEv/lXDuQkh60lPU3hlwASErXdv1ZMKmsxVuBfZWiVKT5Q2QGo58kTa6rN519+PU+m4Hsj1m3yT8fN+Xw0XZw==",
+        "requested": "[10.0.16, )",
+        "resolved": "10.0.16",
+        "contentHash": "gRnExUQuTqqhqKjmluyrH+oALicoAA+2wXWgT4zEIwOdLkNdcZwnUh4nEjyNh1HjhFEQLDwA2fCibQaNbMPKag==",
         "dependencies": {
-          "Microsoft.Bcl.Cryptography": "10.0.15",
-          "System.Formats.Asn1": "10.0.15"
+          "Microsoft.Bcl.Cryptography": "10.0.16",
+          "System.Formats.Asn1": "10.0.16"
         }
       },
       "System.Security.Cryptography.ProtectedData": {
@@ -123,6 +123,16 @@
         "requested": "[10.0.11, )",
         "resolved": "10.0.11",
         "contentHash": "PNoxCTPb+Tlux+GJyq4c89ddYdpioVSqfGx8pqOF6shCSKwUNNctXhQtRkCICjbJmGrJJsW8NY52kVYO/b8mlQ=="
+      },
+      "System.Text.Json": {
+        "type": "Direct",
+        "requested": "[10.0.16, )",
+        "resolved": "10.0.16",
+        "contentHash": "z6dXhGH77lAOQXKUUmYMlAWXsLAnORVqAMRzrQ8ZluLGw9wVar2UY54GIlvf+Bw8U0ZsjH0pAq1B+SPoguDHJg==",
+        "dependencies": {
+          "System.IO.Pipelines": "10.0.16",
+          "System.Text.Encodings.Web": "10.0.16"
+        }
       },
       "System.Text.RegularExpressions": {
         "type": "Direct",
@@ -172,10 +182,10 @@
       },
       "Microsoft.Bcl.Cryptography": {
         "type": "Transitive",
-        "resolved": "10.0.15",
-        "contentHash": "hJw6ERV3MBPjI/nhGPAUQMLBhc0xu2UPxcUuKPgrhsGiV0uKEcZknXICvo14PL+v37U9SdZFCUYo19qbkvLg3A==",
+        "resolved": "10.0.16",
+        "contentHash": "RwBTKBhOWE9vu8iX9RQPoEooRSaBwGdQMK+fRRjzan21cmjstnitC5d31xmxzdtXnpxXSFVhw1GZFOIo7NTHkA==",
         "dependencies": {
-          "System.Formats.Asn1": "10.0.15"
+          "System.Formats.Asn1": "10.0.16"
         }
       },
       "Microsoft.Extensions.Configuration.Abstractions": {
@@ -685,8 +695,8 @@
       },
       "System.IO.Pipelines": {
         "type": "Transitive",
-        "resolved": "10.0.3",
-        "contentHash": "WMxiA2jGdHnRBmoVK55YUq5VPaxW0Sg2frPtXV+urUMvpqHIga6lleV/YuryHIuGsAKVjQAjv6PrQ6IJpoLohQ=="
+        "resolved": "10.0.16",
+        "contentHash": "BLzjlRMGs7R3lNV763TRdjLn1kCJwfhXx8fguyb9h+qF5xBAH8AEDE+6q2I88szqpOK4KTyNOhwjE8yUCoS+Iw=="
       },
       "System.Linq": {
         "type": "Transitive",
@@ -1012,17 +1022,8 @@
       },
       "System.Text.Encodings.Web": {
         "type": "Transitive",
-        "resolved": "10.0.3",
-        "contentHash": "l8QNBPp92bVzl9Kw8nNtm1uYRNNhUrdulZjM4a8YK/QGNa8z9utKsC0bDoPB+Vq8LOlbD3fIyGlabtz80jT7cw=="
-      },
-      "System.Text.Json": {
-        "type": "Transitive",
-        "resolved": "10.0.3",
-        "contentHash": "NTUt9DL+maqbgrIYCAmeZUbX0NoXaueySyjW/bdOlFdSUDC1l51XnsbVEuj5tuad12vdq5Sviskp9uMVGgCNLw==",
-        "dependencies": {
-          "System.IO.Pipelines": "10.0.3",
-          "System.Text.Encodings.Web": "10.0.3"
-        }
+        "resolved": "10.0.16",
+        "contentHash": "PgJZu3Gxl8eZu89G3dNHMWe5oxMxyj4k+K+tv4pTLj4CWVaKQS0xbv4aBgm0Z5TdHf1u6Ma/IGCWkdXrWWfbEQ=="
       },
       "System.Threading": {
         "type": "Transitive",
@@ -1170,12 +1171,12 @@
       },
       "System.Security.Cryptography.Pkcs": {
         "type": "Direct",
-        "requested": "[10.0.15, )",
-        "resolved": "10.0.15",
-        "contentHash": "4jEv/lXDuQkh60lPU3hlwASErXdv1ZMKmsxVuBfZWiVKT5Q2QGo58kTa6rN519+PU+m4Hsj1m3yT8fN+Xw0XZw==",
+        "requested": "[10.0.16, )",
+        "resolved": "10.0.16",
+        "contentHash": "gRnExUQuTqqhqKjmluyrH+oALicoAA+2wXWgT4zEIwOdLkNdcZwnUh4nEjyNh1HjhFEQLDwA2fCibQaNbMPKag==",
         "dependencies": {
-          "Microsoft.Bcl.Cryptography": "10.0.15",
-          "System.Formats.Asn1": "10.0.15"
+          "Microsoft.Bcl.Cryptography": "10.0.16",
+          "System.Formats.Asn1": "10.0.16"
         }
       },
       "Microsoft.Win32.Primitives": {
@@ -1893,8 +1894,8 @@
       },
       "System.Text.Encodings.Web": {
         "type": "Transitive",
-        "resolved": "10.0.3",
-        "contentHash": "l8QNBPp92bVzl9Kw8nNtm1uYRNNhUrdulZjM4a8YK/QGNa8z9utKsC0bDoPB+Vq8LOlbD3fIyGlabtz80jT7cw=="
+        "resolved": "10.0.16",
+        "contentHash": "PgJZu3Gxl8eZu89G3dNHMWe5oxMxyj4k+K+tv4pTLj4CWVaKQS0xbv4aBgm0Z5TdHf1u6Ma/IGCWkdXrWWfbEQ=="
       },
       "System.Threading.Tasks": {
         "type": "Transitive",
@@ -1993,12 +1994,12 @@
       },
       "System.Security.Cryptography.Pkcs": {
         "type": "Direct",
-        "requested": "[10.0.15, )",
-        "resolved": "10.0.15",
-        "contentHash": "4jEv/lXDuQkh60lPU3hlwASErXdv1ZMKmsxVuBfZWiVKT5Q2QGo58kTa6rN519+PU+m4Hsj1m3yT8fN+Xw0XZw==",
+        "requested": "[10.0.16, )",
+        "resolved": "10.0.16",
+        "contentHash": "gRnExUQuTqqhqKjmluyrH+oALicoAA+2wXWgT4zEIwOdLkNdcZwnUh4nEjyNh1HjhFEQLDwA2fCibQaNbMPKag==",
         "dependencies": {
-          "Microsoft.Bcl.Cryptography": "10.0.15",
-          "System.Formats.Asn1": "10.0.15"
+          "Microsoft.Bcl.Cryptography": "10.0.16",
+          "System.Formats.Asn1": "10.0.16"
         }
       },
       "Microsoft.Win32.Primitives": {
@@ -2716,8 +2717,8 @@
       },
       "System.Text.Encodings.Web": {
         "type": "Transitive",
-        "resolved": "10.0.3",
-        "contentHash": "l8QNBPp92bVzl9Kw8nNtm1uYRNNhUrdulZjM4a8YK/QGNa8z9utKsC0bDoPB+Vq8LOlbD3fIyGlabtz80jT7cw=="
+        "resolved": "10.0.16",
+        "contentHash": "PgJZu3Gxl8eZu89G3dNHMWe5oxMxyj4k+K+tv4pTLj4CWVaKQS0xbv4aBgm0Z5TdHf1u6Ma/IGCWkdXrWWfbEQ=="
       },
       "System.Threading.Tasks": {
         "type": "Transitive",
@@ -2816,12 +2817,12 @@
       },
       "System.Security.Cryptography.Pkcs": {
         "type": "Direct",
-        "requested": "[10.0.15, )",
-        "resolved": "10.0.15",
-        "contentHash": "4jEv/lXDuQkh60lPU3hlwASErXdv1ZMKmsxVuBfZWiVKT5Q2QGo58kTa6rN519+PU+m4Hsj1m3yT8fN+Xw0XZw==",
+        "requested": "[10.0.16, )",
+        "resolved": "10.0.16",
+        "contentHash": "gRnExUQuTqqhqKjmluyrH+oALicoAA+2wXWgT4zEIwOdLkNdcZwnUh4nEjyNh1HjhFEQLDwA2fCibQaNbMPKag==",
         "dependencies": {
-          "Microsoft.Bcl.Cryptography": "10.0.15",
-          "System.Formats.Asn1": "10.0.15"
+          "Microsoft.Bcl.Cryptography": "10.0.16",
+          "System.Formats.Asn1": "10.0.16"
         }
       },
       "Microsoft.Win32.Primitives": {
@@ -3539,8 +3540,8 @@
       },
       "System.Text.Encodings.Web": {
         "type": "Transitive",
-        "resolved": "10.0.3",
-        "contentHash": "l8QNBPp92bVzl9Kw8nNtm1uYRNNhUrdulZjM4a8YK/QGNa8z9utKsC0bDoPB+Vq8LOlbD3fIyGlabtz80jT7cw=="
+        "resolved": "10.0.16",
+        "contentHash": "PgJZu3Gxl8eZu89G3dNHMWe5oxMxyj4k+K+tv4pTLj4CWVaKQS0xbv4aBgm0Z5TdHf1u6Ma/IGCWkdXrWWfbEQ=="
       },
       "System.Threading.Tasks": {
         "type": "Transitive",
@@ -3639,12 +3640,12 @@
       },
       "System.Security.Cryptography.Pkcs": {
         "type": "Direct",
-        "requested": "[10.0.15, )",
-        "resolved": "10.0.15",
-        "contentHash": "4jEv/lXDuQkh60lPU3hlwASErXdv1ZMKmsxVuBfZWiVKT5Q2QGo58kTa6rN519+PU+m4Hsj1m3yT8fN+Xw0XZw==",
+        "requested": "[10.0.16, )",
+        "resolved": "10.0.16",
+        "contentHash": "gRnExUQuTqqhqKjmluyrH+oALicoAA+2wXWgT4zEIwOdLkNdcZwnUh4nEjyNh1HjhFEQLDwA2fCibQaNbMPKag==",
         "dependencies": {
-          "Microsoft.Bcl.Cryptography": "10.0.15",
-          "System.Formats.Asn1": "10.0.15"
+          "Microsoft.Bcl.Cryptography": "10.0.16",
+          "System.Formats.Asn1": "10.0.16"
         }
       },
       "Microsoft.Win32.Primitives": {
@@ -4362,8 +4363,8 @@
       },
       "System.Text.Encodings.Web": {
         "type": "Transitive",
-        "resolved": "10.0.3",
-        "contentHash": "l8QNBPp92bVzl9Kw8nNtm1uYRNNhUrdulZjM4a8YK/QGNa8z9utKsC0bDoPB+Vq8LOlbD3fIyGlabtz80jT7cw=="
+        "resolved": "10.0.16",
+        "contentHash": "PgJZu3Gxl8eZu89G3dNHMWe5oxMxyj4k+K+tv4pTLj4CWVaKQS0xbv4aBgm0Z5TdHf1u6Ma/IGCWkdXrWWfbEQ=="
       },
       "System.Threading.Tasks": {
         "type": "Transitive",
@@ -4462,12 +4463,12 @@
       },
       "System.Security.Cryptography.Pkcs": {
         "type": "Direct",
-        "requested": "[10.0.15, )",
-        "resolved": "10.0.15",
-        "contentHash": "4jEv/lXDuQkh60lPU3hlwASErXdv1ZMKmsxVuBfZWiVKT5Q2QGo58kTa6rN519+PU+m4Hsj1m3yT8fN+Xw0XZw==",
+        "requested": "[10.0.16, )",
+        "resolved": "10.0.16",
+        "contentHash": "gRnExUQuTqqhqKjmluyrH+oALicoAA+2wXWgT4zEIwOdLkNdcZwnUh4nEjyNh1HjhFEQLDwA2fCibQaNbMPKag==",
         "dependencies": {
-          "Microsoft.Bcl.Cryptography": "10.0.15",
-          "System.Formats.Asn1": "10.0.15"
+          "Microsoft.Bcl.Cryptography": "10.0.16",
+          "System.Formats.Asn1": "10.0.16"
         }
       },
       "Microsoft.Win32.Primitives": {
@@ -5185,8 +5186,8 @@
       },
       "System.Text.Encodings.Web": {
         "type": "Transitive",
-        "resolved": "10.0.3",
-        "contentHash": "l8QNBPp92bVzl9Kw8nNtm1uYRNNhUrdulZjM4a8YK/QGNa8z9utKsC0bDoPB+Vq8LOlbD3fIyGlabtz80jT7cw=="
+        "resolved": "10.0.16",
+        "contentHash": "PgJZu3Gxl8eZu89G3dNHMWe5oxMxyj4k+K+tv4pTLj4CWVaKQS0xbv4aBgm0Z5TdHf1u6Ma/IGCWkdXrWWfbEQ=="
       },
       "System.Threading.Tasks": {
         "type": "Transitive",
@@ -5274,12 +5275,12 @@
       },
       "System.Security.Cryptography.Pkcs": {
         "type": "Direct",
-        "requested": "[10.0.15, )",
-        "resolved": "10.0.15",
-        "contentHash": "4jEv/lXDuQkh60lPU3hlwASErXdv1ZMKmsxVuBfZWiVKT5Q2QGo58kTa6rN519+PU+m4Hsj1m3yT8fN+Xw0XZw==",
+        "requested": "[10.0.16, )",
+        "resolved": "10.0.16",
+        "contentHash": "gRnExUQuTqqhqKjmluyrH+oALicoAA+2wXWgT4zEIwOdLkNdcZwnUh4nEjyNh1HjhFEQLDwA2fCibQaNbMPKag==",
         "dependencies": {
-          "Microsoft.Bcl.Cryptography": "10.0.15",
-          "System.Formats.Asn1": "10.0.15"
+          "Microsoft.Bcl.Cryptography": "10.0.16",
+          "System.Formats.Asn1": "10.0.16"
         }
       },
       "Microsoft.Win32.Primitives": {
@@ -5979,8 +5980,8 @@
       },
       "System.Text.Encodings.Web": {
         "type": "Transitive",
-        "resolved": "10.0.3",
-        "contentHash": "l8QNBPp92bVzl9Kw8nNtm1uYRNNhUrdulZjM4a8YK/QGNa8z9utKsC0bDoPB+Vq8LOlbD3fIyGlabtz80jT7cw=="
+        "resolved": "10.0.16",
+        "contentHash": "PgJZu3Gxl8eZu89G3dNHMWe5oxMxyj4k+K+tv4pTLj4CWVaKQS0xbv4aBgm0Z5TdHf1u6Ma/IGCWkdXrWWfbEQ=="
       },
       "System.Threading.Overlapped": {
         "type": "Transitive",
@@ -6070,12 +6071,12 @@
       },
       "System.Security.Cryptography.Pkcs": {
         "type": "Direct",
-        "requested": "[10.0.15, )",
-        "resolved": "10.0.15",
-        "contentHash": "4jEv/lXDuQkh60lPU3hlwASErXdv1ZMKmsxVuBfZWiVKT5Q2QGo58kTa6rN519+PU+m4Hsj1m3yT8fN+Xw0XZw==",
+        "requested": "[10.0.16, )",
+        "resolved": "10.0.16",
+        "contentHash": "gRnExUQuTqqhqKjmluyrH+oALicoAA+2wXWgT4zEIwOdLkNdcZwnUh4nEjyNh1HjhFEQLDwA2fCibQaNbMPKag==",
         "dependencies": {
-          "Microsoft.Bcl.Cryptography": "10.0.15",
-          "System.Formats.Asn1": "10.0.15"
+          "Microsoft.Bcl.Cryptography": "10.0.16",
+          "System.Formats.Asn1": "10.0.16"
         }
       },
       "Microsoft.Win32.Primitives": {
@@ -6775,8 +6776,8 @@
       },
       "System.Text.Encodings.Web": {
         "type": "Transitive",
-        "resolved": "10.0.3",
-        "contentHash": "l8QNBPp92bVzl9Kw8nNtm1uYRNNhUrdulZjM4a8YK/QGNa8z9utKsC0bDoPB+Vq8LOlbD3fIyGlabtz80jT7cw=="
+        "resolved": "10.0.16",
+        "contentHash": "PgJZu3Gxl8eZu89G3dNHMWe5oxMxyj4k+K+tv4pTLj4CWVaKQS0xbv4aBgm0Z5TdHf1u6Ma/IGCWkdXrWWfbEQ=="
       },
       "System.Threading.Overlapped": {
         "type": "Transitive",
@@ -6866,12 +6867,12 @@
       },
       "System.Security.Cryptography.Pkcs": {
         "type": "Direct",
-        "requested": "[10.0.15, )",
-        "resolved": "10.0.15",
-        "contentHash": "4jEv/lXDuQkh60lPU3hlwASErXdv1ZMKmsxVuBfZWiVKT5Q2QGo58kTa6rN519+PU+m4Hsj1m3yT8fN+Xw0XZw==",
+        "requested": "[10.0.16, )",
+        "resolved": "10.0.16",
+        "contentHash": "gRnExUQuTqqhqKjmluyrH+oALicoAA+2wXWgT4zEIwOdLkNdcZwnUh4nEjyNh1HjhFEQLDwA2fCibQaNbMPKag==",
         "dependencies": {
-          "Microsoft.Bcl.Cryptography": "10.0.15",
-          "System.Formats.Asn1": "10.0.15"
+          "Microsoft.Bcl.Cryptography": "10.0.16",
+          "System.Formats.Asn1": "10.0.16"
         }
       },
       "Microsoft.Win32.Primitives": {
@@ -7571,8 +7572,8 @@
       },
       "System.Text.Encodings.Web": {
         "type": "Transitive",
-        "resolved": "10.0.3",
-        "contentHash": "l8QNBPp92bVzl9Kw8nNtm1uYRNNhUrdulZjM4a8YK/QGNa8z9utKsC0bDoPB+Vq8LOlbD3fIyGlabtz80jT7cw=="
+        "resolved": "10.0.16",
+        "contentHash": "PgJZu3Gxl8eZu89G3dNHMWe5oxMxyj4k+K+tv4pTLj4CWVaKQS0xbv4aBgm0Z5TdHf1u6Ma/IGCWkdXrWWfbEQ=="
       },
       "System.Threading.Overlapped": {
         "type": "Transitive",

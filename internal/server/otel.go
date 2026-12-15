@@ -96,7 +96,7 @@ func InitObservability(serviceName string) (*Observability, error) {
 	otel.SetMeterProvider(mp)
 
 	// Tear down on a runtime-metrics failure rather than booting half-wired.
-	if err := runtime.Start(runtime.WithMinimumReadMemStatsInterval(15 * time.Second)); err != nil {
+	if err := runtime.Start(runtime.WithMinimumRefreshInterval(15 * time.Second)); err != nil {
 		_ = tp.Shutdown(context.Background())
 		_ = lp.Shutdown(context.Background())
 		_ = mp.Shutdown(context.Background())

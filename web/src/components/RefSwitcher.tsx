@@ -87,7 +87,6 @@ export function RefSwitcher({
       <button
         ref={triggerRef}
         type="button"
-        aria-label="Switch branches or tags"
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
@@ -103,6 +102,7 @@ export function RefSwitcher({
         }}
       >
         {isBranch ? <BranchIcon size={14} /> : <TagIcon size={14} />}
+        <span className="sr-only">Switch branches or tags: </span>
         <span className="truncate">{current}</span>
         <ChevronDownIcon size={13} />
       </button>

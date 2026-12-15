@@ -41,7 +41,7 @@ FROM mirror.gcr.io/library/golang:1.27.5-bookworm@sha256:d4287285014a0f2664e0615
 # Google's mirror of the exact official image avoids the public ECR quota
 # that shared CI runners exhausted during security qualification.
 FROM mirror.gcr.io/library/ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd AS ubuntu-snapshot
-ARG UBUNTU_SNAPSHOT=20261127T000000Z
+ARG UBUNTU_SNAPSHOT=20261213T000000Z
 COPY --from=go-toolchain /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 # Only the snapshot supplies signed indexes. APT can fetch the exact package
 # files from the official archive and verifies them against those indexes.

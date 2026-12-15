@@ -91,11 +91,11 @@ func (s *Server) createSecretScanningDryRun(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	if len(req.Patterns) == 0 || len(req.Patterns) > maxCustomPatternsPerRequest {
-		writeGHError(w, http.StatusUnprocessableEntity, "Provide between 1 and 100 patterns")
+		writeJSON(w, http.StatusUnprocessableEntity, map[string]string{"message": "Provide between 1 and 100 patterns"})
 		return
 	}
 	if req.SelectedRepoIDs != nil && (r.PathValue("org") == "" || len(*req.SelectedRepoIDs) == 0 || len(*req.SelectedRepoIDs) > 10) {
-		writeGHError(w, http.StatusUnprocessableEntity, "Select between 1 and 10 repositories for an organization dry run")
+		writeJSON(w, http.StatusUnprocessableEntity, map[string]string{"message": "Select between 1 and 10 repositories for an organization dry run"})
 		return
 	}
 	repoIDs := make([]int, 0, len(repos))

@@ -6,7 +6,7 @@ set -euo pipefail
 WORKLOAD_ALPINE_NAME="alpine:3.24"
 WORKLOAD_ALPINE_PIN="mirror.gcr.io/library/alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc"
 WORKLOAD_NGINX_NAME="nginx:alpine"
-WORKLOAD_NGINX_PIN="mirror.gcr.io/library/nginx:alpine@sha256:7fc0fb4af7bf006aeb31aea88069976060f8f0a0a86b667126742cc17f4e31ae"
+WORKLOAD_NGINX_PIN="mirror.gcr.io/library/nginx:alpine@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8"
 
 log() { echo "=== [bleephub-test] $*"; }
 fail() {

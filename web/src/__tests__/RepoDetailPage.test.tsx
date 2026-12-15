@@ -366,7 +366,7 @@ describe("RepoDetailPage code", () => {
     );
 
     // Branches and Tags: the branch/tag switcher's own footer.
-    fireEvent.click(screen.getByRole("button", { name: "Switch branches or tags" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Switch branches or tags:/ }));
     expect(screen.getByRole("link", { name: "View all branches" })).toHaveAttribute(
       "href",
       "/ui/admin/test/branches",
@@ -913,7 +913,7 @@ describe("RepoDetailPage ref switcher", () => {
     });
     renderPage("/ui/admin/refsw");
 
-    const trigger = await screen.findByRole("button", { name: "Switch branches or tags" });
+    const trigger = await screen.findByRole("button", { name: /^Switch branches or tags:/ });
     expect(trigger).toHaveTextContent("main");
     fireEvent.click(trigger);
 

@@ -100,7 +100,9 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Read the Ubuntu archive state
         id: ubuntu
-        run: echo "state=$(./scripts/ubuntu-archive-state.sh)" >> "$GITHUB_OUTPUT"
+        run: |
+          state="$(./scripts/ubuntu-archive-state.sh)"
+          printf 'state=%s\n' "$state" >> "$GITHUB_OUTPUT"
       - name: Build and publish native architecture image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
@@ -168,7 +170,9 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Read the Ubuntu archive state
         id: ubuntu
-        run: echo "state=$(./scripts/ubuntu-archive-state.sh)" >> "$GITHUB_OUTPUT"
+        run: |
+          state="$(./scripts/ubuntu-archive-state.sh)"
+          printf 'state=%s\n' "$state" >> "$GITHUB_OUTPUT"
       - name: Build and publish native architecture runner image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
