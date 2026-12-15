@@ -47,6 +47,11 @@ export interface BleephubWorkflow {
   repoFullName?: string;
 }
 
+export type BleephubWorkflowSummary = Omit<BleephubWorkflow, "jobs" | "repoFullName"> & {
+  repoFullName: string;
+  jobCount: number;
+};
+
 export interface BleephubWorkflowJob {
   key: string;
   jobId: string;

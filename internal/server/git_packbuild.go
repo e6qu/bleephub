@@ -31,11 +31,9 @@ import (
 type gitFetchBoundary struct {
 	// roots are the wanted commits the walk starts from, annotated tags peeled.
 	roots []plumbing.Hash
-	// order lists the commits to send, breadth-first from the roots, so the pack
-	// is stable across runs rather than map-ordered.
-	order []plumbing.Hash
-	// included indexes order.
-	included map[plumbing.Hash]bool
+	// order retains the tree IDs alongside each commit so pack enumeration
+	// can use the decoded commit graph without reading each commit again.
+	order []gitBoundaryCommit
 	// extras are wanted non-commit objects (annotated tags and their chain) the
 	// pack carries alongside the commits.
 	extras []plumbing.Hash
@@ -45,6 +43,11 @@ type gitFetchBoundary struct {
 	// unshallows are commits the client records as shallow but whose parents
 	// this response supplies, so it must forget the boundary there.
 	unshallows []plumbing.Hash
+}
+
+type gitBoundaryCommit struct {
+	hash plumbing.Hash
+	tree plumbing.Hash
 }
 
 // gitDepthLimit decides which commits a deepening request keeps. The zero value
@@ -182,7 +185,7 @@ func gitFetchBoundaryFor(stor storer.Storer, request *gitUploadRequest) (*gitFet
 	if err != nil {
 		return nil, err
 	}
-	boundary := &gitFetchBoundary{roots: roots, included: map[plumbing.Hash]bool{}, extras: extras}
+	boundary := &gitFetchBoundary{roots: roots, extras: extras}
 
 	walkFrom := roots
 	relative := false
@@ -212,7 +215,12 @@ func gitFetchBoundaryFor(stor storer.Storer, request *gitUploadRequest) (*gitFet
 		queued[root] = true
 		queue = append(queue, pendingCommit{hash: root, depth: 1})
 	}
-	parents := map[plumbing.Hash][]plumbing.Hash{}
+	checkBoundaries := request.deepens() || len(request.shallows) > 0
+	var parents [][]plumbing.Hash
+	var included map[plumbing.Hash]bool
+	if checkBoundaries {
+		included = make(map[plumbing.Hash]bool)
+	}
 	for len(queue) > 0 {
 		next := queue[0]
 		queue = queue[1:]
@@ -223,9 +231,11 @@ func gitFetchBoundaryFor(stor storer.Storer, request *gitUploadRequest) (*gitFet
 		if !limit.keep(commit, next.depth) {
 			continue
 		}
-		boundary.included[next.hash] = true
-		boundary.order = append(boundary.order, next.hash)
-		parents[next.hash] = commit.ParentHashes
+		boundary.order = append(boundary.order, gitBoundaryCommit{hash: next.hash, tree: commit.TreeHash})
+		if checkBoundaries {
+			included[next.hash] = true
+			parents = append(parents, commit.ParentHashes)
+		}
 		for _, parent := range commit.ParentHashes {
 			if queued[parent] {
 				continue
@@ -235,27 +245,29 @@ func gitFetchBoundaryFor(stor storer.Storer, request *gitUploadRequest) (*gitFet
 		}
 	}
 
-	truncated := make(map[plumbing.Hash]bool, len(boundary.order))
-	for _, hash := range boundary.order {
-		for _, parent := range parents[hash] {
-			if !boundary.included[parent] {
-				truncated[hash] = true
-				break
-			}
-		}
+	if !checkBoundaries {
+		return boundary, nil
 	}
 	clientShallow := make(map[plumbing.Hash]bool, len(request.shallows))
 	for _, hash := range request.shallows {
 		clientShallow[hash] = true
 	}
-	for _, hash := range boundary.order {
-		// A boundary the client already recorded is not restated.
-		if truncated[hash] && !clientShallow[hash] {
-			boundary.shallows = append(boundary.shallows, hash)
+	for i, commit := range boundary.order {
+		for _, parent := range parents[i] {
+			if included[parent] {
+				continue
+			}
+			// A boundary the client already recorded is not restated.
+			if clientShallow[commit.hash] {
+				delete(clientShallow, commit.hash)
+			} else {
+				boundary.shallows = append(boundary.shallows, commit.hash)
+			}
+			break
 		}
 	}
 	for _, hash := range request.shallows {
-		if boundary.included[hash] && !truncated[hash] {
+		if included[hash] && clientShallow[hash] {
 			boundary.unshallows = append(boundary.unshallows, hash)
 		}
 	}
@@ -398,17 +410,13 @@ func gitObjectsToSend(stor storer.Storer, boundary *gitFetchBoundary, request *g
 		seen[hash] = true
 		emit(hash, "")
 	}
-	for _, hash := range boundary.order {
-		if seen[hash] {
+	for _, commit := range boundary.order {
+		if seen[commit.hash] {
 			continue
 		}
-		commit, err := object.GetCommit(stor, hash)
-		if err != nil {
-			return nil, err
-		}
-		seen[hash] = true
-		emit(hash, "")
-		if err := collectGitTree(stor, commit.TreeHash, request.filter, wanted, seen, emit); err != nil {
+		seen[commit.hash] = true
+		emit(commit.hash, "")
+		if err := collectGitTree(stor, commit.tree, request.filter, wanted, seen, emit); err != nil {
 			return nil, err
 		}
 	}

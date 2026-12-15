@@ -96,23 +96,23 @@ func (s *Server) handleListNotifications(w http.ResponseWriter, r *http.Request)
 	}
 	rows := s.notificationRows(r, user, opts)
 	rows = paginateAndLink(w, r, rows)
-	threads := s.store.BuildNotificationThreads(rows, s.baseURL(r))
-	writeNotificationThreads(w, r, threads)
+	s.writeNotificationRows(w, r, rows)
 }
 
-// writeNotificationThreads advertises the newest thread's UpdatedAt as
+// writeNotificationRows advertises the first sorted row's UpdatedAt as
 // Last-Modified and short-circuits a matching conditional GET with 304 (REST-031).
-func writeNotificationThreads(w http.ResponseWriter, r *http.Request, threads []*store.NotificationThread) {
+func (s *Server) writeNotificationRows(w http.ResponseWriter, r *http.Request, rows []store.NotificationThreadRow) {
 	var newest time.Time
-	out := make([]map[string]interface{}, len(threads))
-	for i, t := range threads {
-		out[i] = threadToJSON(t)
-		if t.UpdatedAt.After(newest) {
-			newest = t.UpdatedAt
-		}
+	if len(rows) > 0 {
+		newest = rows[0].UpdatedAt()
 	}
 	if writeLastModified(w, r, newest) {
 		return
+	}
+	threads := s.store.BuildNotificationThreads(rows, s.baseURL(r))
+	out := make([]map[string]interface{}, len(threads))
+	for i, t := range threads {
+		out[i] = threadToJSON(t)
 	}
 	writeJSON(w, http.StatusOK, out)
 }
@@ -164,8 +164,7 @@ func (s *Server) handleListRepoNotifications(w http.ResponseWriter, r *http.Requ
 	opts.RepoScope = repo.FullName
 	rows := s.notificationRows(r, user, opts)
 	rows = paginateAndLink(w, r, rows)
-	threads := s.store.BuildNotificationThreads(rows, s.baseURL(r))
-	writeNotificationThreads(w, r, threads)
+	s.writeNotificationRows(w, r, rows)
 }
 
 func (s *Server) handleMarkRepoNotificationsRead(w http.ResponseWriter, r *http.Request) {

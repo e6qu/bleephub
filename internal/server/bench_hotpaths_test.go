@@ -246,8 +246,16 @@ func BenchmarkGetIssueByNumber(b *testing.B) {
 }
 
 func BenchmarkSearchIssues(b *testing.B) {
+	benchSearchIssues(b, "/api/v3/search/issues?q=widgets+throughput")
+}
+
+func BenchmarkSearchIssuesByInteractions(b *testing.B) {
+	benchSearchIssues(b, "/api/v3/search/issues?q=widgets+throughput&sort=interactions")
+}
+
+func benchSearchIssues(b *testing.B, target string) {
+	b.Helper()
 	_, h, _, _ := benchServer(b, defaultCorpus())
-	target := "/api/v3/search/issues?q=widgets+throughput"
 	b.ReportAllocs()
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {

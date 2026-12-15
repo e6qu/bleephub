@@ -1,6 +1,7 @@
 package bleephub
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"io"
@@ -467,26 +468,7 @@ func (s *Server) handleSearchIssues(w http.ResponseWriter, r *http.Request) {
 	// JSON builders re-lock). The fields the scorer and sorter read directly
 	// (title, body, timestamps) are snapshotted here so those raw reads do not
 	// race a concurrent UpdateIssue.
-	type issueRow struct {
-		issue   *store.Issue
-		repo    *store.Repo
-		assoc   string
-		title   string
-		body    string
-		created time.Time
-		updated time.Time
-	}
-	type prRow struct {
-		pr      *store.PullRequest
-		repo    *store.Repo
-		assoc   string
-		title   string
-		body    string
-		created time.Time
-		updated time.Time
-	}
-	var issueRows []issueRow
-	var prRows []prRow
+	var rows []searchIssueRow
 
 	s.store.Mu.RLock()
 
@@ -615,7 +597,10 @@ func (s *Server) handleSearchIssues(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 
-		issueRows = append(issueRows, issueRow{issue, repo, store.AuthorAssociationLocked(s.store, issue.AuthorID, repo), issue.Title, issue.Body, issue.CreatedAt, issue.UpdatedAt})
+		rows = append(rows, searchIssueRow{
+			issue: issue, repo: repo, repoName: repo.FullName,
+			title: issue.Title, body: issue.Body, created: issue.CreatedAt, updated: issue.UpdatedAt,
+		})
 	}
 
 	for _, pr := range prsToScan {
@@ -710,22 +695,15 @@ func (s *Server) handleSearchIssues(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 
-		prRows = append(prRows, prRow{pr, repo, store.AuthorAssociationLocked(s.store, pr.AuthorID, repo), pr.Title, pr.Body, pr.CreatedAt, pr.UpdatedAt})
+		rows = append(rows, searchIssueRow{
+			pr: pr, repo: repo, repoName: repo.FullName,
+			title: pr.Title, body: pr.Body, created: pr.CreatedAt, updated: pr.UpdatedAt,
+		})
 	}
 
 	s.store.Mu.RUnlock()
 
 	base := s.baseURL(r)
-
-	// Unify issue and PR rows so the set can be sorted and paginated before
-	// rendering — rendering every match only to return one page dominates cost.
-	rows := make([]searchIssueRow, 0, len(issueRows)+len(prRows))
-	for _, row := range issueRows {
-		rows = append(rows, searchIssueRow{issue: row.issue, repo: row.repo, assoc: row.assoc, title: row.title, body: row.body, created: row.created, updated: row.updated})
-	}
-	for _, row := range prRows {
-		rows = append(rows, searchIssueRow{pr: row.pr, repo: row.repo, assoc: row.assoc, title: row.title, body: row.body, created: row.created, updated: row.updated})
-	}
 
 	// Interaction qualifiers read comment authors and reaction counts through
 	// their own locks, so apply them here, after the store lock is released.
@@ -748,22 +726,19 @@ func (s *Server) handleSearchIssues(w http.ResponseWriter, r *http.Request) {
 	withTextMatches := acceptsTextMatch(r)
 	render := func(row searchIssueRow) map[string]interface{} {
 		var item map[string]interface{}
+		var authorID int
 		if row.issue != nil {
-			item = issueToJSON(row.issue, s.store, base, row.repo.FullName)
-			// Search returns the leaner issue-search-result-item.
-			delete(item, "closed_by")
-			item["score"] = searchRelevanceScore(q.Terms, row.title, row.body)
-			item["author_association"] = row.assoc
+			item = issueToJSON(row.issue, s.store, base, row.repoName)
+			authorID = row.issue.AuthorID
 			item["draft"] = false
-			// pull_request is omitted for plain issues; set only on PR rows.
-			item["repository"] = store.RepoToJSON(row.repo, s.store, base)
 		} else {
-			item = issueToJSONForPR(row.pr, s.store, base, row.repo.FullName)
-			delete(item, "closed_by")
-			item["score"] = searchRelevanceScore(q.Terms, row.title, row.body)
-			item["author_association"] = row.assoc
-			item["repository"] = store.RepoToJSON(row.repo, s.store, base)
+			item = issueToJSONForPR(row.pr, s.store, base, row.repoName)
+			authorID = row.pr.AuthorID
 		}
+		delete(item, "closed_by")
+		item["score"] = searchRelevanceScore(q.Terms, row.title, row.body)
+		item["author_association"] = store.AuthorAssociation(s.store, authorID, row.repo)
+		item["repository"] = store.RepoToJSON(row.repo, s.store, base)
 		if withTextMatches {
 			objectURL, _ := item["url"].(string)
 			item["text_matches"] = searchTextMatches(objectURL, "Issue", []searchTextMatchProperty{
@@ -776,19 +751,7 @@ func (s *Server) handleSearchIssues(w http.ResponseWriter, r *http.Request) {
 
 	total := len(rows)
 
-	// comments/reactions/interactions sorts need rendered per-row counts, so
-	// they keep the render-all path; timestamp sorts render just the page.
-	if q.Sort == "comments" || q.Sort == "reactions" || q.Sort == "interactions" {
-		results := make([]map[string]interface{}, 0, total)
-		for _, row := range rows {
-			results = append(results, render(row))
-		}
-		env := searchEnvelope(results, len(results), false, q, sortSearchResults)
-		env["search_type"] = "lexical" // the algorithm, not the subject
-		writeSearchEnvelope(w, r, q, env)
-		return
-	}
-
+	s.populateSearchInteractionRanks(rows, q)
 	sortSearchRows(rows, q.Sort, q.Order)
 	start, end := searchPageBounds(q.Page, q.PerPage, total)
 	pageItems := make([]map[string]interface{}, 0, end-start)
@@ -811,71 +774,88 @@ type searchIssueRow struct {
 	issue *store.Issue
 	pr    *store.PullRequest
 	repo  *store.Repo
-	assoc string
-	// Snapshotted under the store lock; the scorer and sorter read these instead
-	// of the live entity so they do not race a concurrent writer.
-	title   string
-	body    string
-	created time.Time
-	updated time.Time
+	// Snapshotted under the store lock for sorting and scoring.
+	repoName string
+	title    string
+	body     string
+	created  time.Time
+	updated  time.Time
+	count    int
+	score    float64
 }
 
-func (row searchIssueRow) createdAt() time.Time { return row.created }
-
-func (row searchIssueRow) updatedAt() time.Time { return row.updated }
-
-// orderKey mirrors searchItemOrderKey for an unrendered row: entity id plus its
-// issue path, unique because issues and PRs share one per-repository counter.
-func (row searchIssueRow) orderKey() (int, string) {
-	id, number := 0, 0
+func (row searchIssueRow) parent() (string, int) {
 	if row.issue != nil {
-		id, number = row.issue.ID, row.issue.Number
-	} else {
-		id, number = row.pr.ID, row.pr.Number
+		return "issue", row.issue.ID
 	}
-	return id, "/api/v3/repos/" + row.repo.FullName + "/issues/" + strconv.Itoa(number)
+	return "pull_request", row.pr.ID
 }
 
-// sortSearchRows establishes the total row order (deterministic base order,
-// then the requested sort stably on top) by the same keys as sortSearchResults,
-// so paginate-before-render yields the identical page.
-func sortSearchRows(rows []searchIssueRow, sortKey, order string) {
-	sort.Slice(rows, func(i, j int) bool {
-		idI, keyI := rows[i].orderKey()
-		idJ, keyJ := rows[j].orderKey()
-		if idI != idJ {
-			return idI < idJ
-		}
-		return keyI < keyJ
-	})
-	switch sortKey {
-	case "created":
-		sort.SliceStable(rows, func(i, j int) bool {
-			if order == "asc" {
-				return rows[i].createdAt().Before(rows[j].createdAt())
-			}
-			return rows[i].createdAt().After(rows[j].createdAt())
-		})
-	case "updated":
-		sort.SliceStable(rows, func(i, j int) bool {
-			if order == "asc" {
-				return rows[i].updatedAt().Before(rows[j].updatedAt())
-			}
-			return rows[i].updatedAt().After(rows[j].updatedAt())
-		})
+// issuePath mirrors the URL tie-break in orderSearchItems. It is needed only
+// when an issue and a pull request have the same ID.
+func (row searchIssueRow) issuePath() string {
+	if row.issue != nil {
+		return row.repoName + "/issues/" + strconv.Itoa(row.issue.Number)
 	}
+	return row.repoName + "/issues/" + strconv.Itoa(row.pr.Number)
+}
+
+func (s *Server) populateSearchInteractionRanks(rows []searchIssueRow, q searchQuery) {
+	if q.Sort == "comments" || q.Sort == "interactions" {
+		s.store.Mu.RLock()
+		for i := range rows {
+			parentType, id := rows[i].parent()
+			rows[i].count = s.store.CountCommentsForLocked(parentType, id)
+		}
+		s.store.Mu.RUnlock()
+	}
+	if q.Sort == "reactions" || q.Sort == "interactions" {
+		for i := range rows {
+			parentType, id := rows[i].parent()
+			rows[i].count += s.store.Reactions.CountReactions(parentType, id)
+		}
+	}
+	switch q.Sort {
+	case "comments", "reactions", "interactions":
+		for i := range rows {
+			rows[i].score = searchRelevanceScore(q.Terms, rows[i].title, rows[i].body)
+		}
+	}
+}
+
+func sortSearchRows(rows []searchIssueRow, sortKey, order string) {
+	slices.SortFunc(rows, func(a, b searchIssueRow) int {
+		var result int
+		switch sortKey {
+		case "created":
+			result = a.created.Compare(b.created)
+		case "updated":
+			result = a.updated.Compare(b.updated)
+		case "comments", "reactions", "interactions":
+			result = cmp.Compare(a.count, b.count)
+		}
+		if result != 0 {
+			if order == "asc" {
+				return result
+			}
+			return -result
+		}
+		if result := cmp.Compare(b.score, a.score); result != 0 {
+			return result
+		}
+		_, aID := a.parent()
+		_, bID := b.parent()
+		if aID != bID {
+			return cmp.Compare(aID, bID)
+		}
+		return cmp.Compare(a.issuePath(), b.issuePath())
+	})
 }
 
 func searchPageBounds(page, perPage, total int) (int, int) {
-	start := (page - 1) * perPage
-	if start < 0 || start > total {
-		start = total
-	}
-	end := start + perPage
-	if end > total {
-		end = total
-	}
-	return start, end
+	pp := PaginationParams{Page: page, PerPage: perPage}
+	start := min(pp.offset(), total)
+	return start, start + min(perPage, total-start)
 }
 
 func issueToJSONForPR(pr *store.PullRequest, st *store.Store, baseURL, repoFullName string) map[string]interface{} {
@@ -1201,8 +1181,7 @@ func (s *Server) rowMatchesInteractionQualifiers(row searchIssueRow, q searchQue
 		return false
 	}
 	reactionTotal := func() int {
-		t, _ := s.store.Reactions.SummarizeReactions(parentType, parentID)["total_count"].(int)
-		return t
+		return s.store.Reactions.CountReactions(parentType, parentID)
 	}
 	var reviews []*store.PullRequestReview
 	reviewsLoaded := false
@@ -1934,16 +1913,7 @@ func searchEnvelope(items []map[string]interface{}, totalCount int, incomplete b
 	if sortBy != nil {
 		items = sortBy(items, q.Sort, q.Order)
 	}
-	page, perPage := q.Page, q.PerPage
-	available := len(items)
-	start := (page - 1) * perPage
-	if start < 0 || start > available {
-		start = available
-	}
-	end := start + perPage
-	if end > available {
-		end = available
-	}
+	start, end := searchPageBounds(q.Page, q.PerPage, len(items))
 	// items must marshal as [], never null: a nil slice would become null.
 	pageItems := items[start:end]
 	if pageItems == nil {
@@ -1955,65 +1925,6 @@ func searchEnvelope(items []map[string]interface{}, totalCount int, incomplete b
 		"items":              pageItems,
 	}
 	return m
-}
-
-func sortSearchResults(items []map[string]interface{}, sortKey, order string) []map[string]interface{} {
-	switch sortKey {
-	case "created":
-		sort.SliceStable(items, func(i, j int) bool {
-			a, _ := items[i]["created_at"].(string)
-			b, _ := items[j]["created_at"].(string)
-			if order == "asc" {
-				return a < b
-			}
-			return a > b
-		})
-	case "updated":
-		sort.SliceStable(items, func(i, j int) bool {
-			a, _ := items[i]["updated_at"].(string)
-			b, _ := items[j]["updated_at"].(string)
-			if order == "asc" {
-				return a < b
-			}
-			return a > b
-		})
-	case "comments":
-		sort.SliceStable(items, func(i, j int) bool {
-			a, _ := items[i]["comments"].(int)
-			b, _ := items[j]["comments"].(int)
-			if order == "asc" {
-				return a < b
-			}
-			return a > b
-		})
-	case "reactions":
-		sort.SliceStable(items, func(i, j int) bool {
-			if order == "asc" {
-				return itemReactionTotal(items[i]) < itemReactionTotal(items[j])
-			}
-			return itemReactionTotal(items[i]) > itemReactionTotal(items[j])
-		})
-	case "interactions":
-		// interactions = reactions + comments.
-		inter := func(m map[string]interface{}) int {
-			c, _ := m["comments"].(int)
-			return itemReactionTotal(m) + c
-		}
-		sort.SliceStable(items, func(i, j int) bool {
-			if order == "asc" {
-				return inter(items[i]) < inter(items[j])
-			}
-			return inter(items[i]) > inter(items[j])
-		})
-	}
-	return items
-}
-
-// itemReactionTotal reads the reaction-rollup total_count off a rendered item.
-func itemReactionTotal(m map[string]interface{}) int {
-	r, _ := m["reactions"].(map[string]interface{})
-	t, _ := r["total_count"].(int)
-	return t
 }
 
 func sortRepoSearchResults(items []map[string]interface{}, sortKey, order string) []map[string]interface{} {

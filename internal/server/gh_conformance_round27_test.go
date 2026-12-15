@@ -2,6 +2,9 @@ package bleephub
 
 import (
 	"encoding/json"
+	"fmt"
+	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/e6qu/bleephub/internal/store"
@@ -119,10 +122,25 @@ func TestPullRequestCommentNotificationReasons(t *testing.T) {
 	}
 
 	// dan is @-mentioned in a PR comment: reason "mention".
-	if s.store.CreateCommentFor("pull_request", pr.ID, admin.ID, "cc @dan") == nil {
+	mention := s.store.CreateCommentFor("pull_request", pr.ID, admin.ID, "cc @dan")
+	if mention == nil {
 		t.Fatal("CreateCommentFor(pull_request) mention failed")
 	}
 	if !notificationReasonsFor(t, s, danTok.Value)["mention"] {
 		t.Error("PR-comment-mentioned user dan has no mention notification")
+	}
+	path := "/api/v3/notifications/threads/" + store.NotificationThreadID("PullRequest", pr.ID)
+	resp := s.get(t, path, danTok.Value)
+	if resp.StatusCode != http.StatusOK {
+		requireStatus(t, resp, http.StatusOK)
+	}
+	detail := decodeJSON(t, resp)
+	if detail["reason"] != "mention" {
+		t.Errorf("thread detail reason = %v, want mention", detail["reason"])
+	}
+	subject, _ := detail["subject"].(map[string]interface{})
+	wantComment := fmt.Sprintf("/repos/%s/issues/comments/%d", repo.FullName, mention.ID)
+	if latest, _ := subject["latest_comment_url"].(string); !strings.HasSuffix(latest, wantComment) {
+		t.Errorf("latest_comment_url = %q, want suffix %q", latest, wantComment)
 	}
 }

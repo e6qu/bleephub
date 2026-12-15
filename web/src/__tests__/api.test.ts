@@ -1106,77 +1106,22 @@ describe("fetchMetrics", () => {
 });
 
 describe("fetchWorkflows", () => {
-  function mockRepoFanout(repoCount: number, runsPerRepo: number) {
-    const repos = Array.from({ length: repoCount }, (_, i) => ({
-      id: i,
-      name: `r${i}`,
-      full_name: `admin/r${i}`,
-      default_branch: "main",
-      owner: { login: "admin", type: "User" },
-    }));
-    mockFetch.mockImplementation((url: string) => {
-      const u = String(url);
-      if (u.includes("/user/repos")) {
-        return Promise.resolve(new Response(JSON.stringify(repos), { status: 200 }));
-      }
-      if (/\/actions\/runs\/\d+\/jobs/.test(u)) {
-        return Promise.resolve(
-          new Response(JSON.stringify({ total_count: 1, jobs: [{ id: 1, name: "build", status: "completed", conclusion: "success" }] }), { status: 200 }),
-        );
-      }
-      if (u.includes("/actions/runs")) {
-        const repo = /repos\/admin\/r(\d+)\//.exec(u)?.[1] ?? "0";
-        const workflow_runs = Array.from({ length: runsPerRepo }, (_, j) => ({
-          id: Number(repo) * 1000 + j,
-          name: `run-${repo}-${j}`,
-          run_number: j,
-          run_attempt: 1,
-          event: "push",
-          status: "completed",
-          conclusion: "success",
-          head_branch: "main",
-          head_sha: "abc",
-          path: ".github/workflows/ci.yml",
-          workflow_id: 1,
-          // Newer index => newer run, so the trim is observable.
-          created_at: `2026-01-${String(j + 1).padStart(2, "0")}T00:00:00Z`,
-          updated_at: "2026-01-01T00:00:00Z",
-          actor: { login: "admin" },
-        }));
-        return Promise.resolve(new Response(JSON.stringify({ total_count: runsPerRepo, workflow_runs }), { status: 200 }));
-      }
-      return Promise.resolve(new Response("{}", { status: 200 }));
-    });
-  }
+  it("loads run summaries in one request and builds the detail route ID", async () => {
+    const run = {
+      runId: 21,
+      name: "CI",
+      repoFullName: "admin/widgets",
+      createdAt: "2026-01-20T00:00:00Z",
+      eventName: "push",
+      status: "completed",
+      result: "success",
+      jobCount: 34,
+    };
+    mockFetch.mockResolvedValueOnce(jsonResponse([run]));
 
-  it("fetches jobs only for the runs it returns, not for every run on every repo", async () => {
-    mockRepoFanout(5, 20);
-    const runs = await fetchWorkflows(10);
-    expect(runs).toHaveLength(10);
-
-    const jobCalls = mockFetch.mock.calls.filter((c) => String(c[0]).includes("/jobs?"));
-    // Of 100 available runs only the 10 returned cost a jobs request; the old
-    // shape issued one per run.
-    expect(jobCalls).toHaveLength(10);
-
-    const runsCalls = mockFetch.mock.calls.filter((c) => /\/actions\/runs\?/.test(String(c[0])));
-    expect(runsCalls).toHaveLength(5);
-  });
-
-  it("returns the newest runs across all repositories", async () => {
-    mockRepoFanout(3, 20);
-    const runs = await fetchWorkflows(3);
-    const created = runs.map((r) => r.createdAt);
-    expect(created).toEqual([...created].sort().reverse());
-    expect(created[0]).toBe("2026-01-20T00:00:00Z");
-  });
-
-  it("still populates the job count each consumer renders", async () => {
-    mockRepoFanout(2, 3);
-    const runs = await fetchWorkflows(2);
-    for (const run of runs) {
-      expect(Object.keys(run.jobs)).toHaveLength(1);
-    }
+    await expect(fetchWorkflows(10)).resolves.toEqual([{ ...run, id: "admin~widgets~21" }]);
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    expect(mockFetch.mock.calls[0]?.[0]).toBe("/ui-data/workflow-runs?limit=10");
   });
 });
 

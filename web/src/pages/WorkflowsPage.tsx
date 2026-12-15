@@ -15,7 +15,7 @@ import {
 import { decodeContentsBase64 } from "../utils/contents.js";
 import { parseWorkflowDispatch } from "../utils/workflowDispatch.js";
 import { RUNS_TAB_LIMIT, useRecentWorkflows } from "../hooks/useRecentWorkflows.js";
-import type { BleephubWorkflow, BleephubWorkflowFile, WorkflowDispatchInput } from "../types.js";
+import type { BleephubWorkflowSummary, BleephubWorkflowFile, WorkflowDispatchInput } from "../types.js";
 import {
   PageTitle,
   Tabs,
@@ -122,7 +122,7 @@ function WorkflowsTab() {
   );
 }
 
-const runsCol = createColumnHelper<BleephubWorkflow>();
+const runsCol = createColumnHelper<BleephubWorkflowSummary>();
 
 function RunsTab() {
   const navigate = useNavigate();
@@ -167,7 +167,7 @@ function RunsTab() {
       header: "Jobs",
       cell: (info) => (
         <span className="tabular-nums" style={{ color: "var(--color-fg-muted)" }}>
-          {Object.keys(info.row.original.jobs).length}
+          {info.row.original.jobCount}
         </span>
       ),
     }),

@@ -142,6 +142,13 @@ func (rs *ReactionStore) DeleteParentsBatch(parentType string, parentIDs map[int
 	}
 }
 
+// CountReactions returns the total without constructing a reaction summary.
+func (rs *ReactionStore) CountReactions(parentType string, parentID int) int {
+	rs.Mu.RLock()
+	defer rs.Mu.RUnlock()
+	return len(rs.byParent[reactionParentKey(parentType, parentID)])
+}
+
 // SummarizeReactions computes the per-content counts and total for GitHub's
 // reactions{url, total_count, +1, ...} block.
 func (rs *ReactionStore) SummarizeReactions(parentType string, parentID int) map[string]interface{} {

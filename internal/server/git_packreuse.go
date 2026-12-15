@@ -97,12 +97,16 @@ func gitPackIndexObjects(ctx context.Context, source gitstore.PackSource, name s
 	if err != nil {
 		return nil, err
 	}
+	count, err := index.Count()
+	if err != nil {
+		return nil, err
+	}
 	iter, err := index.Entries()
 	if err != nil {
 		return nil, err
 	}
 	defer func() { _ = iter.Close() }()
-	objects := map[plumbing.Hash]bool{}
+	objects := make(map[plumbing.Hash]bool, count)
 	for {
 		entry, err := iter.Next()
 		if errors.Is(err, io.EOF) {
@@ -137,6 +141,12 @@ func gitSelectReusablePacks(packs []*gitStoredPack, plan *gitPackPlan) []*gitSto
 		if contained {
 			eligible = append(eligible, pack)
 		}
+	}
+	if len(eligible) == 1 {
+		if len(eligible[0].objects)*gitPackReuseCoverageOf >= len(plan.objects)*gitPackReuseCoverage {
+			return eligible
+		}
+		return nil
 	}
 	// Order by size then name for a deterministic selection.
 	sort.Slice(eligible, func(i, j int) bool {
@@ -175,10 +185,15 @@ func gitSelectReusablePacks(packs []*gitStoredPack, plan *gitPackPlan) []*gitSto
 // everything written — so the client always reads a pack this call built, never
 // a stored pack forwarded whole.
 func writeGitReusedPackfile(ctx context.Context, band *gitBandWriter, stor storer.EncodedObjectStorer, source gitstore.PackSource, packs []*gitStoredPack, plan *gitPackPlan) error {
-	reused := map[plumbing.Hash]bool{}
-	for _, pack := range packs {
-		for object := range pack.objects {
-			reused[object] = true
+	var reused map[plumbing.Hash]bool
+	if len(packs) == 1 {
+		reused = packs[0].objects
+	} else {
+		reused = make(map[plumbing.Hash]bool, len(plan.objects))
+		for _, pack := range packs {
+			for object := range pack.objects {
+				reused[object] = true
+			}
 		}
 	}
 	remainder := make([]plumbing.Hash, 0, len(plan.objects)-len(reused))

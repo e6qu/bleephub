@@ -1,5 +1,6 @@
 import type {
   BleephubWorkflow,
+  BleephubWorkflowSummary,
   BleephubWorkflowFile,
   BleephubDispatchRequest,
   BleephubRepo,
@@ -414,30 +415,12 @@ function mapWorkflowRun(repoFullName: string, run: GithubWorkflowRun, jobs: Gith
   };
 }
 
-/** Most recent workflow runs across every repo the viewer can see. There is no
- * cross-repo runs route, so the repo list plus one runs page per repo is
- * irreducible, and per-run job counts cost one request per run. Runs are merged and
- * trimmed to `limit` before fetching jobs, so job requests match what renders. */
-export async function fetchWorkflows(limit: number, signal?: AbortSignal): Promise<BleephubWorkflow[]> {
-  const repos = await fetchAllUserRepos(signal);
-  const perRepo = await Promise.all(
-    repos.map(async (repo) => {
-      const [owner, repoName] = splitRepoFullName(repo.full_name);
-      const runsPage = await fetchWorkflowRunsPage(owner, repoName, {}, undefined, signal);
-      return runsPage.items.map((run) => ({ repoFullName: repo.full_name, owner, repoName, run }));
-    }),
+export async function fetchWorkflows(limit: number, signal?: AbortSignal): Promise<BleephubWorkflowSummary[]> {
+  const runs = await fetchJSON<Omit<BleephubWorkflowSummary, "id">[]>(
+    `/ui-data/workflow-runs?limit=${limit}`,
+    signal,
   );
-  const newestFirst = perRepo
-    .flat()
-    .sort((a, b) => b.run.created_at.localeCompare(a.run.created_at))
-    .slice(0, limit);
-
-  return Promise.all(
-    newestFirst.map(async ({ repoFullName, owner, repoName, run }) => {
-      const jobsPage = await fetchRunJobs(owner, repoName, run.id, signal);
-      return mapWorkflowRun(repoFullName, run, jobsPage.items);
-    }),
-  );
+  return runs.map((run) => ({ ...run, id: workflowRouteID(run.repoFullName, run.runId) }));
 }
 
 export async function fetchWorkflowDetail(id: string, signal?: AbortSignal): Promise<BleephubWorkflow> {

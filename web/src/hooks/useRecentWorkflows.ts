@@ -3,7 +3,6 @@ import { fetchWorkflows, isForbidden, isRateLimited } from "../api.js";
 
 export const OVERVIEW_RUNS_LIMIT = 10;
 
-// Bounded because each row's job count costs a request; see fetchWorkflows.
 export const RUNS_TAB_LIMIT = 50;
 
 // Shared hook so both callers use the same key/poll interval. The limit is

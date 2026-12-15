@@ -59,7 +59,7 @@ test.describe("Error handling / fault injection", () => {
   });
 
   test("an injected 500 on the recent-workflows fetch leaves the console's counters intact", async ({ page }) => {
-    await page.route("**/api/v3/user/repos**", (route) =>
+    await page.route("**/ui-data/workflow-runs**", (route) =>
       route.fulfill({
         status: 500,
         contentType: "application/json",
@@ -70,8 +70,7 @@ test.describe("Error handling / fault injection", () => {
     await page.goto("/ui/operations");
     await page.waitForLoadState("networkidle");
 
-    // Only the recent-workflows table depends on the repo list, so counters
-    // must survive its failure while the table degrades on its own.
+    // The counters stay available when the recent-workflows table fails.
     await expect(page.getByText(/Failed to load workflows/i)).toBeVisible();
     await expect(page.getByText("Connected runners")).toBeVisible();
   });

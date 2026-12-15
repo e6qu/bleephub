@@ -54,7 +54,7 @@ export default defineConfig({
           if (id.includes("/libsodium-wrappers/")) return "vendor-crypto";
           if (id.includes("/highlight.js/")) return "vendor-hljs";
           if (id.includes("/yaml/")) return "vendor-yaml";
-          return "vendor-misc";
+          return undefined;
         },
       },
     },
@@ -64,6 +64,7 @@ export default defineConfig({
       "/internal": "http://localhost:5555",
       "/health": "http://localhost:5555",
       "/api": "http://localhost:5555",
+      "/ui-data": "http://localhost:5555",
       "/login": "http://localhost:5555",
       "/auth": "http://localhost:5555",
       "/settings": "http://localhost:5555",

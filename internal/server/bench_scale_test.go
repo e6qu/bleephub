@@ -61,6 +61,40 @@ func BenchmarkWorkflowRunListingScale(b *testing.B) {
 	}
 }
 
+// BenchmarkWorkflowOverview compares the server work for loading ten recent
+// runs across fifty repositories. The requests run in-process without network
+// latency, which isolates handler and serialization costs.
+func BenchmarkWorkflowOverview(b *testing.B) {
+	const repos, runs, limit = 50, 5000, 10
+	s, h, org, _ := benchServer(b, corpusConfig{repos: repos})
+	seedWorkflowRuns(s, org, repos, runs)
+
+	b.Run("repository-and-jobs-requests", func(b *testing.B) {
+		targets := []string{"/api/v3/user/repos?per_page=100"}
+		for i := range repos {
+			targets = append(targets, fmt.Sprintf("/api/v3/repos/%s/repo-%04d/actions/runs?per_page=30", org, i))
+		}
+		for i := runs - limit; i < runs; i++ {
+			targets = append(targets, fmt.Sprintf("/api/v3/repos/%s/repo-%04d/actions/runs/%d/jobs?per_page=100", org, i%repos, 1_000_000+i))
+		}
+		b.ReportAllocs()
+		for b.Loop() {
+			for _, target := range targets {
+				benchDo(b, h, http.MethodGet, target, "")
+			}
+		}
+		b.ReportMetric(float64(len(targets)), "requests/op")
+	})
+	b.Run("summary-request", func(b *testing.B) {
+		target := fmt.Sprintf("/ui-data/workflow-runs?limit=%d", limit)
+		b.ReportAllocs()
+		for b.Loop() {
+			benchDo(b, h, http.MethodGet, target, "")
+		}
+		b.ReportMetric(1, "requests/op")
+	})
+}
+
 // BenchmarkConcurrentIssueCreate is the write-contention benchmark. Many
 // goroutines create issues across many repos through the full handler stack, so
 // the run measures how the single global Store.Mu write lock (held across the

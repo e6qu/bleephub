@@ -1132,12 +1132,13 @@ func (s *Server) handleListAuthUserRepos(w http.ResponseWriter, r *http.Request)
 	opts.NoPaginate = true // REST handlers use paginateAndLink for Link headers
 
 	repos := s.filterReposForFineGrainedPAT(r, s.store.ListReposForAuthUser(user, opts))
+	repos = paginateAndLink(w, r, repos)
 	result := make([]map[string]interface{}, 0, len(repos))
 	base := s.baseURL(r)
 	for _, repo := range repos {
 		result = append(result, store.RepoToJSONForViewer(repo, s.store, base, user))
 	}
-	writeJSON(w, http.StatusOK, paginateAndLink(w, r, result))
+	writeJSON(w, http.StatusOK, result)
 }
 
 func (s *Server) handleListUserRepos(w http.ResponseWriter, r *http.Request) {
@@ -1153,13 +1154,14 @@ func (s *Server) handleListUserRepos(w http.ResponseWriter, r *http.Request) {
 	opts.Visibility = ""   // not applicable
 	opts.NoPaginate = true // REST handlers use paginateAndLink for Link headers
 	repos := s.store.ListReposForUser(user, opts)
+	repos = paginateAndLink(w, r, repos)
 	result := make([]map[string]interface{}, 0, len(repos))
 	base := s.baseURL(r)
 	viewer := ghUserFromContext(r.Context())
 	for _, repo := range repos {
 		result = append(result, store.RepoToJSONForViewer(repo, s.store, base, viewer))
 	}
-	writeJSON(w, http.StatusOK, paginateAndLink(w, r, result))
+	writeJSON(w, http.StatusOK, result)
 }
 
 func (s *Server) handleListOrgRepos(w http.ResponseWriter, r *http.Request) {
@@ -1174,13 +1176,14 @@ func (s *Server) handleListOrgRepos(w http.ResponseWriter, r *http.Request) {
 	opts.Affiliation = ""  // not applicable
 	opts.NoPaginate = true // REST handlers use paginateAndLink for Link headers
 	repos := s.filterReposForFineGrainedPAT(r, s.store.ListReposForOrg(org.Login, opts))
+	repos = paginateAndLink(w, r, repos)
 	result := make([]map[string]interface{}, 0, len(repos))
 	base := s.baseURL(r)
 	viewer := ghUserFromContext(r.Context())
 	for _, repo := range repos {
 		result = append(result, store.RepoToJSONForViewer(repo, s.store, base, viewer))
 	}
-	writeJSON(w, http.StatusOK, paginateAndLink(w, r, result))
+	writeJSON(w, http.StatusOK, result)
 }
 
 func repoListOptionsFromQuery(r *http.Request) store.RepoListOptions {

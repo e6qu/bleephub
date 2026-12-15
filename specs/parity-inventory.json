@@ -381,7 +381,7 @@
       },
       {
         "event": "watch",
-        "line": 1415,
+        "line": 1418,
         "producer": "emitWebhookEvent",
         "source": "internal/server/gh_repos_rest.go"
       },
@@ -19889,43 +19889,43 @@
         "source": "internal/server/gh_org_scim.go"
       },
       {
-        "line": 26,
+        "line": 27,
         "method": "GET",
         "path": "/api/v3/search/code",
         "source": "internal/server/gh_search.go"
       },
       {
-        "line": 28,
+        "line": 29,
         "method": "GET",
         "path": "/api/v3/search/commits",
         "source": "internal/server/gh_search.go"
       },
       {
-        "line": 24,
+        "line": 25,
         "method": "GET",
         "path": "/api/v3/search/issues",
         "source": "internal/server/gh_search.go"
       },
       {
-        "line": 29,
+        "line": 30,
         "method": "GET",
         "path": "/api/v3/search/labels",
         "source": "internal/server/gh_search.go"
       },
       {
-        "line": 25,
+        "line": 26,
         "method": "GET",
         "path": "/api/v3/search/repositories",
         "source": "internal/server/gh_search.go"
       },
       {
-        "line": 30,
+        "line": 31,
         "method": "GET",
         "path": "/api/v3/search/topics",
         "source": "internal/server/gh_search.go"
       },
       {
-        "line": 27,
+        "line": 28,
         "method": "GET",
         "path": "/api/v3/search/users",
         "source": "internal/server/gh_search.go"

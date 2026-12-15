@@ -3,8 +3,10 @@ package bleephub
 import (
 	"bytes"
 	"encoding/json"
+	"math"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -237,6 +239,15 @@ func TestPaginationBeyondRange(t *testing.T) {
 	json.NewDecoder(resp.Body).Decode(&issues)
 	if len(issues) != 0 {
 		t.Fatalf("expected 0 issues beyond range, got %d", len(issues))
+	}
+}
+
+func TestPaginationOffsetDoesNotWrapIntoExistingPage(t *testing.T) {
+	t.Parallel()
+	page := strconv.Itoa(math.MaxInt/2 + 3)
+	req := httptest.NewRequest(http.MethodGet, "/?per_page=4&page="+page, nil)
+	if got := paginateAndLink(httptest.NewRecorder(), req, make([]int, 20)); len(got) != 0 {
+		t.Fatalf("page %s returned %d rows, want an empty page", page, len(got))
 	}
 }
 

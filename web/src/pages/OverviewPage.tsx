@@ -5,7 +5,7 @@ import { useNavigate } from "react-router";
 import { fetchHealth, isForbidden, isRateLimited } from "../api.js";
 import { useMetricsData } from "../hooks/useMetricsData.js";
 import { OVERVIEW_RUNS_LIMIT, useRecentWorkflows } from "../hooks/useRecentWorkflows.js";
-import type { BleephubWorkflow } from "../types.js";
+import type { BleephubWorkflowSummary } from "../types.js";
 import { PageTitle, StatCard, SectionLabel } from "../components/ui.js";
 import { OperatorOnlyStats } from "../components/OperatorOnly.js";
 
@@ -16,7 +16,7 @@ const STAT_TITLES = [
   "Job dispatches",
 ];
 
-const col = createColumnHelper<BleephubWorkflow>();
+const col = createColumnHelper<BleephubWorkflowSummary>();
 
 export function OverviewPage() {
   const navigate = useNavigate();
@@ -65,7 +65,7 @@ export function OverviewPage() {
       header: "Jobs",
       cell: (info) => (
         <span className="tabular-nums" style={{ color: "var(--color-fg-muted)" }}>
-          {Object.keys(info.row.original.jobs).length}
+          {info.row.original.jobCount}
         </span>
       ),
     }),

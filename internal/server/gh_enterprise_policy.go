@@ -324,6 +324,10 @@ func (s *Server) enforceEnterpriseIPAllowList(pattern string, next http.HandlerF
 	if !strings.Contains(pattern, " /api/") {
 		return next
 	}
+	return s.enforceIPAllowLists(next)
+}
+
+func (s *Server) enforceIPAllowLists(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if s.enterpriseIPAllowListRejects(r) {
 			// Do not echo the refused address: it is attacker-controlled request
