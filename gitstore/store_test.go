@@ -343,11 +343,17 @@ func TestAListingFollowsEveryPage(t *testing.T) {
 func TestOpenS3ReachesAnEndpointByURL(t *testing.T) {
 	fake := newFakeS3(t)
 	store, err := OpenS3(context.Background(), fake.URL(), "bucket", "prefix", Options{
-		Credentials: credentials.NewStaticV4("fake", "fake", ""),
-		CacheDir:    t.TempDir(),
+		Credentials:       credentials.NewStaticV4("fake", "fake", ""),
+		CacheDir:          t.TempDir(),
+		CacheBytes:        -1,
+		MemoryCacheBytes:  -1,
+		DecodedCacheBytes: -1,
 	})
 	if err != nil {
 		t.Fatalf("open: %v", err)
+	}
+	if opts := store.shared.opts; opts.CacheBytes != 0 || opts.MemoryCacheBytes != 0 || opts.DecodedCacheBytes != 0 {
+		t.Fatalf("OpenS3 re-enabled disabled caches: %+v", opts)
 	}
 	stor, err := store.Repository(testRepo)
 	if err != nil {

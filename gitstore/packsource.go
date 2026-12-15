@@ -81,11 +81,14 @@ func (r *repository) readPackStream(ctx context.Context, name string, consume fu
 
 	var consumeErr error
 	err = r.shared.call(ctx, packStreamTimeout, func(ctx context.Context) error {
-		body, _, err := r.shared.bucket.GetRange(ctx, extents.key, 0, extents.size)
+		body, info, err := r.shared.bucket.GetRange(ctx, extents.key, 0, extents.size)
 		if err != nil {
 			return err
 		}
 		defer func() { _ = body.Close() }()
+		if info.Size != extents.size {
+			return fmt.Errorf("bucket reported %d bytes, manifest lists %d", info.Size, extents.size)
+		}
 		stream := &packStreamReader{body: io.LimitedReader{R: body, N: extents.size}}
 		consumeErr = consume(stream)
 		// A downstream write error belongs to the clone, not the bucket.

@@ -68,6 +68,15 @@ func TestStoredPackStreamsFromBucketAfterScratchLoss(t *testing.T) {
 	if _, err := os.Stat(scratch); !errors.Is(err, os.ErrNotExist) {
 		t.Fatalf("read recreated disposable scratch: %v", err)
 	}
+
+	fake.Put(key, want[:len(want)-1])
+	err = ReadStoredPack(t.Context(), fresh, pack, func(io.Reader) error {
+		t.Fatal("started copying a pack with a size that disagrees with the manifest")
+		return nil
+	})
+	if err == nil || !strings.Contains(err.Error(), "manifest lists") {
+		t.Fatalf("stream of truncated pack: %v", err)
+	}
 }
 
 // TestRangedReadsTransferOnlyTheExtentTouched is the read-amplification claim:
