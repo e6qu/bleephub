@@ -466,10 +466,17 @@ jobs:
           BLEEPHUB_GITSTORE_MEMORY_CACHE_BYTES: '4194304'
           BLEEPHUB_GITSTORE_DECODED_CACHE_BYTES: '16777216'
           BLEEPHUB_GITSTORE_MULTIPART_BYTES: '8388608'
-        run: >-
-          cd gitstore/bench && go run . -level git -git-drivers bleephub
-          -files 1800 -file-lines 240 -commits 24 -pushes 4 -changes 12
-          -runs 1 -parallel 2
+        run: |
+          cd gitstore/bench
+          go run . -level git -git-drivers bleephub \
+            -files 6000 -file-lines 400 -commits 24 -pushes 4 -changes 12 \
+            -runs 1 -parallel 2 -json "$RUNNER_TEMP/large-git.json"
+          # Keep the fixture big enough to exceed the cache and multipart limits.
+          jq -e '
+            .initial_pack_bytes >= (16 * 1024 * 1024)
+            and any(.results[]; .scenario == "push-initial" and .s3.Multipart > 0)
+            and any(.results[]; .scenario == "clone-cold" and .pack_bytes >= (16 * 1024 * 1024))
+          ' "$RUNNER_TEMP/large-git.json"
 
   images:
     name: Release images
