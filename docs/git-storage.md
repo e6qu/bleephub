@@ -183,6 +183,8 @@ nothing is arbitrated by a lock.
   is folded into the cache key so a reconfigured replica never confuses them.
   Concurrent fetches of one extent are one request, so a replica that starts
   cold under load downloads each extent once rather than once per clone.
+  With the disk tier disabled, pack reuse streams packs larger than the memory
+  tier directly from the bucket, without filling the cache with sequential data.
   When a small pack may hold an object, the filter in a larger pack's footer
   range can move that larger index to the end of the search. An exact fallback
   still checks deferred indexes if the other packs miss.

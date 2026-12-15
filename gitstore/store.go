@@ -49,8 +49,9 @@ type storeShared struct {
 	// chunkFetch coalesces concurrent fetches of one pack extent. A replica that
 	// starts cold under load has every clone ask for the same extents at once;
 	// without this each of them pays for its own copy of identical bytes.
-	chunkFetch singleflight.Group
-	decoded    decodedCache
+	chunkFetch          singleflight.Group
+	decoded             decodedCache
+	memoryOnlyPackCache *packDiskCache
 }
 
 // Open returns the store of repositories kept under prefix in bucket. Of opts,
@@ -58,16 +59,22 @@ type storeShared struct {
 // belong to whoever built the bucket, and are not consulted here.
 func Open(bucket objstore.Bucket, prefix string, opts Options) *Store {
 	opts = opts.resolved()
+	var memoryOnlyPackCache *packDiskCache
+	if opts.CacheBytes == 0 && opts.MemoryCacheBytes > 0 {
+		memoryOnlyPackCache = newPackDiskCache("", 0)
+		memoryOnlyPackCache.memoryLimit = opts.MemoryCacheBytes
+	}
 	return &Store{
 		prefix: prefix,
 		shared: &storeShared{
-			bucket:       bucket,
-			opts:         opts,
-			breaker:      newS3Breaker(opts.BreakerThreshold, opts.BreakerCooldown),
-			now:          time.Now,
-			baseCtx:      context.Background(),
-			repositories: map[string]*repository{},
-			decoded:      decodedCache{limit: opts.DecodedCacheBytes},
+			bucket:              bucket,
+			opts:                opts,
+			breaker:             newS3Breaker(opts.BreakerThreshold, opts.BreakerCooldown),
+			now:                 time.Now,
+			baseCtx:             context.Background(),
+			repositories:        map[string]*repository{},
+			decoded:             decodedCache{limit: opts.DecodedCacheBytes},
+			memoryOnlyPackCache: memoryOnlyPackCache,
 		},
 	}
 }
@@ -77,10 +84,10 @@ func Open(bucket objstore.Bucket, prefix string, opts Options) *Store {
 // above which an upload goes in parts, opts.MultipartBytes, is also the size of
 // those parts.
 func OpenS3(_ context.Context, endpoint, bucket, prefix string, opts Options) (*Store, error) {
-	opts = opts.resolved()
+	region := opts.resolved().Region
 	driver, err := objstore.NewS3(bucket, objstore.S3Options{
 		Endpoint:    endpoint,
-		Region:      opts.Region,
+		Region:      region,
 		Credentials: opts.Credentials,
 		Transport:   opts.Transport,
 		PartBytes:   opts.UploadPieceBytes(),

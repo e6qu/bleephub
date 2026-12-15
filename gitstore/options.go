@@ -33,11 +33,14 @@ type Options struct {
 	// large and one blob lookup drags megabytes across the wire. Zero selects
 	// 4 MiB.
 	ChunkBytes int64
-	// CacheDir holds the local pack-extent cache and compaction staging. Empty
-	// selects a directory under os.TempDir. Stores naming the same directory
-	// share one cache, sized by whichever referenced it first.
+	// CacheDir holds the local pack-extent cache. Empty selects a directory
+	// under os.TempDir. Stores naming the same directory share one disk cache.
 	CacheDir string
-	// CacheBytes bounds the on-disk pack cache. Zero selects 8 GiB.
+	// StagingDir holds temporary pack files during push and compaction. Empty
+	// selects a staging subdirectory under CacheDir.
+	StagingDir string
+	// CacheBytes bounds the on-disk pack cache. Zero selects 8 GiB; negative
+	// disables the disk tier.
 	CacheBytes int64
 	// MemoryCacheBytes bounds the in-memory tier of the pack cache. Zero
 	// selects 256 MiB; negative disables the tier.
@@ -103,8 +106,14 @@ func (o Options) resolved() Options {
 	if o.CacheDir == "" {
 		o.CacheDir = filepath.Join(os.TempDir(), "gitstore-cache")
 	}
-	if o.CacheBytes <= 0 {
+	if o.StagingDir == "" {
+		o.StagingDir = filepath.Join(o.CacheDir, "staging")
+	}
+	switch {
+	case o.CacheBytes == 0:
 		o.CacheBytes = defaultPackCacheBytes
+	case o.CacheBytes < 0:
+		o.CacheBytes = 0
 	}
 	switch {
 	case o.MemoryCacheBytes == 0:

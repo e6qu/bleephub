@@ -164,7 +164,8 @@ The library never reads the process environment. Everything is an
 |---|---|---|
 | `Region`, `Credentials`, `Transport` | `us-east-1`, AWS env chain, client default | The connection. A harness wraps `Transport` to count requests. |
 | `ChunkBytes` | 4 MiB | Extent size of ranged pack reads. |
-| `CacheDir`, `CacheBytes` | under `os.TempDir`, 8 GiB | On-disk pack cache and compaction staging. |
+| `CacheDir`, `CacheBytes` | under `os.TempDir`, 8 GiB | On-disk pack extents. A negative budget disables the disk tier. |
+| `StagingDir` | `staging` under `CacheDir` | Disposable space for in-progress push and compaction pack files. |
 | `MemoryCacheBytes` | 256 MiB | In-memory tier of the pack cache. Negative disables it. |
 | `DecodedCacheBytes` | 96 MiB | One budget for decoded Git objects across all repositories and push transactions in a store. Negative disables it. |
 | `IndexFreshness` | 250ms | How far a read may lag another replica's write: how long the manifest held may answer reads of references, and "absent" for an object, before the store is asked again. Negative revalidates on every read of a reference and every miss. A write never relies on it. |

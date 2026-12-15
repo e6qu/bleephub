@@ -692,7 +692,8 @@ func NewPersistence() (*Persistence, error) {
 	}
 
 	var db *sql.DB
-	if addresses := strings.TrimSpace(os.Getenv("BLEEPHUB_DQLITE_SERVERS")); addresses != "" {
+	addresses := strings.TrimSpace(os.Getenv("BLEEPHUB_DQLITE_SERVERS"))
+	if addresses != "" {
 		db, err = OpenDqlite(addresses)
 	} else {
 		db, err = OpenSQLite(dataDir)
@@ -701,7 +702,7 @@ func NewPersistence() (*Persistence, error) {
 		return nil, err
 	}
 	dialect := SqliteDialect
-	if os.Getenv("BLEEPHUB_DQLITE_SERVERS") != "" {
+	if addresses != "" {
 		dialect.Name = "dqlite"
 	}
 	if err := migrateSchema(db, dialect); err != nil {

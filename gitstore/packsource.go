@@ -11,6 +11,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/format/idxfile"
@@ -44,6 +45,72 @@ type StoredPack struct {
 type PackReader interface {
 	io.ReaderAt
 	io.Closer
+}
+
+// ReadStoredPack opens a stored pack for a sequential scan. The reader is valid
+// for the duration of consume, which may stop before the pack's checksum.
+func ReadStoredPack(ctx context.Context, source PackSource, pack StoredPack, consume func(io.Reader) error) error {
+	if source, ok := source.(interface {
+		readPackStream(context.Context, string, func(io.Reader) error) error
+	}); ok {
+		return source.readPackStream(ctx, pack.Name, consume)
+	}
+	reader, err := source.OpenPack(ctx, pack.Name)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = reader.Close() }()
+	return consume(io.NewSectionReader(reader, 0, pack.Size))
+}
+
+const packStreamTimeout = 30 * time.Minute
+
+// readPackStream uses one streamed request when a sequential scan would churn
+// through the entire memory cache. Random access still uses bounded extents.
+func (r *repository) readPackStream(ctx context.Context, name string, consume func(io.Reader) error) error {
+	pack, err := r.storedPack(name)
+	if err != nil {
+		return err
+	}
+	extents := pack.pack
+	if r.shared.opts.CacheBytes > 0 || extents.size <= r.shared.opts.MemoryCacheBytes {
+		file := newPackFile(extents, pack.name+".pack")
+		defer func() { _ = file.Close() }()
+		return consume(file)
+	}
+
+	var consumeErr error
+	err = r.shared.call(ctx, packStreamTimeout, func(ctx context.Context) error {
+		body, _, err := r.shared.bucket.GetRange(ctx, extents.key, 0, extents.size)
+		if err != nil {
+			return err
+		}
+		defer func() { _ = body.Close() }()
+		stream := &packStreamReader{body: io.LimitedReader{R: body, N: extents.size}}
+		consumeErr = consume(stream)
+		// A downstream write error belongs to the clone, not the bucket.
+		return stream.err
+	})
+	if err != nil {
+		return fmt.Errorf("stream stored pack %s: %w", name, err)
+	}
+	return consumeErr
+}
+
+type packStreamReader struct {
+	body io.LimitedReader
+	err  error
+}
+
+func (r *packStreamReader) Read(p []byte) (int, error) {
+	n, err := r.body.Read(p)
+	if errors.Is(err, io.EOF) && r.body.N > 0 {
+		err = io.ErrUnexpectedEOF
+	}
+	if err != nil && !errors.Is(err, io.EOF) {
+		r.err = err
+	}
+	return n, err
 }
 
 // validPackName reports whether name is a pack's base name and nothing else: it

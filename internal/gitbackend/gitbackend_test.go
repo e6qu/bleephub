@@ -15,7 +15,7 @@ import (
 func clearTunables(t *testing.T) {
 	t.Helper()
 	for _, name := range []string{
-		"BLEEPHUB_GITSTORE_CHUNK_BYTES", "BLEEPHUB_GITSTORE_CACHE_DIR", "BLEEPHUB_GITSTORE_CACHE_BYTES",
+		"BLEEPHUB_GITSTORE_CHUNK_BYTES", "BLEEPHUB_GITSTORE_CACHE_DIR", "BLEEPHUB_GITSTORE_CACHE_BYTES", "BLEEPHUB_GITSTORE_STAGING_DIR",
 		"BLEEPHUB_GITSTORE_MEMORY_CACHE_BYTES", "BLEEPHUB_GITSTORE_DECODED_CACHE_BYTES", "BLEEPHUB_GITSTORE_INDEX_FRESHNESS",
 		"BLEEPHUB_GITSTORE_COMPACT_AFTER_PACKS", "BLEEPHUB_GITSTORE_MULTIPART_BYTES",
 		"BLEEPHUB_OBJECT_STORE_BREAKER_THRESHOLD", "BLEEPHUB_OBJECT_STORE_BREAKER_COOLDOWN_MS",
@@ -41,7 +41,7 @@ func TestOptionsFromEnvLeavesUnsetTunablesToTheLibrary(t *testing.T) {
 	if opts.Region != "" {
 		t.Fatalf("region = %q: how the store is reached is not a tunable", opts.Region)
 	}
-	if filepath.Base(opts.CacheDir) != "bleephub-gitstore-cache" {
+	if filepath.Base(opts.CacheDir) != "bleephub-gitstore-cache" || opts.StagingDir != "" {
 		t.Fatalf("cache dir = %q, want bleephub's own directory under the temp dir", opts.CacheDir)
 	}
 }
@@ -50,6 +50,7 @@ func TestOptionsFromEnvParsesEveryTunable(t *testing.T) {
 	clearTunables(t)
 	t.Setenv("BLEEPHUB_GITSTORE_CHUNK_BYTES", "1048576")
 	t.Setenv("BLEEPHUB_GITSTORE_CACHE_DIR", "/var/cache/packs")
+	t.Setenv("BLEEPHUB_GITSTORE_STAGING_DIR", "/var/tmp/packs")
 	t.Setenv("BLEEPHUB_GITSTORE_CACHE_BYTES", "2048")
 	t.Setenv("BLEEPHUB_GITSTORE_MEMORY_CACHE_BYTES", "1024")
 	t.Setenv("BLEEPHUB_GITSTORE_DECODED_CACHE_BYTES", "4096")
@@ -63,7 +64,7 @@ func TestOptionsFromEnvParsesEveryTunable(t *testing.T) {
 	if err != nil {
 		t.Fatalf("valid settings are an error: %v", err)
 	}
-	if opts.ChunkBytes != 1048576 || opts.CacheDir != "/var/cache/packs" || opts.CacheBytes != 2048 ||
+	if opts.ChunkBytes != 1048576 || opts.CacheDir != "/var/cache/packs" || opts.StagingDir != "/var/tmp/packs" || opts.CacheBytes != 2048 ||
 		opts.MemoryCacheBytes != 1024 || opts.DecodedCacheBytes != 4096 || opts.IndexFreshness != 2*time.Second || opts.CompactAfterPacks != 500 ||
 		opts.MultipartBytes != 8388608 || opts.BreakerThreshold != 9 || opts.BreakerCooldown != 1500*time.Millisecond {
 		t.Fatalf("parsed options = %+v", opts)
@@ -76,6 +77,7 @@ func TestOptionsFromEnvParsesEveryTunable(t *testing.T) {
 // would silently re-enable what the operator turned off.
 func TestOptionsFromEnvTranslatesZeroToOff(t *testing.T) {
 	clearTunables(t)
+	t.Setenv("BLEEPHUB_GITSTORE_CACHE_BYTES", "0")
 	t.Setenv("BLEEPHUB_GITSTORE_MEMORY_CACHE_BYTES", "0")
 	t.Setenv("BLEEPHUB_GITSTORE_DECODED_CACHE_BYTES", "0")
 	t.Setenv("BLEEPHUB_GITSTORE_INDEX_FRESHNESS", "0")
@@ -86,7 +88,7 @@ func TestOptionsFromEnvTranslatesZeroToOff(t *testing.T) {
 	if err != nil {
 		t.Fatalf("turning tunables off is an error: %v", err)
 	}
-	if opts.MemoryCacheBytes >= 0 || opts.DecodedCacheBytes >= 0 || opts.IndexFreshness >= 0 || opts.CompactAfterPacks >= 0 || opts.BreakerThreshold >= 0 {
+	if opts.CacheBytes >= 0 || opts.MemoryCacheBytes >= 0 || opts.DecodedCacheBytes >= 0 || opts.IndexFreshness >= 0 || opts.CompactAfterPacks >= 0 || opts.BreakerThreshold >= 0 {
 		t.Fatalf("a tunable set to 0 was not translated to the library's off: %+v", opts)
 	}
 }

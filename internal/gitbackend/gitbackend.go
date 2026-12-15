@@ -277,7 +277,8 @@ func OptionsFromEnv() (gitstore.Options, error) {
 	opts := gitstore.Options{
 		ChunkBytes:        sized("BLEEPHUB_GITSTORE_CHUNK_BYTES"),
 		CacheDir:          packCacheDir(),
-		CacheBytes:        sized("BLEEPHUB_GITSTORE_CACHE_BYTES"),
+		StagingDir:        os.Getenv("BLEEPHUB_GITSTORE_STAGING_DIR"),
+		CacheBytes:        zeroIsOff(count("BLEEPHUB_GITSTORE_CACHE_BYTES")),
 		MemoryCacheBytes:  zeroIsOff(count("BLEEPHUB_GITSTORE_MEMORY_CACHE_BYTES")),
 		DecodedCacheBytes: zeroIsOff(count("BLEEPHUB_GITSTORE_DECODED_CACHE_BYTES")),
 		MultipartBytes:    sized("BLEEPHUB_GITSTORE_MULTIPART_BYTES"),

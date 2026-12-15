@@ -343,6 +343,9 @@ func NewServer(addr string, logger zerolog.Logger, options ...ServerOption) *Ser
 		}
 	}
 	dataDir := os.Getenv("BLEEPHUB_DATA_DIR")
+	if err := validateDisposableDisk(); err != nil {
+		logger.Fatal().Err(err).Msg("invalid replica storage configuration")
+	}
 	byteStore, err := store.NewActionsByteStoreFromEnv(context.Background())
 	if err != nil {
 		logger.Fatal().Err(err).Msg("failed to open the object store the environment configures")
@@ -417,6 +420,30 @@ func NewServer(addr string, logger zerolog.Logger, options ...ServerOption) *Ser
 	s.seedPrimaryEnterprise()
 	s.registerRoutes()
 	return s
+}
+
+func validateDisposableDisk() error {
+	flag := os.Getenv("BLEEPHUB_DISPOSABLE_DISK")
+	if flag == "" {
+		return nil
+	}
+	enabled, err := strconv.ParseBool(flag)
+	if err != nil {
+		return fmt.Errorf("BLEEPHUB_DISPOSABLE_DISK: %w", err)
+	}
+	if !enabled {
+		return nil
+	}
+	if gitbackend.GitDataDir() != "" {
+		return errors.New("BLEEPHUB_DISPOSABLE_DISK forbids BLEEPHUB_GIT_DIR; use BLEEPHUB_GIT_BUCKET for durable repositories")
+	}
+	if os.Getenv("BLEEPHUB_DATA_DIR") != "" {
+		return errors.New("BLEEPHUB_DISPOSABLE_DISK forbids BLEEPHUB_DATA_DIR; use BLEEPHUB_OBJECT_BUCKET for durable byte storage")
+	}
+	if os.Getenv("BLEEPHUB_PERSIST") == "true" && strings.TrimSpace(os.Getenv("BLEEPHUB_DQLITE_SERVERS")) == "" {
+		return errors.New("BLEEPHUB_DISPOSABLE_DISK with BLEEPHUB_PERSIST=true requires remote BLEEPHUB_DQLITE_SERVERS")
+	}
+	return nil
 }
 
 func validatePersistentServerStorage(serviceByteStoreReady bool) error {

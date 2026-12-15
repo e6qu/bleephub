@@ -69,6 +69,9 @@ const (
 // whichever referenced it first.
 func (s *storeShared) packCache() *packDiskCache {
 	opts := s.opts
+	if opts.CacheBytes == 0 {
+		return s.memoryOnlyPackCache
+	}
 	if cached, ok := packCaches.Load(opts.CacheDir); ok {
 		return cached.(*packDiskCache)
 	}
@@ -153,6 +156,9 @@ func (c *packDiskCache) load(bucket, key string, chunkSize, chunk int64) []byte 
 	name := cacheKey(bucket, key, chunkSize, chunk)
 	if data := c.hotLoad(name); data != nil {
 		return data
+	}
+	if c.limit == 0 {
+		return nil
 	}
 	c.mu.Lock()
 	if err := c.initLocked(); err != nil {

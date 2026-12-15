@@ -604,10 +604,9 @@ func (b *builtPack) describe(staged *os.File, layout packLayout, bases storer.En
 	return nil
 }
 
-// compactionScratchDir stages a pack while it is built. Staging shares the
-// cache directory but is excluded from eviction until the upload finishes.
+// compactionScratchDir stages a pack while it is built, outside cache eviction.
 func (r *repository) compactionScratchDir() (string, error) {
-	dir := filepath.Join(r.shared.opts.CacheDir, "staging")
+	dir := r.shared.opts.StagingDir
 	if err := os.MkdirAll(dir, 0o750); err != nil {
 		return "", fmt.Errorf("compaction staging directory: %w", err)
 	}
@@ -686,12 +685,15 @@ func (r *repository) putObject(ctx context.Context, key string, body []byte) err
 }
 
 func (r *repository) seedPackCache(extents packExtents, built *builtPack) {
+	cache := r.shared.packCache()
+	if cache == nil || (cache.limit == 0 && extents.size > cache.memoryLimit) {
+		return
+	}
 	file, err := built.open()
 	if err != nil {
 		return
 	}
 	defer func() { _ = file.Close() }()
-	cache := r.shared.packCache()
 	chunkSize := r.shared.opts.ChunkBytes
 	for chunk := int64(0); ; chunk++ {
 		// Each chunk needs its own buffer: an admitted chunk is shared with later
@@ -711,6 +713,9 @@ func (r *repository) seedPackCache(extents packExtents, built *builtPack) {
 // pack.
 func (r *repository) seedCache(extents packExtents, body []byte) {
 	cache := r.shared.packCache()
+	if cache == nil || (cache.limit == 0 && int64(len(body)) > cache.memoryLimit) {
+		return
+	}
 	chunkSize := r.shared.opts.ChunkBytes
 	for chunk, start := int64(0), int64(0); start < int64(len(body)); chunk, start = chunk+1, start+chunkSize {
 		end := min(start+chunkSize, int64(len(body)))
