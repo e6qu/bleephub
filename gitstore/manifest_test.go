@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"runtime"
 	"strings"
 	"sync"
@@ -752,6 +753,9 @@ func pushThrough(t *testing.T, stor *repository, pack []byte) PushTransaction {
 // objects — which is what lets a server decide a push before accepting it.
 func TestAPushIsOneCommit(t *testing.T) {
 	fake := newFakeS3(t)
+	fake.opts.CacheBytes = -1
+	fake.opts.MemoryCacheBytes = -1
+	fake.opts.StagingDir = t.TempDir()
 	stor := testPackedStorage(t, fake)
 	if err := Init(stor); err != nil {
 		t.Fatalf("init: %v", err)
@@ -761,6 +765,9 @@ func TestAPushIsOneCommit(t *testing.T) {
 
 	before := fake.Snapshot()
 	push := pushThrough(t, stor, pack)
+	defer push.Abort()
+	release := RetainPushStaging(push)
+	defer release()
 	if _, err := push.EncodedObject(plumbing.CommitObject, tip); err != nil {
 		t.Fatalf("the transaction cannot read the commit it was sent: %v", err)
 	}
@@ -773,8 +780,15 @@ func TestAPushIsOneCommit(t *testing.T) {
 	if err != nil || refusals[0] != nil {
 		t.Fatalf("commit: %v, %v", err, refusals)
 	}
-	if spent := fake.Snapshot().Sub(before); spent.Put != 3 {
-		t.Fatalf("a push should write its pack, its sidecar and the manifest once: %s", spent)
+	if _, err := stor.EncodedObject(plumbing.AnyObject, hashes[0]); err != nil {
+		t.Fatalf("post-commit reader cannot read the new pack: %v", err)
+	}
+	if spent := fake.Snapshot().Sub(before); spent.Put != 3 || spent.GetRanged != 0 {
+		t.Fatalf("a push should write its pack, sidecar and manifest without re-reading the pack: %s", spent)
+	}
+	release()
+	if files, err := os.ReadDir(fake.opts.StagingDir); err != nil || len(files) != 0 {
+		t.Fatalf("staging directory after release: %v, %v", files, err)
 	}
 	stored := storedManifest(t, fake)
 	if len(stored.Packs) != 1 || stored.Packs[0].Source != packSourcePush || stored.Packs[0].Objects != len(hashes) || stored.Sequence != 2 {

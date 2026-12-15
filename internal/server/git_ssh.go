@@ -294,14 +294,9 @@ func (s *Server) runGitSSHService(channel ssh.Channel, service, owner, repoName 
 	if err != nil {
 		return err
 	}
-	outcome, err := s.applyGitReceivePack(ctx, target, request)
+	outcome, err := s.applyGitReceivePack(ctx, target, request, user, s.externalURL)
 	if err != nil {
 		return err
-	}
-	if target.wiki {
-		s.afterWikiReceivePack(repo, user, outcome.applied, s.externalURL)
-	} else {
-		s.afterGitReceivePack(repo, user, outcome.applied, s.externalURL)
 	}
 	return writeGitReceivePackResponse(channel, request, outcome)
 }

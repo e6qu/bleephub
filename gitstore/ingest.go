@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"sync/atomic"
 
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/format/idxfile"
@@ -53,7 +54,7 @@ func (d *dirStorer) PackfileWriter() (io.WriteCloser, error) {
 	if err != nil {
 		return nil, err
 	}
-	return startPackIngest(spool, built, func(layout packLayout) error {
+	return startPackIngest(spool, built, func(_ *packIngest, layout packLayout) error {
 		index, checksum, err := indexPack(spool, layout, d)
 		if err != nil {
 			return fmt.Errorf("index local push: %w", err)
@@ -112,19 +113,23 @@ func (d *dirStorer) installPack(built *builtPack, name string, index *idxfile.Me
 // references one call at a time — imports, the API, the wiki. A push goes
 // through BeginPush instead, so that its pack and its references are one commit.
 func (r *repository) PackfileWriter() (io.WriteCloser, error) {
-	return r.newPackIngest(r, func(uploaded *uploadedPack) error {
+	return r.newPackIngest(r, false, func(uploaded *uploadedPack, _ *packIngest) error {
 		return r.commitPack(uploaded, packSourceWrite)
 	})
 }
 
 // newPackIngest starts receiving a pack. uploaded is called once the pack is in
 // the store, and not at all for a packfile that held no objects.
-func (r *repository) newPackIngest(bases storer.EncodedObjectStorer, uploaded func(*uploadedPack) error) (*packIngest, error) {
+func (r *repository) newPackIngest(bases storer.EncodedObjectStorer, quarantine bool, uploaded func(*uploadedPack, *packIngest) error) (*packIngest, error) {
 	spool, built, err := r.stagePack("ingest-*.pack")
 	if err != nil {
 		return nil, err
 	}
-	return startPackIngest(spool, built, func(layout packLayout) error {
+	if quarantine {
+		built.stagedReader = new(atomic.Pointer[os.File])
+		built.stagedReader.Store(spool)
+	}
+	return startPackIngest(spool, built, func(ingest *packIngest, layout packLayout) error {
 		if err := built.describe(spool, layout, bases); err != nil {
 			return fmt.Errorf("store pushed pack: %w", err)
 		}
@@ -135,11 +140,11 @@ func (r *repository) newPackIngest(bases storer.EncodedObjectStorer, uploaded fu
 		if err != nil {
 			return err
 		}
-		return uploaded(published)
+		return uploaded(published, ingest)
 	}), nil
 }
 
-func startPackIngest(spool *os.File, built *builtPack, publish func(packLayout) error) *packIngest {
+func startPackIngest(spool *os.File, built *builtPack, publish func(*packIngest, packLayout) error) *packIngest {
 	reader, writer := io.Pipe()
 	ingest := &packIngest{spool: spool, built: built, publish: publish, scan: writer, layout: make(chan packLayout, 1)}
 	go func() {
@@ -202,13 +207,17 @@ func parsePackInto(pack io.Reader, into storer.EncodedObjectStorer) error {
 type packIngest struct {
 	spool   *os.File
 	built   *builtPack
-	publish func(packLayout) error
+	publish func(*packIngest, packLayout) error
 	wrote   int64
+	closed  bool
 	scan    *io.PipeWriter
 	layout  chan packLayout
 }
 
 func (i *packIngest) Write(p []byte) (int, error) {
+	if i.closed {
+		return 0, os.ErrClosed
+	}
 	n, err := i.spool.Write(p)
 	i.wrote += int64(n)
 	if err != nil {
@@ -221,13 +230,25 @@ func (i *packIngest) Write(p []byte) (int, error) {
 }
 
 func (i *packIngest) Close() error {
-	defer i.built.cleanup()
-	defer func() { _ = i.spool.Close() }()
+	if i.closed {
+		return os.ErrClosed
+	}
+	i.closed = true
+	defer func() {
+		// Once published, a push transaction can take ownership of the spool.
+		if i.spool != nil {
+			if i.built.stagedReader != nil {
+				i.built.stagedReader.Store(nil)
+			}
+			_ = i.spool.Close()
+			i.built.cleanup()
+		}
+	}()
 	_ = i.scan.Close()
 	layout := <-i.layout
 	if i.wrote == 0 {
 		// The caller reports an empty packfile; there is nothing to publish.
 		return nil
 	}
-	return i.publish(layout)
+	return i.publish(i, layout)
 }

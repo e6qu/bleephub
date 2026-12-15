@@ -166,7 +166,8 @@ nothing is arbitrated by a lock.
   expected old value, in one swap. So a pushed pack is never visible unless the
   push's reference updates were accepted (git's quarantine rule), an `atomic`
   push is atomic because it is one write, and a refused push leaves only an
-  upload for a later sweep. Every other caller — the REST git-database
+  upload for a later sweep. The receiving replica reuses the temporary pack
+  for validation and push bookkeeping, then releases it. Every other caller — the REST git-database
   endpoints, web edits, the wiki, imports — writes objects and then calls
   `SetReference` / `CheckAndSetReference`, and that swap carries the pack of
   what it wrote.

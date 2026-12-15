@@ -474,7 +474,7 @@ jobs:
           # Keep the fixture big enough to exceed the cache and multipart limits.
           jq -e '
             .initial_pack_bytes >= (16 * 1024 * 1024)
-            and any(.results[]; .scenario == "push-initial" and .s3.Multipart > 0)
+            and any(.results[]; .scenario == "push-initial" and .s3.Multipart > 0 and .s3.BytesDown < (16 * 1024 * 1024))
             and any(.results[]; .scenario == "clone-cold" and .pack_bytes >= (16 * 1024 * 1024))
           ' "$RUNNER_TEMP/large-git.json"
 

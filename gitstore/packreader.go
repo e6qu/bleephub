@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"sync"
+	"sync/atomic"
 
 	"github.com/go-git/go-billy/v5"
 )
@@ -24,6 +25,8 @@ type packExtents struct {
 	shared *storeShared
 	key    string
 	size   int64
+	// staged is optional and is cleared when the push releases the spool.
+	staged *atomic.Pointer[os.File]
 }
 
 // extent returns one extent, from the shared cache or the object store.
@@ -147,6 +150,15 @@ func (f *packFile) readAtLocked(p []byte, off int64) (int, error) {
 	}
 	if off >= size {
 		return 0, io.EOF
+	}
+	if f.extents.staged != nil {
+		if staged := f.extents.staged.Load(); staged != nil {
+			// A read can race with the end of the push. The bytes were
+			// uploaded before the spool was offered to readers.
+			if n, err := staged.ReadAt(p, off); !errors.Is(err, os.ErrClosed) {
+				return n, err
+			}
+		}
 	}
 	chunkSize := f.extents.shared.opts.ChunkBytes
 	read := 0

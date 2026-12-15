@@ -335,7 +335,7 @@ func (s *Server) handleGitReceivePack(w http.ResponseWriter, r *http.Request, ow
 		return
 	}
 
-	outcome, err := s.applyGitReceivePack(ctx, target, request)
+	outcome, err := s.applyGitReceivePack(ctx, target, request, user, s.baseURL(r))
 	if err != nil {
 		var refused *refusedPushError
 		if errors.As(err, &refused) {
@@ -345,12 +345,6 @@ func (s *Server) handleGitReceivePack(w http.ResponseWriter, r *http.Request, ow
 		s.logger.Error().Err(err).Str("repo", target.storageName).Msg("git HTTP receive-pack failed")
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
-	}
-
-	if target.wiki {
-		s.afterWikiReceivePack(target.repo, user, outcome.applied, s.baseURL(r))
-	} else {
-		s.afterGitReceivePack(target.repo, user, outcome.applied, s.baseURL(r))
 	}
 
 	w.Header().Set("Content-Type", "application/x-git-receive-pack-result")
