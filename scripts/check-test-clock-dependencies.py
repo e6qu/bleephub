@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import argparse
 import collections
+import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -40,10 +42,14 @@ def is_test_source(path: Path) -> bool:
 def dependencies() -> list[str]:
     entries: list[str] = []
     forbidden: list[str] = []
-    for path in sorted(ROOT.rglob("*")):
-        if not path.is_file() or not is_test_source(path):
-            continue
-        if EXCLUDED_PARTS.intersection(path.relative_to(ROOT).parts):
+    paths = subprocess.check_output(
+        ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--deduplicate"],
+        cwd=ROOT,
+    )
+    for raw_path in paths.split(b"\0"):
+        relative = Path(os.fsdecode(raw_path))
+        path = ROOT / relative
+        if not is_test_source(relative) or EXCLUDED_PARTS.intersection(relative.parts) or not path.is_file():
             continue
         for line in path.read_text(encoding="utf-8").splitlines():
             # A whole-line comment is prose, not a wall-clock read. Without this
@@ -61,10 +67,10 @@ def dependencies() -> list[str]:
                     and any(operation in line for operation in GO_CALENDAR_OPERATIONS)
                 )
             ):
-                forbidden.append(f"{path.relative_to(ROOT)}\t{line.strip()}")
+                forbidden.append(f"{relative}\t{line.strip()}")
             count = sum(line.count(marker) for marker in MARKERS)
             entries.extend(
-                f"{path.relative_to(ROOT)}\t{line.strip()}" for _ in range(count)
+                f"{relative}\t{line.strip()}" for _ in range(count)
             )
     entries.sort()
     if forbidden:

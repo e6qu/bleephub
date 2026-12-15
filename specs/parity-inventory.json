@@ -23957,37 +23957,37 @@
   "ui": {
     "browser_navigations": [
       {
-        "line": 217,
+        "line": 219,
         "source": "web/e2e/a11y-theme-sweep.spec.ts",
         "target": "/ui/"
       },
       {
-        "line": 498,
+        "line": 527,
         "source": "web/e2e/a11y-theme-sweep.spec.ts",
         "target": "/ui/"
       },
       {
-        "line": 537,
+        "line": 566,
         "source": "web/e2e/a11y-theme-sweep.spec.ts",
         "target": "/ui/${seeded.owner}/${seeded.repo}/settings"
       },
       {
-        "line": 572,
+        "line": 601,
         "source": "web/e2e/a11y-theme-sweep.spec.ts",
         "target": "/ui/${seeded.owner}/${seeded.repo}/settings"
       },
       {
-        "line": 610,
+        "line": 639,
         "source": "web/e2e/a11y-theme-sweep.spec.ts",
         "target": "/ui/${seeded.org}/org-parity/settings"
       },
       {
-        "line": 642,
+        "line": 671,
         "source": "web/e2e/a11y-theme-sweep.spec.ts",
         "target": "/ui/search"
       },
       {
-        "line": 675,
+        "line": 704,
         "source": "web/e2e/a11y-theme-sweep.spec.ts",
         "target": "/ui/orgs/${seeded.org}/governance?tab=code-security"
       },
