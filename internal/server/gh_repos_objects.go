@@ -124,7 +124,7 @@ func (s *Server) listRepoCommits(repo *store.Repo, options listCommitsOptions, p
 
 	// Count every match for the last-page link, but resolve author information
 	// and build JSON only for commits the client will receive.
-	commits := make([]map[string]interface{}, 0, page.PerPage)
+	commits := []map[string]interface{}{}
 	offset, total := page.offset(), 0
 	err = iter.ForEach(func(commit *object.Commit) error {
 		when := commit.Committer.When.UTC()
