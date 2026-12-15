@@ -202,6 +202,7 @@ DELETE /api/v3/repos/{owner}/{repo}/pages
 DELETE /api/v3/repos/{owner}/{repo}/pre-receive-hooks/{pre_receive_hook_id}
 DELETE /api/v3/repos/{owner}/{repo}/private-vulnerability-reporting
 DELETE /api/v3/repos/{owner}/{repo}/pulls/comments/{comment_id}/reactions/{reaction_id}
+DELETE /api/v3/repos/{owner}/{repo}/pulls/{number}/artifacts/{identifier}
 DELETE /api/v3/repos/{owner}/{repo}/pulls/{number}/requested_reviewers
 DELETE /api/v3/repos/{owner}/{repo}/pulls/{p1}/{p2}
 DELETE /api/v3/repos/{owner}/{repo}/pulls/{p1}/{p2}/{p3}
@@ -901,6 +902,8 @@ GET /api/v3/repos/{owner}/{repo}/properties/values
 GET /api/v3/repos/{owner}/{repo}/pulls
 GET /api/v3/repos/{owner}/{repo}/pulls/comments
 GET /api/v3/repos/{owner}/{repo}/pulls/{number}
+GET /api/v3/repos/{owner}/{repo}/pulls/{number}/artifacts
+GET /api/v3/repos/{owner}/{repo}/pulls/{number}/artifacts/{identifier}
 GET /api/v3/repos/{owner}/{repo}/pulls/{number}/comments
 GET /api/v3/repos/{owner}/{repo}/pulls/{number}/commits
 GET /api/v3/repos/{owner}/{repo}/pulls/{number}/merge
@@ -1187,6 +1190,7 @@ PATCH /api/v3/repos/{owner}/{repo}/milestones/{number}
 PATCH /api/v3/repos/{owner}/{repo}/pre-receive-hooks/{pre_receive_hook_id}
 PATCH /api/v3/repos/{owner}/{repo}/properties/values
 PATCH /api/v3/repos/{owner}/{repo}/pulls/{number}
+PATCH /api/v3/repos/{owner}/{repo}/pulls/{number}/artifacts/{identifier}
 PATCH /api/v3/repos/{owner}/{repo}/pulls/{p1}/{p2}
 PATCH /api/v3/repos/{owner}/{repo}/releases/assets/{asset_id}
 PATCH /api/v3/repos/{owner}/{repo}/releases/{release_id}
@@ -1356,6 +1360,7 @@ POST /api/v3/repos/{owner}/{repo}/check-runs
 POST /api/v3/repos/{owner}/{repo}/check-runs/{id}/rerequest
 POST /api/v3/repos/{owner}/{repo}/check-suites
 POST /api/v3/repos/{owner}/{repo}/check-suites/{id}/rerequest
+POST /api/v3/repos/{owner}/{repo}/code-scanning/agentic-autofixes
 POST /api/v3/repos/{owner}/{repo}/code-scanning/alerts/{alert_number}/autofix
 POST /api/v3/repos/{owner}/{repo}/code-scanning/alerts/{alert_number}/autofix/commits
 POST /api/v3/repos/{owner}/{repo}/code-scanning/codeql/variant-analyses
@@ -1611,6 +1616,7 @@ PUT /api/v3/repos/{owner}/{repo}/lfs
 PUT /api/v3/repos/{owner}/{repo}/notifications
 PUT /api/v3/repos/{owner}/{repo}/pages
 PUT /api/v3/repos/{owner}/{repo}/private-vulnerability-reporting
+PUT /api/v3/repos/{owner}/{repo}/pulls/{number}/artifacts/{identifier}
 PUT /api/v3/repos/{owner}/{repo}/pulls/{number}/merge
 PUT /api/v3/repos/{owner}/{repo}/pulls/{number}/merge-async
 PUT /api/v3/repos/{owner}/{repo}/pulls/{number}/reviews/{review_id}/dismissals

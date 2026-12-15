@@ -46264,6 +46264,72 @@
         "documented": false,
         "headers": []
       },
+      "method": "POST",
+      "mutation_obligations": {
+        "failure_atomicity_review": true,
+        "persistence_reload_review": true,
+        "state_changing": true,
+        "webhook_actions_event_review": true
+      },
+      "operation_id": "code-scanning/create-agentic-autofix",
+      "pagination": {
+        "parameters": [],
+        "required": false
+      },
+      "path": "/repos/{owner}/{repo}/code-scanning/agentic-autofixes",
+      "request": {
+        "body": {
+          "media_types": {
+            "application/json": {
+              "properties": {
+                "alert_numbers": {
+                  "type": "array"
+                }
+              },
+              "required_fields": [
+                "alert_numbers"
+              ],
+              "type": "object"
+            }
+          },
+          "required": true
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "owner",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "path",
+            "name": "repo",
+            "required": true,
+            "type": "string"
+          }
+        ]
+      },
+      "responses": {
+        "documented_statuses": [
+          "202",
+          "400",
+          "403",
+          "404",
+          "422",
+          "503"
+        ],
+        "redirect_statuses": []
+      }
+    },
+    {
+      "authorization": {
+        "alternatives": [],
+        "public": true
+      },
+      "conditional_requests": {
+        "documented": false,
+        "headers": []
+      },
       "method": "GET",
       "mutation_obligations": {
         "failure_atomicity_review": false,
@@ -65012,6 +65078,406 @@
           "200",
           "403",
           "422"
+        ],
+        "redirect_statuses": []
+      }
+    },
+    {
+      "authorization": {
+        "alternatives": [],
+        "public": true
+      },
+      "conditional_requests": {
+        "documented": false,
+        "headers": []
+      },
+      "method": "GET",
+      "mutation_obligations": {
+        "failure_atomicity_review": false,
+        "persistence_reload_review": false,
+        "state_changing": false,
+        "webhook_actions_event_review": false
+      },
+      "operation_id": "pulls/list-pull-request-artifacts",
+      "pagination": {
+        "parameters": [
+          "page",
+          "per_page"
+        ],
+        "required": true
+      },
+      "path": "/repos/{owner}/{repo}/pulls/{pull_number}/artifacts",
+      "request": {
+        "body": {
+          "media_types": {},
+          "required": false
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "owner",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "path",
+            "name": "pull_number",
+            "required": true,
+            "type": "integer"
+          },
+          {
+            "in": "path",
+            "name": "repo",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "default": "current",
+            "in": "query",
+            "name": "commit_oid",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "default": 1,
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "type": "integer"
+          },
+          {
+            "default": 30,
+            "in": "query",
+            "name": "per_page",
+            "required": false,
+            "type": "integer"
+          }
+        ]
+      },
+      "responses": {
+        "documented_statuses": [
+          "200",
+          "404",
+          "422",
+          "503"
+        ],
+        "redirect_statuses": []
+      }
+    },
+    {
+      "authorization": {
+        "alternatives": [],
+        "public": true
+      },
+      "conditional_requests": {
+        "documented": false,
+        "headers": []
+      },
+      "method": "DELETE",
+      "mutation_obligations": {
+        "failure_atomicity_review": true,
+        "persistence_reload_review": true,
+        "state_changing": true,
+        "webhook_actions_event_review": true
+      },
+      "operation_id": "pulls/delete-pull-request-artifact",
+      "pagination": {
+        "parameters": [],
+        "required": false
+      },
+      "path": "/repos/{owner}/{repo}/pulls/{pull_number}/artifacts/{identifier}",
+      "request": {
+        "body": {
+          "media_types": {},
+          "required": false
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "identifier",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "path",
+            "name": "owner",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "path",
+            "name": "pull_number",
+            "required": true,
+            "type": "integer"
+          },
+          {
+            "in": "path",
+            "name": "repo",
+            "required": true,
+            "type": "string"
+          }
+        ]
+      },
+      "responses": {
+        "documented_statuses": [
+          "204",
+          "404",
+          "409",
+          "422",
+          "429",
+          "503"
+        ],
+        "redirect_statuses": []
+      }
+    },
+    {
+      "authorization": {
+        "alternatives": [],
+        "public": true
+      },
+      "conditional_requests": {
+        "documented": false,
+        "headers": []
+      },
+      "method": "GET",
+      "mutation_obligations": {
+        "failure_atomicity_review": false,
+        "persistence_reload_review": false,
+        "state_changing": false,
+        "webhook_actions_event_review": false
+      },
+      "operation_id": "pulls/get-pull-request-artifact",
+      "pagination": {
+        "parameters": [
+          "page",
+          "per_page"
+        ],
+        "required": true
+      },
+      "path": "/repos/{owner}/{repo}/pulls/{pull_number}/artifacts/{identifier}",
+      "request": {
+        "body": {
+          "media_types": {},
+          "required": false
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "identifier",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "path",
+            "name": "owner",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "path",
+            "name": "pull_number",
+            "required": true,
+            "type": "integer"
+          },
+          {
+            "in": "path",
+            "name": "repo",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "default": 1,
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "type": "integer"
+          },
+          {
+            "default": 30,
+            "in": "query",
+            "name": "per_page",
+            "required": false,
+            "type": "integer"
+          }
+        ]
+      },
+      "responses": {
+        "documented_statuses": [
+          "200",
+          "404",
+          "422",
+          "503"
+        ],
+        "redirect_statuses": []
+      }
+    },
+    {
+      "authorization": {
+        "alternatives": [],
+        "public": true
+      },
+      "conditional_requests": {
+        "documented": false,
+        "headers": []
+      },
+      "method": "PATCH",
+      "mutation_obligations": {
+        "failure_atomicity_review": true,
+        "persistence_reload_review": true,
+        "state_changing": true,
+        "webhook_actions_event_review": true
+      },
+      "operation_id": "pulls/update-pull-request-artifact",
+      "pagination": {
+        "parameters": [],
+        "required": false
+      },
+      "path": "/repos/{owner}/{repo}/pulls/{pull_number}/artifacts/{identifier}",
+      "request": {
+        "body": {
+          "media_types": {
+            "application/json": {
+              "properties": {
+                "body": {
+                  "type": "string"
+                },
+                "commit_oid": {
+                  "type": "string"
+                }
+              },
+              "required_fields": [],
+              "type": "object"
+            }
+          },
+          "required": true
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "identifier",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "path",
+            "name": "owner",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "path",
+            "name": "pull_number",
+            "required": true,
+            "type": "integer"
+          },
+          {
+            "in": "path",
+            "name": "repo",
+            "required": true,
+            "type": "string"
+          }
+        ]
+      },
+      "responses": {
+        "documented_statuses": [
+          "200",
+          "400",
+          "404",
+          "409",
+          "422",
+          "429",
+          "503"
+        ],
+        "redirect_statuses": []
+      }
+    },
+    {
+      "authorization": {
+        "alternatives": [],
+        "public": true
+      },
+      "conditional_requests": {
+        "documented": false,
+        "headers": []
+      },
+      "method": "PUT",
+      "mutation_obligations": {
+        "failure_atomicity_review": true,
+        "persistence_reload_review": true,
+        "state_changing": true,
+        "webhook_actions_event_review": true
+      },
+      "operation_id": "pulls/create-or-update-pull-request-artifact",
+      "pagination": {
+        "parameters": [],
+        "required": false
+      },
+      "path": "/repos/{owner}/{repo}/pulls/{pull_number}/artifacts/{identifier}",
+      "request": {
+        "body": {
+          "media_types": {
+            "application/json": {
+              "properties": {
+                "body": {
+                  "type": "string"
+                },
+                "commit_oid": {
+                  "type": "string"
+                },
+                "type": {
+                  "enum": [
+                    "generic",
+                    "embedded_html"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required_fields": [
+                "body"
+              ],
+              "type": "object"
+            }
+          },
+          "required": true
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "identifier",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "path",
+            "name": "owner",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "path",
+            "name": "pull_number",
+            "required": true,
+            "type": "integer"
+          },
+          {
+            "in": "path",
+            "name": "repo",
+            "required": true,
+            "type": "string"
+          }
+        ]
+      },
+      "responses": {
+        "documented_statuses": [
+          "200",
+          "201",
+          "400",
+          "404",
+          "409",
+          "422",
+          "429",
+          "500",
+          "503"
         ],
         "redirect_statuses": []
       }
@@ -84722,13 +85188,13 @@
   ],
   "schema_version": 1,
   "source": "third_party/github-openapi.json.gz",
-  "source_sha256": "7122ec7935c95abe66558e47f8f47636d22b807a73aa70665fa84139552e5119",
+  "source_sha256": "fd55b57e68e548e40341be49aabb4506ce4035dc7cf723adf0676c9964f0a8d2",
   "summary": {
-    "operations": 1295,
-    "state_changing": 623,
+    "operations": 1301,
+    "state_changing": 627,
     "with_conditional_requests": 0,
-    "with_pagination": 289,
-    "with_request_body": 374,
-    "with_required_body": 306
+    "with_pagination": 291,
+    "with_request_body": 377,
+    "with_required_body": 309
   }
 }

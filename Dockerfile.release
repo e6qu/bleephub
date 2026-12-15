@@ -46,13 +46,15 @@ COPY --from=go-toolchain /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-ce
 # Only the snapshot supplies signed indexes. APT can fetch the exact package
 # files from the official archive and verifies them against those indexes.
 RUN set -eu; \
-    case "$(dpkg --print-architecture)" in \
-        amd64) archive=https://archive.ubuntu.com/ubuntu/ ;; \
-        *) archive=https://ports.ubuntu.com/ubuntu-ports/ ;; \
-    esac; \
-    printf '%s\tpriority:1 type:deb\n%s\tpriority:2\n' \
-        "$archive" "https://snapshot.ubuntu.com/ubuntu/${UBUNTU_SNAPSHOT}/" \
-        > /etc/apt/ubuntu-snapshot-mirrors.list; \
+    { \
+        case "$(dpkg --print-architecture)" in \
+            amd64) \
+                printf '%s\tpriority:1 type:deb\n' https://azure.archive.ubuntu.com/ubuntu/; \
+                printf '%s\tpriority:2 type:deb\n' https://archive.ubuntu.com/ubuntu/ ;; \
+            *) printf '%s\tpriority:1 type:deb\n' https://ports.ubuntu.com/ubuntu-ports/ ;; \
+        esac; \
+        printf '%s\tpriority:3\n' "https://snapshot.ubuntu.com/ubuntu/${UBUNTU_SNAPSHOT}/"; \
+    } > /etc/apt/ubuntu-snapshot-mirrors.list; \
     sed -i 's|^URIs: .*|URIs: mirror+file:/etc/apt/ubuntu-snapshot-mirrors.list|' /etc/apt/sources.list.d/ubuntu.sources; \
     printf 'Acquire::Check-Valid-Until "false";\nAcquire::Retries "3";\nAcquire::https::Timeout "30";\nAcquire::https::CAInfo "/etc/ssl/certs/ca-certificates.crt";\n' > /etc/apt/apt.conf.d/80-snapshot
 
@@ -70,7 +72,7 @@ ARG BLEEPHUB_PUBLISHED_AT=not-yet-published
 # the build needs without upgrading the rest.
 RUN --mount=type=bind,from=ubuntu-snapshot-indexes,source=/var/lib/apt/lists,target=/tmp/snapshot-indexes \
     cp -a /tmp/snapshot-indexes/. /var/lib/apt/lists/ && \
-    DEBIAN_FRONTEND=noninteractive timeout --kill-after=5s 180s apt-get install -y \
+    DEBIAN_FRONTEND=noninteractive timeout --kill-after=5s 720s apt-get install -y \
         --no-install-recommends ca-certificates build-essential libdqlite-dev=1.18.4-1 && \
     rm -rf /var/lib/apt/lists/*
 WORKDIR /src
@@ -100,11 +102,9 @@ WORKDIR /opt/bleephub-pages/vendor/cache
 # Every gem in the github-pages closure is fetched by exact version, checked
 # against its recorded SHA-256, and only then installed; --local keeps bundler
 # from reaching past the verified cache for anything the pins missed.
-# Keep the publication workflow's archive-state cache argument.
-ARG UBUNTU_ARCHIVE_STATE=unset
 RUN --mount=type=bind,from=ubuntu-snapshot-indexes,source=/var/lib/apt/lists,target=/tmp/snapshot-indexes \
     cp -a /tmp/snapshot-indexes/. /var/lib/apt/lists/ && \
-    DEBIAN_FRONTEND=noninteractive timeout --kill-after=5s 180s apt-get install -y \
+    DEBIAN_FRONTEND=noninteractive timeout --kill-after=5s 720s apt-get install -y \
         --no-install-recommends ca-certificates curl ruby-full ruby-bundler \
         build-essential git libdqlite0=1.18.4-1 libssl-dev pkg-config && \
     mkdir -p /opt/bleephub-pages/vendor/cache && \
@@ -116,7 +116,7 @@ RUN --mount=type=bind,from=ubuntu-snapshot-indexes,source=/var/lib/apt/lists,tar
     sha256sum --check --strict /opt/bleephub-pages/pinned-gems.sha256 && \
     BUNDLE_GEMFILE=/opt/bleephub-pages/Gemfile bundle install --local && \
     timeout --kill-after=5s 180s apt-get purge -y --auto-remove build-essential curl libssl-dev pkg-config && \
-    DEBIAN_FRONTEND=noninteractive timeout --kill-after=5s 180s apt-get upgrade -y && \
+    DEBIAN_FRONTEND=noninteractive timeout --kill-after=5s 300s apt-get upgrade -y && \
     rm -rf /var/lib/apt/lists/* /root/.bundle/cache /usr/local/bundle/cache /opt/bleephub-pages/vendor/cache
 COPY --chmod=0755 pages-jekyll /usr/local/bin/bleephub-pages-jekyll
 

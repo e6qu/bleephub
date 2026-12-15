@@ -19,6 +19,7 @@ import (
 
 func (s *Server) registerGHPullRoutes() {
 	s.registerGHPullExtensionRoutes()
+	s.registerPullArtifactRoutes()
 	s.route("POST /api/v3/repos/{owner}/{repo}/pulls", s.requirePerm(store.ScopePullRequests, store.PermWrite, s.handleCreatePullRequest))
 	s.route("GET /api/v3/repos/{owner}/{repo}/pulls", s.handleListPullRequests)
 	s.route("GET /api/v3/repos/{owner}/{repo}/pulls/{number}", s.handleGetPullRequest)

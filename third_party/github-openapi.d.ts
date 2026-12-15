@@ -13351,6 +13351,32 @@ export interface paths {
         patch: operations["code-quality/update-setup"];
         trace?: never;
     };
+    "/repos/{owner}/{repo}/code-scanning/agentic-autofixes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send code scanning alerts to agentic autofix
+         * @description Starts a single agentic autofix session that attempts to fix all of the given code scanning alerts together, in the same way as selecting multiple alerts and assigning them to Copilot from the alert list. You can send up to 25 alerts in a single request.
+         *
+         *     The session runs asynchronously. A successful response means that the session was queued, not that the alerts have been fixed.
+         *
+         *     Users must have write access to the repository and permission to manage code scanning alerts. GitHub App tokens and fine-grained personal access tokens require write access to both the "Contents" and "Code scanning alerts" repository permissions.
+         *
+         *     OAuth app tokens and personal access tokens (classic) need the `repo` scope to use this endpoint with private or public repositories, or the `public_repo` scope to use this endpoint with only public repositories.
+         */
+        post: operations["code-scanning/create-agentic-autofix"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/repos/{owner}/{repo}/code-scanning/ai-scan": {
         parameters: {
             query?: never;
@@ -18664,6 +18690,97 @@ export interface paths {
         patch: operations["pulls/update"];
         trace?: never;
     };
+    "/repos/{owner}/{repo}/pulls/{pull_number}/artifacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List pull request artifacts
+         * @description > [!NOTE]
+         *     > This endpoint is in public preview and is subject to change.
+         *
+         *     Lists artifacts attached to a pull request.
+         *     Authentication is required, including for public repositories.
+         *     Results are paginated using the `page` and `per_page` parameters and `Link` headers.
+         *
+         *     By default, returns the newest retained version of each artifact matching the
+         *     pull request's current head commit. If an artifact has no matching version,
+         *     returns its newest retained version without a commit association instead.
+         *     Artifacts with neither are omitted. Both timestamps describe the selected version. Use `all` to select
+         *     the newest retained version of each artifact regardless of commit.
+         */
+        get: operations["pulls/list-pull-request-artifacts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/repos/{owner}/{repo}/pulls/{pull_number}/artifacts/{identifier}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a pull request artifact
+         * @description > [!NOTE]
+         *     > This endpoint is in public preview and is subject to change.
+         *
+         *     Gets any artifact on a pull request by its number, along with a page of its retained versions ordered
+         *     from newest to oldest. Authentication is required, including for public repositories.
+         *     Artifacts can only be fetched by number: a value that is not made up only of digits returns `404`.
+         */
+        get: operations["pulls/get-pull-request-artifact"];
+        /**
+         * Create or update a pull request artifact
+         * @description > [!NOTE]
+         *     > This endpoint is in public preview and is subject to change.
+         *
+         *     Creates or updates the authenticated caller's artifact with the given name on a pull request.
+         *     Authentication and permission to write pull request artifacts are required.
+         *     Artifacts can only be created or replaced by name: a value made up only of digits returns `422`.
+         *
+         *     Set `type` to `embedded_html` and provide HTML source in `body` to create or update an HTML artifact.
+         *     An omitted type defaults to `generic` on both creation and update.
+         *     The type cannot be changed; omitting it when updating an HTML artifact returns a conflict.
+         */
+        put: operations["pulls/create-or-update-pull-request-artifact"];
+        post?: never;
+        /**
+         * Delete a pull request artifact
+         * @description > [!NOTE]
+         *     > This endpoint is in public preview and is subject to change.
+         *
+         *     Deletes any artifact on a pull request by its number, or the authenticated caller's own artifact by its exact name.
+         *     The caller must have write access.
+         *     When deleting by name, returns `404` if no artifact matches both the name and
+         *     creator, or `409` without deleting anything if multiple artifacts match.
+         */
+        delete: operations["pulls/delete-pull-request-artifact"];
+        options?: never;
+        head?: never;
+        /**
+         * Update a pull request artifact
+         * @description > [!NOTE]
+         *     > This endpoint is in public preview and is subject to change.
+         *
+         *     Updates the content or commit association of any artifact on a pull request by its number, or of the
+         *     authenticated caller's own artifact by its exact name. Each update adds a new version.
+         *     The caller must have write access. The artifact's name and type cannot be changed.
+         *
+         *     When updating by name, returns `404` if no artifact matches both the name and creator, or `409` without
+         *     updating anything if multiple artifacts match.
+         */
+        patch: operations["pulls/update-pull-request-artifact"];
+        trace?: never;
+    };
     "/repos/{owner}/{repo}/pulls/{pull_number}/codespaces": {
         parameters: {
             query?: never;
@@ -19885,6 +20002,8 @@ export interface paths {
         /**
          * Get secret scanning scan history for a repository
          * @description Lists the latest default incremental and backfill scans by type for a repository.
+         *
+         *     Each custom pattern backfill appears as a single entry in `custom_pattern_backfill_scans` with `type` set to `mixed`. Its status covers all scanned content types.
          *
          *     > [!NOTE]
          *     > This endpoint requires [GitHub Advanced Security](https://docs.github.com/get-started/learning-about-github/about-github-advanced-security).
@@ -26586,7 +26705,7 @@ export interface components {
                  * @description The reason for the reachability verdict. This field is omitted when reachability analysis is disabled or no result has been computed.
                  * @enum {string}
                  */
-                readonly reason?: "unknown" | "unavailable_unsupported_ecosystem" | "unavailable_analysis_timed_out" | "potentially_reachable_invalid_manifest_path" | "potentially_reachable_missing_vulnerable_function_annotation" | "potentially_reachable_dependency_not_found" | "potentially_reachable_dependency_analysis_incomplete" | "potentially_reachable_repository_analysis_incomplete" | "potentially_reachable_call_found_outside_manifest_scope" | "potentially_reachable_unclassified_analysis_state" | "reachable_vulnerable_function_called" | "unreachable_vulnerable_function_not_called" | "potentially_reachable_unresolved_dynamic_call" | "potentially_reachable_vulnerability_not_reviewable";
+                readonly reason?: "unknown" | "unavailable_unsupported_ecosystem" | "unavailable_analysis_timed_out" | "potentially_reachable_invalid_manifest_path" | "potentially_reachable_missing_vulnerable_function_annotation" | "potentially_reachable_dependency_not_found" | "potentially_reachable_dependency_analysis_incomplete" | "potentially_reachable_repository_analysis_incomplete" | "potentially_reachable_call_found_outside_manifest_scope" | "potentially_reachable_unclassified_analysis_state" | "reachable_vulnerable_function_called" | "unreachable_vulnerable_function_not_called" | "potentially_reachable_unresolved_dynamic_call" | "potentially_reachable_vulnerability_not_reviewable" | "potentially_reachable_minified_files_function";
             };
             repository: components["schemas"]["simple-repository"];
         };
@@ -28906,7 +29025,7 @@ export interface components {
              */
             budget_scope: "enterprise" | "organization" | "repository" | "cost_center" | "multi_user_customer" | "multi_user_cost_center" | "user";
             /**
-             * @description The name of the entity for the budget (enterprise does not require a name).
+             * @description For organization scope, the organization login; for repository scope, the owner/repository name; and for cost_center and multi_user_cost_center scopes, the cost center UUID. Enterprise scope does not include a name.
              * @example octocat/hello-world
              */
             budget_entity_name?: string;
@@ -28917,6 +29036,13 @@ export interface components {
             user?: string;
             /** @description The amount consumed for a user-scoped budget, or for a multi-user budget when filtering by user. */
             consumed_amount?: number;
+            /** @description The number of users who reached each consumption threshold, keyed by threshold percentage. */
+            budget_thresholds?: {
+                [key: string]: {
+                    /** @description The number of users who reached this consumption threshold. */
+                    userCount: number;
+                };
+            };
             /** @description A single product or sku to apply the budget to. */
             budget_product_sku: string;
             budget_alerting: {
@@ -29046,7 +29172,7 @@ export interface components {
              */
             budget_scope: "enterprise" | "organization" | "repository" | "cost_center" | "multi_user_customer" | "multi_user_cost_center" | "user";
             /**
-             * @description The name of the entity to apply the budget to
+             * @description For organization scope, the organization login; for repository scope, the owner/repository name; and for cost_center and multi_user_cost_center scopes, the cost center UUID.
              * @example octocat/hello-world
              */
             budget_entity_name: string;
@@ -29092,6 +29218,12 @@ export interface components {
              * @example 12.5
              */
             consumed_amount?: number;
+            /** @description The logins of users who reached each consumption threshold, keyed by threshold percentage. */
+            budget_thresholds?: {
+                [key: string]: string[];
+            };
+            /** @description Whether additional user states are available for the budget thresholds. */
+            has_next_page?: boolean;
         };
         "update-budget": {
             /** @description A message indicating the result of the update operation */
@@ -34632,14 +34764,14 @@ export interface components {
         };
         /**
          * code_quality
-         * @description Choose which severity levels of code quality results should block pull request merges. When configured, a code quality analysis must be done on the pull request before the changes can be merged.
+         * @description Choose which severity levels of code quality findings block pull request merges. When Code Quality is enabled, merges wait for analysis to finish, and findings at or above the selected severity must be fixed or dismissed. If Code Quality isn't enabled on the repository, this rule has no effect.
          */
         "repository-rule-code-quality": {
             /** @enum {string} */
             type: "code_quality";
             parameters?: {
                 /**
-                 * @description The lowest severity level at which code quality reviews need to be resolved before commits can be merged.
+                 * @description The lowest severity of code quality findings that must be fixed or dismissed before merging. "All" also includes findings without a severity.
                  * @enum {string}
                  */
                 severity: "errors" | "warnings" | "notes" | "all";
@@ -34647,7 +34779,7 @@ export interface components {
         };
         /**
          * code_coverage
-         * @description Enforce minimum line coverage thresholds on pull requests. This rule evaluates uploaded coverage data but does not wait for coverage uploads. To ensure coverage is evaluated before merging, make each status check associated with a coverage upload a required status check.
+         * @description Block pull request merges when line coverage is below a minimum or drops more than an allowed amount compared to the default branch. This rule doesn't wait for coverage uploads: if no coverage data exists for the latest commit, the merge isn't blocked. To make sure coverage is evaluated, make the status checks that upload coverage required. Changes must be merged through a pull request.
          */
         "repository-rule-code-coverage": {
             /** @enum {string} */
@@ -39956,7 +40088,7 @@ export interface components {
                  * @description The reason for the reachability verdict. This field is omitted when reachability analysis is disabled or no result has been computed.
                  * @enum {string}
                  */
-                readonly reason?: "unknown" | "unavailable_unsupported_ecosystem" | "unavailable_analysis_timed_out" | "potentially_reachable_invalid_manifest_path" | "potentially_reachable_missing_vulnerable_function_annotation" | "potentially_reachable_dependency_not_found" | "potentially_reachable_dependency_analysis_incomplete" | "potentially_reachable_repository_analysis_incomplete" | "potentially_reachable_call_found_outside_manifest_scope" | "potentially_reachable_unclassified_analysis_state" | "reachable_vulnerable_function_called" | "unreachable_vulnerable_function_not_called" | "potentially_reachable_unresolved_dynamic_call" | "potentially_reachable_vulnerability_not_reviewable";
+                readonly reason?: "unknown" | "unavailable_unsupported_ecosystem" | "unavailable_analysis_timed_out" | "potentially_reachable_invalid_manifest_path" | "potentially_reachable_missing_vulnerable_function_annotation" | "potentially_reachable_dependency_not_found" | "potentially_reachable_dependency_analysis_incomplete" | "potentially_reachable_repository_analysis_incomplete" | "potentially_reachable_call_found_outside_manifest_scope" | "potentially_reachable_unclassified_analysis_state" | "reachable_vulnerable_function_called" | "unreachable_vulnerable_function_not_called" | "potentially_reachable_unresolved_dynamic_call" | "potentially_reachable_vulnerability_not_reviewable" | "potentially_reachable_minified_files_function";
             };
         };
         /**
@@ -42943,6 +43075,94 @@ export interface components {
             /** @example 5 */
             changed_files: number;
         };
+        "pull-request-artifact": {
+            /**
+             * Format: int64
+             * @description The globally unique identifier of the artifact.
+             */
+            id: number;
+            /** @description The artifact number within the pull request. */
+            number: number;
+            /**
+             * @description The immutable artifact name.
+             * @example test-results
+             */
+            name: string;
+            /**
+             * @description The artifact type. HTML artifacts use embedded_html; Markdown artifacts use generic.
+             * @example generic
+             */
+            type: string;
+            /**
+             * @description The artifact content.
+             * @example ## Results
+             *
+             *     All tests passed.
+             */
+            body: string;
+            /** @description The user or integration that created the artifact. */
+            creator: {
+                login: string;
+                /** Format: int64 */
+                id: number;
+            };
+            /** @description The user or integration that wrote the returned version of the artifact. */
+            updated_by_actor: {
+                login: string;
+                /** Format: int64 */
+                id: number;
+            } | null;
+            /**
+             * @description The commit object ID associated with the returned version, or null if the version has no commit association.
+             * @example 6dcb09b5b57875f334f61aebed695e2e4193db5e
+             */
+            commit_oid: string | null;
+            /**
+             * Format: date-time
+             * @description The time the artifact was created.
+             */
+            created_at: string | null;
+            /**
+             * Format: date-time
+             * @description The time the artifact was last updated.
+             */
+            updated_at: string | null;
+        };
+        "pull-request-artifact-version": {
+            /**
+             * @description The sequential version number.
+             * @example 2
+             */
+            version: number;
+            /**
+             * @description The artifact name at this version.
+             * @example test-results
+             */
+            name: string;
+            /**
+             * @description The artifact content at this version.
+             * @example ## Results
+             *
+             *     All tests passed.
+             */
+            body: string;
+            /**
+             * @description The commit object ID associated with this version, or null if the version has no commit association.
+             * @example 6dcb09b5b57875f334f61aebed695e2e4193db5e
+             */
+            commit_oid: string | null;
+            /** @description The user or integration that wrote this version. */
+            actor: {
+                login: string;
+                /** Format: int64 */
+                id: number;
+            } | null;
+            /**
+             * Format: date-time
+             * @description The time this version was created.
+             */
+            created_at: string | null;
+        };
         /**
          * Copilot Code Review Request
          * @description A request for Copilot to review a pull request.
@@ -43459,7 +43679,7 @@ export interface components {
         };
         /** @description Information on a single scan performed by secret scanning on the repository */
         "secret-scanning-scan": {
-            /** @description The type of scan */
+            /** @description The type of content scanned: `git`, `issues`, `pull-requests`, `discussions`, `wiki`, or `mixed`. */
             type?: string;
             /**
              * @description The state of the scan. Either "completed", "running", "pending", "failed", or "unknown".
@@ -102254,8 +102474,8 @@ export interface components {
                 "application/json": components["schemas"]["basic-error"];
             };
         };
-        /** @description Response if GitHub Advanced Security is not enabled for this repository */
-        code_scanning_forbidden_read: {
+        /** @description Response if the repository is archived or if GitHub Advanced Security is not enabled for this repository */
+        code_scanning_forbidden_write: {
             headers: {
                 [name: string]: unknown;
             };
@@ -102263,8 +102483,8 @@ export interface components {
                 "application/json": components["schemas"]["basic-error"];
             };
         };
-        /** @description Response if the repository is archived or if GitHub Advanced Security is not enabled for this repository */
-        code_scanning_forbidden_write: {
+        /** @description Response if GitHub Advanced Security is not enabled for this repository */
+        code_scanning_forbidden_read: {
             headers: {
                 [name: string]: unknown;
             };
@@ -102897,6 +103117,16 @@ export interface components {
         "pages-deployment-id": number | string;
         /** @description The number that identifies the pull request. */
         "pull-number": number;
+        /**
+         * @description The artifact number or name within the pull request. A value made up only of ASCII digits
+         *     is an artifact number, and any other value is an artifact name. Each operation describes
+         *     which forms it accepts.
+         *
+         *     Names must start with a letter or number, end with a letter, number, or combining mark,
+         *     and contain only letters, numbers, combining marks, spaces, periods, hyphens, and underscores.
+         *     Names can be at most 231 characters long.
+         */
+        "pull-request-artifact": string;
         /** @description The unique identifier of the review. */
         "review-id": number;
         /** @description The unique identifier of the asset. */
@@ -138539,6 +138769,41 @@ export interface operations {
             503: components["responses"]["service_unavailable"];
         };
     };
+    "code-scanning/create-agentic-autofix": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The account owner of the repository. The name is not case sensitive. */
+                owner: components["parameters"]["owner"];
+                /** @description The name of the repository without the `.git` extension. The name is not case sensitive. */
+                repo: components["parameters"]["repo"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description The numbers of the code scanning alerts to fix in a single agentic autofix session. */
+                    alert_numbers: number[];
+                };
+            };
+        };
+        responses: {
+            /** @description The agentic autofix session was queued. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["bad_request"];
+            403: components["responses"]["code_scanning_forbidden_write"];
+            404: components["responses"]["not_found"];
+            422: components["responses"]["validation_failed"];
+            503: components["responses"]["service_unavailable"];
+        };
+    };
     "code-scanning/get-ai-scan-enablement": {
         parameters: {
             query?: never;
@@ -148748,6 +149013,286 @@ export interface operations {
             };
             403: components["responses"]["forbidden"];
             422: components["responses"]["validation_failed"];
+        };
+    };
+    "pulls/list-pull-request-artifacts": {
+        parameters: {
+            query?: {
+                /**
+                 * @description `current` (the default) selects the pull request's current head commit.
+                 *     A full commit object ID selects that commit's newest retained version of
+                 *     each artifact, falling back to its newest retained version without a commit
+                 *     association when there is no match. Artifacts with neither are omitted.
+                 *     `all` disables filtering, including artifacts without a commit association.
+                 */
+                commit_oid?: string;
+                /** @description The page number of the results to fetch. For more information, see "[Using pagination in the REST API](https://docs.github.com/rest/using-the-rest-api/using-pagination-in-the-rest-api)." */
+                page?: components["parameters"]["page"];
+                /** @description The number of results per page (max 100). For more information, see "[Using pagination in the REST API](https://docs.github.com/rest/using-the-rest-api/using-pagination-in-the-rest-api)." */
+                per_page?: components["parameters"]["per-page"];
+            };
+            header?: never;
+            path: {
+                /** @description The account owner of the repository. The name is not case sensitive. */
+                owner: components["parameters"]["owner"];
+                /** @description The name of the repository without the `.git` extension. The name is not case sensitive. */
+                repo: components["parameters"]["repo"];
+                /** @description The number that identifies the pull request. */
+                pull_number: components["parameters"]["pull-number"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of artifacts attached to the pull request. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["pull-request-artifact"][];
+                };
+            };
+            404: components["responses"]["not_found"];
+            422: components["responses"]["validation_failed_simple"];
+            503: components["responses"]["service_unavailable"];
+        };
+    };
+    "pulls/get-pull-request-artifact": {
+        parameters: {
+            query?: {
+                /** @description The page number of the results to fetch. For more information, see "[Using pagination in the REST API](https://docs.github.com/rest/using-the-rest-api/using-pagination-in-the-rest-api)." */
+                page?: components["parameters"]["page"];
+                /** @description The number of results per page (max 100). For more information, see "[Using pagination in the REST API](https://docs.github.com/rest/using-the-rest-api/using-pagination-in-the-rest-api)." */
+                per_page?: components["parameters"]["per-page"];
+            };
+            header?: never;
+            path: {
+                /** @description The account owner of the repository. The name is not case sensitive. */
+                owner: components["parameters"]["owner"];
+                /** @description The name of the repository without the `.git` extension. The name is not case sensitive. */
+                repo: components["parameters"]["repo"];
+                /** @description The number that identifies the pull request. */
+                pull_number: components["parameters"]["pull-number"];
+                /**
+                 * @description The artifact number or name within the pull request. A value made up only of ASCII digits
+                 *     is an artifact number, and any other value is an artifact name. Each operation describes
+                 *     which forms it accepts.
+                 *
+                 *     Names must start with a letter or number, end with a letter, number, or combining mark,
+                 *     and contain only letters, numbers, combining marks, spaces, periods, hyphens, and underscores.
+                 *     Names can be at most 231 characters long.
+                 */
+                identifier: components["parameters"]["pull-request-artifact"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The requested artifact and a page of its versions. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        artifact: components["schemas"]["pull-request-artifact"];
+                        /** @description The artifact's retained versions, ordered from newest to oldest. */
+                        versions: components["schemas"]["pull-request-artifact-version"][];
+                        /** @description Whether another page of retained versions is available. */
+                        has_next_page: boolean;
+                    };
+                };
+            };
+            404: components["responses"]["not_found"];
+            422: components["responses"]["validation_failed_simple"];
+            503: components["responses"]["service_unavailable"];
+        };
+    };
+    "pulls/create-or-update-pull-request-artifact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The account owner of the repository. The name is not case sensitive. */
+                owner: components["parameters"]["owner"];
+                /** @description The name of the repository without the `.git` extension. The name is not case sensitive. */
+                repo: components["parameters"]["repo"];
+                /** @description The number that identifies the pull request. */
+                pull_number: components["parameters"]["pull-number"];
+                /**
+                 * @description The artifact number or name within the pull request. A value made up only of ASCII digits
+                 *     is an artifact number, and any other value is an artifact name. Each operation describes
+                 *     which forms it accepts.
+                 *
+                 *     Names must start with a letter or number, end with a letter, number, or combining mark,
+                 *     and contain only letters, numbers, combining marks, spaces, periods, hyphens, and underscores.
+                 *     Names can be at most 231 characters long.
+                 */
+                identifier: components["parameters"]["pull-request-artifact"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * @description The immutable artifact type. Omission defaults to generic on both creation and update. HTML artifacts require embedded_html on every create or update request.
+                     * @enum {string}
+                     */
+                    type?: "generic" | "embedded_html";
+                    /** @description The artifact content in Markdown, or HTML source for embedded_html artifacts. */
+                    body: string;
+                    /** @description An optional commit association for the written version. */
+                    commit_oid?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The updated artifact. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["pull-request-artifact"];
+                };
+            };
+            /** @description The created artifact. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["pull-request-artifact"];
+                };
+            };
+            400: components["responses"]["bad_request"];
+            404: components["responses"]["not_found"];
+            409: components["responses"]["conflict"];
+            422: components["responses"]["validation_failed_simple"];
+            /** @description Artifact writes are temporarily throttled. Retry after the indicated delay. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying the write. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["basic-error"];
+                };
+            };
+            500: components["responses"]["internal_error"];
+            503: components["responses"]["service_unavailable"];
+        };
+    };
+    "pulls/delete-pull-request-artifact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The account owner of the repository. The name is not case sensitive. */
+                owner: components["parameters"]["owner"];
+                /** @description The name of the repository without the `.git` extension. The name is not case sensitive. */
+                repo: components["parameters"]["repo"];
+                /** @description The number that identifies the pull request. */
+                pull_number: components["parameters"]["pull-number"];
+                /**
+                 * @description The artifact number or name within the pull request. A value made up only of ASCII digits
+                 *     is an artifact number, and any other value is an artifact name. Each operation describes
+                 *     which forms it accepts.
+                 *
+                 *     Names must start with a letter or number, end with a letter, number, or combining mark,
+                 *     and contain only letters, numbers, combining marks, spaces, periods, hyphens, and underscores.
+                 *     Names can be at most 231 characters long.
+                 */
+                identifier: components["parameters"]["pull-request-artifact"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: components["responses"]["no_content"];
+            404: components["responses"]["not_found"];
+            409: components["responses"]["conflict"];
+            422: components["responses"]["validation_failed_simple"];
+            /** @description Artifact writes are temporarily throttled. Retry after the indicated delay. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying the write. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["basic-error"];
+                };
+            };
+            503: components["responses"]["service_unavailable"];
+        };
+    };
+    "pulls/update-pull-request-artifact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The account owner of the repository. The name is not case sensitive. */
+                owner: components["parameters"]["owner"];
+                /** @description The name of the repository without the `.git` extension. The name is not case sensitive. */
+                repo: components["parameters"]["repo"];
+                /** @description The number that identifies the pull request. */
+                pull_number: components["parameters"]["pull-number"];
+                /**
+                 * @description The artifact number or name within the pull request. A value made up only of ASCII digits
+                 *     is an artifact number, and any other value is an artifact name. Each operation describes
+                 *     which forms it accepts.
+                 *
+                 *     Names must start with a letter or number, end with a letter, number, or combining mark,
+                 *     and contain only letters, numbers, combining marks, spaces, periods, hyphens, and underscores.
+                 *     Names can be at most 231 characters long.
+                 */
+                identifier: components["parameters"]["pull-request-artifact"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description The new artifact content in Markdown, or HTML source for embedded_html artifacts. */
+                    body?: string;
+                    /**
+                     * @description A commit association for the new version. When omitted, the new version keeps the
+                     *     previous version's commit association.
+                     */
+                    commit_oid?: string;
+                } | unknown | unknown;
+            };
+        };
+        responses: {
+            /** @description The updated artifact. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["pull-request-artifact"];
+                };
+            };
+            400: components["responses"]["bad_request"];
+            404: components["responses"]["not_found"];
+            409: components["responses"]["conflict"];
+            422: components["responses"]["validation_failed_simple"];
+            /** @description Artifact writes are temporarily throttled. Retry after the indicated delay. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying the write. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["basic-error"];
+                };
+            };
+            503: components["responses"]["service_unavailable"];
         };
     };
     "codespaces/create-with-pr-for-authenticated-user": {

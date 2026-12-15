@@ -249,13 +249,13 @@
       },
       {
         "event": "pull_request",
-        "line": 131,
+        "line": 132,
         "producer": "emitWebhookEvent",
         "source": "internal/server/gh_pulls_rest.go"
       },
       {
         "event": "pull_request",
-        "line": 651,
+        "line": 652,
         "producer": "emitWebhookEvent",
         "source": "internal/server/gh_pulls_rest.go"
       },
@@ -273,25 +273,25 @@
       },
       {
         "event": "pull_request_review",
-        "line": 842,
+        "line": 843,
         "producer": "emitWebhookEvent",
         "source": "internal/server/gh_pulls_rest.go"
       },
       {
         "event": "pull_request_review",
-        "line": 1021,
+        "line": 1022,
         "producer": "emitWebhookEvent",
         "source": "internal/server/gh_pulls_rest.go"
       },
       {
         "event": "pull_request_review",
-        "line": 1122,
+        "line": 1123,
         "producer": "emitWebhookEvent",
         "source": "internal/server/gh_pulls_rest.go"
       },
       {
         "event": "pull_request_review",
-        "line": 1199,
+        "line": 1200,
         "producer": "emitWebhookEvent",
         "source": "internal/server/gh_pulls_rest.go"
       },
@@ -593,7 +593,7 @@
         "id": "PAR-012",
         "location": "scripts/check-github-openapi-drift.sh, third_party/github-openapi.VERSION",
         "severity": "B",
-        "status": "partial \u2014 PR #685 registers all 49 operations against the refreshed snapshot and persists the new settings, artifacts, enrollment and manual task requests. Automatic execution of agent automations and Copilot review remains open. The GraphQL snapshot and coverage report are current. Existing REST changes now include issue planning status transitions, restricted issue-field input, done notification filtering, anonymous registries, moderation roles and code security configuration validation. Rule-suite requests can include captured check metadata, and template generation validates and applies custom properties. The full response-shape and CI gates must pass. The December REST refresh adds versioned automation tags and custom-pattern dry runs. Pull requests expose archival status and events through GraphQL. Copilot review execution, automation event dispatch, and Agent Merge execution remain open.",
+        "status": "partial \u2014 PR #685 registers all 49 operations against the refreshed snapshot and persists the new settings, artifacts, enrollment and manual task requests. Automatic execution of agent automations and Copilot review remains open. The GraphQL snapshot and coverage report are current. Existing REST changes now include issue planning status transitions, restricted issue-field input, done notification filtering, anonymous registries, moderation roles and code security configuration validation. Rule-suite requests can include captured check metadata, and template generation validates and applies custom properties. The full response-shape and CI gates must pass. The December REST refresh adds versioned automation tags and custom-pattern dry runs. Pull requests expose archival status and events through GraphQL. The December 15 REST refresh adds commit-scoped, versioned pull request artifacts. Agentic autofix validates callers and alerts and returns service unavailable while no agent executor is configured. Copilot review execution, automation event dispatch, Agent Merge execution, and signed GHES license delivery remain open.",
         "status_kind": "partial"
       }
     ],
@@ -7709,6 +7709,19 @@
         ]
       },
       {
+        "method": "POST",
+        "operation_id": "code-scanning/create-agentic-autofix",
+        "path": "/repos/{owner}/{repo}/code-scanning/agentic-autofixes",
+        "statuses": [
+          "202",
+          "400",
+          "403",
+          "404",
+          "422",
+          "503"
+        ]
+      },
+      {
         "method": "GET",
         "operation_id": "code-scanning/get-ai-scan-enablement",
         "path": "/repos/{owner}/{repo}/code-scanning/ai-scan",
@@ -10446,6 +10459,71 @@
           "200",
           "403",
           "422"
+        ]
+      },
+      {
+        "method": "GET",
+        "operation_id": "pulls/list-pull-request-artifacts",
+        "path": "/repos/{owner}/{repo}/pulls/{pull_number}/artifacts",
+        "statuses": [
+          "200",
+          "404",
+          "422",
+          "503"
+        ]
+      },
+      {
+        "method": "DELETE",
+        "operation_id": "pulls/delete-pull-request-artifact",
+        "path": "/repos/{owner}/{repo}/pulls/{pull_number}/artifacts/{identifier}",
+        "statuses": [
+          "204",
+          "404",
+          "409",
+          "422",
+          "429",
+          "503"
+        ]
+      },
+      {
+        "method": "GET",
+        "operation_id": "pulls/get-pull-request-artifact",
+        "path": "/repos/{owner}/{repo}/pulls/{pull_number}/artifacts/{identifier}",
+        "statuses": [
+          "200",
+          "404",
+          "422",
+          "503"
+        ]
+      },
+      {
+        "method": "PATCH",
+        "operation_id": "pulls/update-pull-request-artifact",
+        "path": "/repos/{owner}/{repo}/pulls/{pull_number}/artifacts/{identifier}",
+        "statuses": [
+          "200",
+          "400",
+          "404",
+          "409",
+          "422",
+          "429",
+          "503"
+        ]
+      },
+      {
+        "method": "PUT",
+        "operation_id": "pulls/create-or-update-pull-request-artifact",
+        "path": "/repos/{owner}/{repo}/pulls/{pull_number}/artifacts/{identifier}",
+        "statuses": [
+          "200",
+          "201",
+          "400",
+          "404",
+          "409",
+          "422",
+          "429",
+          "500",
+          "503"
         ]
       },
       {
@@ -13595,7 +13673,7 @@
           "represented_operations": 1190
         },
         "ghec": {
-          "documented_operations": 1595,
+          "documented_operations": 1602,
           "missing_operations": [
             "DELETE /enterprises/{}/actions/policies/{}",
             "DELETE /enterprises/{}/credential-authorizations",
@@ -13614,6 +13692,7 @@
             "GET /enterprises/{}/secret-scanning/custom-patterns/dry-runs/{}",
             "GET /enterprises/{}/secret-scanning/public-monitoring-alerts",
             "GET /enterprises/{}/secret-scanning/public-monitoring-alerts/{}",
+            "GET /enterprises/{}/server-licenses/download",
             "GET /enterprises/{}/settings/billing/cost-centers/memberships",
             "GET /enterprises/{}/teams/{}/copilot/model-policies",
             "GET /orgs/{}/copilot/feature-policies",
@@ -13638,7 +13717,7 @@
             "PUT /enterprises/{}/actions/policies/{}",
             "PUT /enterprises/{}/license-compliance/policies/{}"
           ],
-          "represented_operations": 1555
+          "represented_operations": 1561
         },
         "ghes-2.22": {
           "documented_operations": 642,
@@ -14974,7 +15053,7 @@
         "source": "internal/server/gh_code_scanning.go"
       },
       {
-        "line": 65,
+        "line": 66,
         "method": "DELETE",
         "path": "/api/v3/repos/{owner}/{repo}/code-scanning/codeql/databases/{language}",
         "source": "internal/server/gh_code_scanning.go"
@@ -15196,7 +15275,13 @@
         "source": "internal/server/gh_reactions.go"
       },
       {
-        "line": 42,
+        "line": 27,
+        "method": "DELETE",
+        "path": "/api/v3/repos/{owner}/{repo}/pulls/{number}/artifacts/{identifier}",
+        "source": "internal/server/gh_pull_artifacts.go"
+      },
+      {
+        "line": 43,
         "method": "DELETE",
         "path": "/api/v3/repos/{owner}/{repo}/pulls/{number}/requested_reviewers",
         "source": "internal/server/gh_pulls_rest.go"
@@ -17146,7 +17231,7 @@
         "source": "internal/server/gh_code_scanning_ai_scan.go"
       },
       {
-        "line": 76,
+        "line": 77,
         "method": "GET",
         "path": "/api/v3/orgs/{org}/code-scanning/alerts",
         "source": "internal/server/gh_code_scanning.go"
@@ -18598,7 +18683,7 @@
         "source": "internal/server/gh_code_scanning.go"
       },
       {
-        "line": 53,
+        "line": 54,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/code-scanning/alerts/{alert_number}/autofix",
         "source": "internal/server/gh_code_scanning.go"
@@ -18622,25 +18707,25 @@
         "source": "internal/server/gh_code_scanning.go"
       },
       {
-        "line": 61,
+        "line": 62,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/code-scanning/codeql/databases",
         "source": "internal/server/gh_code_scanning.go"
       },
       {
-        "line": 63,
+        "line": 64,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/code-scanning/codeql/databases/{language}",
         "source": "internal/server/gh_code_scanning.go"
       },
       {
-        "line": 71,
+        "line": 72,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/code-scanning/codeql/variant-analyses/{codeql_variant_analysis_id}",
         "source": "internal/server/gh_code_scanning.go"
       },
       {
-        "line": 72,
+        "line": 73,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/code-scanning/codeql/variant-analyses/{codeql_variant_analysis_id}/repos/{repo_owner}/{repo_name}",
         "source": "internal/server/gh_code_scanning.go"
@@ -19372,7 +19457,7 @@
         "source": "internal/server/gh_custom_properties.go"
       },
       {
-        "line": 23,
+        "line": 24,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/pulls",
         "source": "internal/server/gh_pulls_rest.go"
@@ -19384,10 +19469,22 @@
         "source": "internal/server/gh_pr_comments.go"
       },
       {
-        "line": 24,
+        "line": 25,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/pulls/{number}",
         "source": "internal/server/gh_pulls_rest.go"
+      },
+      {
+        "line": 23,
+        "method": "GET",
+        "path": "/api/v3/repos/{owner}/{repo}/pulls/{number}/artifacts",
+        "source": "internal/server/gh_pull_artifacts.go"
+      },
+      {
+        "line": 24,
+        "method": "GET",
+        "path": "/api/v3/repos/{owner}/{repo}/pulls/{number}/artifacts/{identifier}",
+        "source": "internal/server/gh_pull_artifacts.go"
       },
       {
         "line": 23,
@@ -19396,31 +19493,31 @@
         "source": "internal/server/gh_pr_comments.go"
       },
       {
-        "line": 44,
+        "line": 45,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/pulls/{number}/commits",
         "source": "internal/server/gh_pulls_rest.go"
       },
       {
-        "line": 27,
+        "line": 28,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/pulls/{number}/merge",
         "source": "internal/server/gh_pulls_rest.go"
       },
       {
-        "line": 29,
+        "line": 30,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/pulls/{number}/merge-async/{uuid}",
         "source": "internal/server/gh_pulls_rest.go"
       },
       {
-        "line": 39,
+        "line": 40,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/pulls/{number}/requested_reviewers",
         "source": "internal/server/gh_pulls_rest.go"
       },
       {
-        "line": 34,
+        "line": 35,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/pulls/{number}/reviews",
         "source": "internal/server/gh_pulls_rest.go"
@@ -21100,10 +21197,16 @@
         "source": "internal/server/gh_custom_properties.go"
       },
       {
-        "line": 25,
+        "line": 26,
         "method": "PATCH",
         "path": "/api/v3/repos/{owner}/{repo}/pulls/{number}",
         "source": "internal/server/gh_pulls_rest.go"
+      },
+      {
+        "line": 26,
+        "method": "PATCH",
+        "path": "/api/v3/repos/{owner}/{repo}/pulls/{number}/artifacts/{identifier}",
+        "source": "internal/server/gh_pull_artifacts.go"
       },
       {
         "line": 37,
@@ -22120,19 +22223,25 @@
         "source": "internal/server/gh_checks_rest.go"
       },
       {
-        "line": 55,
+        "line": 53,
         "method": "POST",
-        "path": "/api/v3/repos/{owner}/{repo}/code-scanning/alerts/{alert_number}/autofix",
+        "path": "/api/v3/repos/{owner}/{repo}/code-scanning/agentic-autofixes",
         "source": "internal/server/gh_code_scanning.go"
       },
       {
         "line": 56,
         "method": "POST",
+        "path": "/api/v3/repos/{owner}/{repo}/code-scanning/alerts/{alert_number}/autofix",
+        "source": "internal/server/gh_code_scanning.go"
+      },
+      {
+        "line": 57,
+        "method": "POST",
         "path": "/api/v3/repos/{owner}/{repo}/code-scanning/alerts/{alert_number}/autofix/commits",
         "source": "internal/server/gh_code_scanning.go"
       },
       {
-        "line": 70,
+        "line": 71,
         "method": "POST",
         "path": "/api/v3/repos/{owner}/{repo}/code-scanning/codeql/variant-analyses",
         "source": "internal/server/gh_code_scanning.go"
@@ -22408,7 +22517,7 @@
         "source": "internal/server/gh_projects_classic.go"
       },
       {
-        "line": 22,
+        "line": 23,
         "method": "POST",
         "path": "/api/v3/repos/{owner}/{repo}/pulls",
         "source": "internal/server/gh_pulls_rest.go"
@@ -22432,25 +22541,25 @@
         "source": "internal/server/gh_copilot_code_review.go"
       },
       {
-        "line": 40,
+        "line": 41,
         "method": "POST",
         "path": "/api/v3/repos/{owner}/{repo}/pulls/{number}/requested_reviewers",
         "source": "internal/server/gh_pulls_rest.go"
       },
       {
-        "line": 41,
+        "line": 42,
         "method": "POST",
         "path": "/api/v3/repos/{owner}/{repo}/pulls/{number}/requested_reviewers/rerequest",
         "source": "internal/server/gh_pulls_rest.go"
       },
       {
-        "line": 35,
+        "line": 36,
         "method": "POST",
         "path": "/api/v3/repos/{owner}/{repo}/pulls/{number}/reviews",
         "source": "internal/server/gh_pulls_rest.go"
       },
       {
-        "line": 36,
+        "line": 37,
         "method": "POST",
         "path": "/api/v3/repos/{owner}/{repo}/pulls/{number}/reviews/{review_id}/events",
         "source": "internal/server/gh_pulls_rest.go"
@@ -23650,25 +23759,31 @@
         "source": "internal/server/gh_repos_rest.go"
       },
       {
-        "line": 26,
+        "line": 25,
+        "method": "PUT",
+        "path": "/api/v3/repos/{owner}/{repo}/pulls/{number}/artifacts/{identifier}",
+        "source": "internal/server/gh_pull_artifacts.go"
+      },
+      {
+        "line": 27,
         "method": "PUT",
         "path": "/api/v3/repos/{owner}/{repo}/pulls/{number}/merge",
         "source": "internal/server/gh_pulls_rest.go"
       },
       {
-        "line": 28,
+        "line": 29,
         "method": "PUT",
         "path": "/api/v3/repos/{owner}/{repo}/pulls/{number}/merge-async",
         "source": "internal/server/gh_pulls_rest.go"
       },
       {
-        "line": 37,
+        "line": 38,
         "method": "PUT",
         "path": "/api/v3/repos/{owner}/{repo}/pulls/{number}/reviews/{review_id}/dismissals",
         "source": "internal/server/gh_pulls_rest.go"
       },
       {
-        "line": 45,
+        "line": 46,
         "method": "PUT",
         "path": "/api/v3/repos/{owner}/{repo}/pulls/{number}/update-branch",
         "source": "internal/server/gh_pulls_rest.go"
@@ -23830,7 +23945,7 @@
         "source": "internal/server/gh_misc_endpoints.go"
       }
     ],
-    "vendored_openapi_sha256": "7122ec7935c95abe66558e47f8f47636d22b807a73aa70665fa84139552e5119"
+    "vendored_openapi_sha256": "fd55b57e68e548e40341be49aabb4506ce4035dc7cf723adf0676c9964f0a8d2"
   },
   "schema_version": 1,
   "sources": {

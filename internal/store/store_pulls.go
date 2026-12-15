@@ -17,7 +17,9 @@ type AgentMergeEnrollment struct {
 }
 
 type PullRequest struct {
-	AgentMerge AgentMergeEnrollment `json:"agent_merge,omitzero"`
+	Artifacts          []IssueArtifact      `json:"artifacts,omitempty"`
+	NextArtifactNumber int                  `json:"next_artifact_number,omitempty"`
+	AgentMerge         AgentMergeEnrollment `json:"agent_merge,omitzero"`
 
 	CopilotReview CopilotReviewRequest `json:"copilot_review,omitzero"`
 
@@ -233,6 +235,7 @@ func clonePullRequest(pr *PullRequest) *PullRequest {
 		return nil
 	}
 	clone := *pr
+	clone.Artifacts = cloneIssueArtifacts(pr.Artifacts)
 	clone.AgentMerge.Actions = append([]string(nil), clone.AgentMerge.Actions...)
 	if pr.AssigneeIDs != nil {
 		clone.AssigneeIDs = append([]int(nil), pr.AssigneeIDs...)
