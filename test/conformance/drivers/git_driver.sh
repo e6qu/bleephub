@@ -151,7 +151,7 @@ expect_git http "push --tags" "POST git-receive-pack (refs/tags)" "$SEED" push -
 
 # --- Discovery ---------------------------------------------------------------
 if run_git "$SCRATCH" ls-remote "$HTTP_URL"; then
-    if printf '%s' "$GIT_OUTPUT" | grep -q "refs/heads/main"; then
+    if [[ "$GIT_OUTPUT" == *refs/heads/main* ]]; then
         pass_op http "ls-remote" "GET /{owner}/{repo}.git/info/refs?service=git-upload-pack"
     else
         fail_op http "ls-remote" "GET /{owner}/{repo}.git/info/refs" "refs/heads/main advertised" "$GIT_OUTPUT"
@@ -203,7 +203,7 @@ fi
 
 # Partial clone must lazily fetch the blob it did not download.
 if [ -d "$SCRATCH/clone-partial" ]; then
-    if run_git "$SCRATCH/clone-partial" cat-file -p HEAD:README.md && printf '%s' "$GIT_OUTPUT" | grep -q conformance; then
+    if run_git "$SCRATCH/clone-partial" cat-file -p HEAD:README.md && [[ "$GIT_OUTPUT" == *conformance* ]]; then
         pass_op http "partial clone lazy blob fetch" "git-upload-pack filter + follow-up fetch"
     else
         fail_op http "partial clone lazy blob fetch" "git-upload-pack filter + follow-up fetch" "the blob is fetched on demand" "$GIT_OUTPUT"
@@ -212,7 +212,7 @@ fi
 
 # --- Protocol version 2 ------------------------------------------------------
 GIT_OUTPUT="$(env -i PATH="$PATH" "${GIT_ENV[@]}" GIT_TRACE_PACKET=1 git -c protocol.version=2 ls-remote "$HTTP_URL" 2>&1)"
-if printf '%s' "$GIT_OUTPUT" | grep -q "version 2"; then
+if [[ "$GIT_OUTPUT" == *"version 2"* ]]; then
     pass_op http "protocol v2 negotiated" "GET info/refs with Git-Protocol: version=2"
 else
     fail_op http "protocol v2 negotiated" "GET info/refs with Git-Protocol: version=2" \
@@ -354,7 +354,7 @@ fi
 
 # --- Reference advertisement details clients parse ---------------------------
 if run_git "$SCRATCH" ls-remote --symref "$HTTP_URL" HEAD; then
-    if printf '%s' "$GIT_OUTPUT" | grep -q "^ref: refs/heads/"; then
+    if grep -q "^ref: refs/heads/" <<< "$GIT_OUTPUT"; then
         pass_op http "ls-remote --symref advertises HEAD" "git-upload-pack (symref capability)"
     else
         fail_op http "ls-remote --symref advertises HEAD" "git-upload-pack (symref capability)" \

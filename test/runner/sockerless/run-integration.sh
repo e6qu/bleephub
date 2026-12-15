@@ -961,7 +961,7 @@ put_workflow_file() {
 
 dispatchable_workflow_yaml() {
     local yaml="$1"
-    if printf "%s\n" "$yaml" | grep -Eq '^[[:space:]]*on:'; then
+    if grep -Eq '^[[:space:]]*on:' <<< "$yaml"; then
         printf "%s\n" "$yaml"
     else
         printf "on: workflow_dispatch\n%s\n" "$yaml"
