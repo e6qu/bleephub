@@ -14,7 +14,6 @@ import (
 	git "github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/config"
 	"github.com/go-git/go-git/v5/plumbing"
-	"github.com/go-git/go-git/v5/plumbing/cache"
 	"github.com/go-git/go-git/v5/plumbing/format/index"
 	"github.com/go-git/go-git/v5/plumbing/storer"
 	gitStorage "github.com/go-git/go-git/v5/storage"
@@ -546,6 +545,8 @@ func RepoGitDirPath(gitDir, fullName string) (string, error) {
 	return filepath.Join(root, relative), nil
 }
 
+var directoryDecodedCache = decodedCache{limit: defaultDecodedCacheBytes}
+
 // OpenDir opens the repository fullName as a bare dotgit directory under gitDir,
 // creating the directory if it does not exist. The handle is also a PackSource.
 func OpenDir(gitDir, fullName string) (gitStorage.Storer, error) {
@@ -556,7 +557,7 @@ func OpenDir(gitDir, fullName string) (gitStorage.Storer, error) {
 	if err := os.MkdirAll(repoDir, 0o750); err != nil {
 		return nil, fmt.Errorf("mkdir %s: %w", repoDir, err)
 	}
-	wrapped := &atomicRefStorer{storer: gitFilesystem.NewStorage(osfs.New(repoDir), cache.NewObjectLRUDefault()), repo: fullName}
+	wrapped := &atomicRefStorer{storer: gitFilesystem.NewStorage(osfs.New(repoDir), directoryDecodedCache.scope()), repo: fullName}
 	return newDirStorer(repoDir, wrapped), nil
 }
 

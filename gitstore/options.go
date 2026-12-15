@@ -42,6 +42,10 @@ type Options struct {
 	// MemoryCacheBytes bounds the in-memory tier of the pack cache. Zero
 	// selects 256 MiB; negative disables the tier.
 	MemoryCacheBytes int64
+	// DecodedCacheBytes bounds inflated objects and delta bases across all
+	// repositories and push transactions in a Store and its Subs. Zero selects
+	// 96 MiB; negative disables it.
+	DecodedCacheBytes int64
 
 	// IndexFreshness is how far a read may lag another replica's write: how long
 	// the manifest a handle holds may answer reads of references, and "absent"
@@ -107,6 +111,12 @@ func (o Options) resolved() Options {
 		o.MemoryCacheBytes = defaultPackMemoryBytes
 	case o.MemoryCacheBytes < 0:
 		o.MemoryCacheBytes = 0
+	}
+	switch {
+	case o.DecodedCacheBytes == 0:
+		o.DecodedCacheBytes = defaultDecodedCacheBytes
+	case o.DecodedCacheBytes < 0:
+		o.DecodedCacheBytes = 0
 	}
 	switch {
 	case o.IndexFreshness == 0:

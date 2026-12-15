@@ -112,7 +112,7 @@ var _ PushTransaction = (*pushTransaction)(nil)
 
 // BeginPush opens a push transaction on the repository.
 func (r *repository) BeginPush() (PushTransaction, error) { //nolint:ireturn
-	return &pushTransaction{repository: r, decoded: cache.NewObjectLRUDefault()}, nil
+	return &pushTransaction{repository: r, decoded: r.shared.decoded.scope()}, nil
 }
 
 // view is the repository as the transaction reads it now.
@@ -140,7 +140,7 @@ func (t *pushTransaction) EncodedObjectSize(hash plumbing.Hash) (int64, error) {
 
 // PackfileWriter receives the push's pack and uploads it into quarantine.
 func (t *pushTransaction) PackfileWriter() (io.WriteCloser, error) {
-	ingest, err := t.newPackIngest(func(uploaded *uploadedPack) error {
+	return t.newPackIngest(t.view(), func(uploaded *uploadedPack) error {
 		t.mu.Lock()
 		defer t.mu.Unlock()
 		if t.ended {
@@ -150,11 +150,6 @@ func (t *pushTransaction) PackfileWriter() (io.WriteCloser, error) {
 		t.uploaded = append(t.uploaded, uploaded)
 		return nil
 	})
-	if err != nil {
-		return nil, err
-	}
-	ingest.quarantine = t.view().quarantine
-	return ingest, nil
 }
 
 // end closes the transaction and returns the packs it uploaded.

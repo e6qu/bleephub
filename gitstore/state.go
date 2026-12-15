@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"path"
+	"slices"
 	"sort"
 	"sync"
 	"sync/atomic"
@@ -42,9 +43,16 @@ type repoState struct {
 	base *refSnapshot
 	// changes indexes the manifest's change list by name.
 	changes map[plumbing.ReferenceName]refChange
+	// advertisement is the sorted list, built only if a reader enumerates refs.
+	advertisement *refAdvertisement
 	// packs are the live packs, largest first, since that is where an object
 	// most likely is.
 	packs []*storedPack
+}
+
+type refAdvertisement struct {
+	once sync.Once
+	refs []*plumbing.Reference
 }
 
 // exists reports whether the store holds a manifest for the repository.
@@ -71,18 +79,37 @@ func (s *repoState) reference(name plumbing.ReferenceName) (*plumbing.Reference,
 // references returns every reference, HEAD first and the rest in name order,
 // which is the order an advertisement wants them in.
 func (s *repoState) references() []*plumbing.Reference {
-	merged := mergedReferences(s.base, s.manifest.Refs.Changes)
-	refs := make([]*plumbing.Reference, 0, len(merged))
-	for _, ref := range merged {
-		refs = append(refs, ref)
+	ad := s.advertisement
+	if ad == nil {
+		return nil
 	}
-	sort.Slice(refs, func(i, j int) bool {
-		if first, second := refs[i].Name() == plumbing.HEAD, refs[j].Name() == plumbing.HEAD; first != second {
-			return first
+	ad.once.Do(func() {
+		n := len(s.changes)
+		if s.base != nil {
+			n += len(s.base.refs)
 		}
-		return refs[i].Name() < refs[j].Name()
+		refs := make([]*plumbing.Reference, 0, n)
+		if s.base != nil {
+			for name, ref := range s.base.refs {
+				if _, changed := s.changes[name]; !changed {
+					refs = append(refs, ref)
+				}
+			}
+		}
+		for _, change := range s.changes {
+			if ref, _ := change.reference(); ref != nil {
+				refs = append(refs, ref)
+			}
+		}
+		sort.Slice(refs, func(i, j int) bool {
+			if first, second := refs[i].Name() == plumbing.HEAD, refs[j].Name() == plumbing.HEAD; first != second {
+				return first
+			}
+			return refs[i].Name() < refs[j].Name()
+		})
+		ad.refs = refs
 	})
-	return refs
+	return ad.refs
 }
 
 // pack returns the live pack of that name, or nil.
@@ -228,6 +255,12 @@ func (m *manifestStore) build(decoded *manifest, version objstore.Version, at ti
 			return nil, err
 		}
 		state.base = base
+	}
+	if previous != nil && previous.advertisement != nil && previous.base == state.base &&
+		slices.Equal(previous.manifest.Refs.Changes, decoded.Refs.Changes) {
+		state.advertisement = previous.advertisement
+	} else if state.base != nil || len(state.changes) > 0 {
+		state.advertisement = &refAdvertisement{}
 	}
 
 	m.publishedMu.Lock()

@@ -149,8 +149,8 @@ func (d *dirStorer) StoredPacks(context.Context) ([]StoredPack, error) {
 		if !isIndex || !validPackName(name) {
 			continue
 		}
-		// git writes the index last, so an index without its pack is not one
-		// git left; whatever did, there are no bytes behind it to serve.
+		// A publish may be in flight. Both files must exist before a reader
+		// can use this pack.
 		info, err := root.Stat(name + ".pack")
 		if errors.Is(err, fs.ErrNotExist) {
 			continue

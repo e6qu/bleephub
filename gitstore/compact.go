@@ -539,6 +539,10 @@ func (r *repository) stagePack(pattern string) (*os.File, *builtPack, error) {
 	if err != nil {
 		return nil, nil, err
 	}
+	return stagePackIn(dir, pattern)
+}
+
+func stagePackIn(dir, pattern string) (*os.File, *builtPack, error) {
 	temp, err := os.CreateTemp(dir, pattern)
 	if err != nil {
 		return nil, nil, fmt.Errorf("stage pack: %w", err)
@@ -600,8 +604,8 @@ func (b *builtPack) describe(staged *os.File, layout packLayout, bases storer.En
 	return nil
 }
 
-// compactionScratchDir stages a pack while it is built. It shares the pack
-// cache's directory: both hold pack bytes against the same local disk budget.
+// compactionScratchDir stages a pack while it is built. Staging shares the
+// cache directory but is excluded from eviction until the upload finishes.
 func (r *repository) compactionScratchDir() (string, error) {
 	dir := filepath.Join(r.shared.opts.CacheDir, "staging")
 	if err := os.MkdirAll(dir, 0o750); err != nil {

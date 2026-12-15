@@ -37,10 +37,9 @@ type packDiskCache struct {
 	// hot holds recently read chunks in memory; without it, each object decoded
 	// re-reads its whole extent from disk. Chunks are immutable and shared
 	// read-only.
-	hot        map[string][]byte
-	hotOrder   map[string]int64
-	hotBytes   int64
-	hotEvicted int64
+	hot      map[string][]byte
+	hotOrder map[string]int64
+	hotBytes int64
 	// clock counts admissions and stamps recency. A monotonic counter cannot be
 	// perturbed by the host's clock moving.
 	clock int64
@@ -131,7 +130,6 @@ func (c *packDiskCache) hotStore(name string, data []byte) {
 		c.hotBytes -= int64(len(c.hot[oldest]))
 		delete(c.hot, oldest)
 		delete(c.hotOrder, oldest)
-		c.hotEvicted++
 	}
 }
 
@@ -172,20 +170,24 @@ func (c *packDiskCache) load(bucket, key string, chunkSize, chunk int64) []byte 
 	}
 	data, err := os.ReadFile(entry.path)
 	if err != nil {
-		c.forget(name)
+		c.forget(name, entry)
 		return nil
 	}
 	c.hotStore(name, data)
 	return data
 }
 
-// store admits a chunk. A write failure is not surfaced: the bytes are in hand,
-// and an unwritten cache only costs the next reader a round trip.
+// store admits a chunk to each tier that has room for it. A disk write
+// failure leaves the memory copy available to later readers.
 func (c *packDiskCache) store(bucket, key string, chunkSize, chunk int64, data []byte) {
 	if c == nil || len(data) == 0 {
 		return
 	}
 	name := cacheKey(bucket, key, chunkSize, chunk)
+	c.hotStore(name, data)
+	if int64(len(data)) > c.limit {
+		return
+	}
 	path := c.pathFor(name)
 	if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
 		return
@@ -209,8 +211,6 @@ func (c *packDiskCache) store(bucket, key string, chunkSize, chunk int64, data [
 		_ = os.Remove(temp.Name())
 		return
 	}
-
-	c.hotStore(name, data)
 
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -252,15 +252,24 @@ func (c *packDiskCache) evictLocked() {
 	}
 }
 
-func (c *packDiskCache) forget(name string) {
+func (c *packDiskCache) forget(name string, expected *packCacheEntry) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	entry, ok := c.entries[name]
-	if !ok {
+	if !ok || entry != expected {
 		return
 	}
 	c.bytes -= entry.size
 	delete(c.entries, name)
+}
+
+func lowerHex(name string) bool {
+	for _, c := range name {
+		if !(c >= '0' && c <= '9') && !(c >= 'a' && c <= 'f') {
+			return false
+		}
+	}
+	return true
 }
 
 // initLocked enumerates what a previous run left behind: the chunk files are
@@ -282,6 +291,13 @@ func (c *packDiskCache) initLocked() error {
 				return nil
 			}
 			if entry.IsDir() {
+				if walked != "." && (len(walked) != 2 || !lowerHex(walked)) {
+					return fs.SkipDir
+				}
+				return nil
+			}
+			dir, _, nested := strings.Cut(walked, "/")
+			if !nested || !entry.Type().IsRegular() {
 				return nil
 			}
 			name := entry.Name()
@@ -289,6 +305,12 @@ func (c *packDiskCache) initLocked() error {
 				// An unfinished write, never a cache entry since admission
 				// renames rather than links.
 				_ = root.Remove(walked)
+				return nil
+			}
+			digest, suffix, ok := strings.Cut(name, ".")
+			chunk, err := strconv.ParseInt(suffix, 10, 64)
+			if !ok || len(digest) != sha256.Size*2 || !strings.HasPrefix(digest, dir) || !lowerHex(digest) ||
+				err != nil || chunk < 0 || strconv.FormatInt(chunk, 10) != suffix {
 				return nil
 			}
 			info, err := entry.Info()

@@ -1,12 +1,16 @@
 package gitstore
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"os"
 
+	"github.com/go-git/go-git/v5/plumbing"
+	"github.com/go-git/go-git/v5/plumbing/format/idxfile"
 	"github.com/go-git/go-git/v5/plumbing/format/packfile"
 	"github.com/go-git/go-git/v5/plumbing/storer"
+	gitFilesystem "github.com/go-git/go-git/v5/storage/filesystem"
 )
 
 // A push arrives as a packfile, and on object storage it must stay one.
@@ -34,12 +38,73 @@ import (
 
 var _ storer.PackfileWriter = (*atomicRefStorer)(nil)
 
-// PackfileWriter receives a pushed packfile on the local-directory and memory
-// backends, which have no pack tier of their own to publish into: the pack is
-// parsed into the storage as it streams in, which is what go-git does for a
-// storage without this method.
+// PackfileWriter parses objects into memory as the pack arrives.
 func (s *atomicRefStorer) PackfileWriter() (io.WriteCloser, error) {
 	return s.newStreamingIngest(), nil
+}
+
+// PackfileWriter keeps a validated, self-contained pack on local disk so the
+// next clone can reuse it. Thin packs use the same completion as a bucket.
+func (d *dirStorer) PackfileWriter() (io.WriteCloser, error) {
+	if err := os.MkdirAll(d.packDirectory, 0o750); err != nil {
+		return nil, fmt.Errorf("create directory for packs: %w", err)
+	}
+	spool, built, err := stagePackIn(d.packDirectory, "ingest-*.tmp")
+	if err != nil {
+		return nil, err
+	}
+	return startPackIngest(spool, built, func(layout packLayout) error {
+		index, checksum, err := indexPack(spool, layout, d)
+		if err != nil {
+			return fmt.Errorf("index local push: %w", err)
+		}
+		if len(layout.entries) == 0 {
+			return nil
+		}
+		if err := spool.Close(); err != nil {
+			return err
+		}
+		return d.installPack(built, "pack-"+checksum.String(), index)
+	}), nil
+}
+
+func (d *dirStorer) installPack(built *builtPack, name string, index *idxfile.MemoryIndex) error {
+	root, err := d.openPackDirectory()
+	if err != nil {
+		return err
+	}
+	defer func() { _ = root.Close() }()
+
+	tempName := built.packFile + ".idx"
+	temp, err := root.OpenFile(tempName, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = root.Remove(tempName) }()
+	_, err = idxfile.NewEncoder(temp).Encode(index)
+	if err = errors.Join(err, temp.Close()); err != nil {
+		return err
+	}
+
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	// Publish the index first. Filesystem readers discover packs by their
+	// .pack names and must be able to open the corresponding index.
+	if err := root.Rename(tempName, name+".idx"); err != nil {
+		return err
+	}
+	if err := root.Rename(built.packFile, name+".pack"); err != nil {
+		return err
+	}
+	if filesystem, ok := d.storer.(*gitFilesystem.Storage); ok {
+		filesystem.Reindex()
+		// Prime the new index map under the same lock as its replacement.
+		// The zero object itself is never present.
+		if err := filesystem.HasEncodedObject(plumbing.ZeroHash); err != nil && !errors.Is(err, plumbing.ErrObjectNotFound) {
+			return err
+		}
+	}
+	return nil
 }
 
 // PackfileWriter receives a packfile and makes it part of the repository when it
@@ -47,28 +112,43 @@ func (s *atomicRefStorer) PackfileWriter() (io.WriteCloser, error) {
 // references one call at a time — imports, the API, the wiki. A push goes
 // through BeginPush instead, so that its pack and its references are one commit.
 func (r *repository) PackfileWriter() (io.WriteCloser, error) {
-	return r.newPackIngest(func(uploaded *uploadedPack) error {
+	return r.newPackIngest(r, func(uploaded *uploadedPack) error {
 		return r.commitPack(uploaded, packSourceWrite)
 	})
 }
 
 // newPackIngest starts receiving a pack. uploaded is called once the pack is in
 // the store, and not at all for a packfile that held no objects.
-func (r *repository) newPackIngest(uploaded func(*uploadedPack) error) (*packIngest, error) {
+func (r *repository) newPackIngest(bases storer.EncodedObjectStorer, uploaded func(*uploadedPack) error) (*packIngest, error) {
 	spool, built, err := r.stagePack("ingest-*.pack")
 	if err != nil {
 		return nil, err
 	}
+	return startPackIngest(spool, built, func(layout packLayout) error {
+		if err := built.describe(spool, layout, bases); err != nil {
+			return fmt.Errorf("store pushed pack: %w", err)
+		}
+		if built.objects == 0 {
+			return nil
+		}
+		published, err := r.uploadPack(r.shared.baseContext(), built)
+		if err != nil {
+			return err
+		}
+		return uploaded(published)
+	}), nil
+}
+
+func startPackIngest(spool *os.File, built *builtPack, publish func(packLayout) error) *packIngest {
 	reader, writer := io.Pipe()
-	ingest := &packIngest{repository: r, spool: spool, built: built, quarantine: noQuarantine, uploaded: uploaded,
-		scan: writer, layout: make(chan packLayout, 1)}
+	ingest := &packIngest{spool: spool, built: built, publish: publish, scan: writer, layout: make(chan packLayout, 1)}
 	go func() {
 		layout := readPackLayout(reader)
 		// Unblock a writer that is still sending once the read has failed.
 		_ = reader.CloseWithError(layout.err)
 		ingest.layout <- layout
 	}()
-	return ingest, nil
+	return ingest
 }
 
 // commitPack makes an uploaded pack live, and asks for a compaction if that
@@ -118,20 +198,14 @@ func parsePackInto(pack io.Reader, into storer.EncodedObjectStorer) error {
 	return err
 }
 
-// packIngest spools a pushed pack and publishes it when the push has sent it all.
-// The first pass of indexing it (indexpack.go) reads it as it arrives.
+// packIngest spools a pushed pack and runs the first indexing pass as it arrives.
 type packIngest struct {
-	repository *repository
-	spool      *os.File
-	built      *builtPack
-	wrote      int64
-	// quarantine are packs of the same push that are not live yet, which a thin
-	// pack arriving after them may lean on.
-	quarantine *quarantine
-	uploaded   func(*uploadedPack) error
-	// scan feeds the first pass over the arriving pack, which reports on layout.
-	scan   *io.PipeWriter
-	layout chan packLayout
+	spool   *os.File
+	built   *builtPack
+	publish func(packLayout) error
+	wrote   int64
+	scan    *io.PipeWriter
+	layout  chan packLayout
 }
 
 func (i *packIngest) Write(p []byte) (int, error) {
@@ -155,17 +229,5 @@ func (i *packIngest) Close() error {
 		// The caller reports an empty packfile; there is nothing to publish.
 		return nil
 	}
-	bases := &quarantineView{repository: i.repository, quarantine: i.quarantine}
-	if err := i.built.describe(i.spool, layout, bases); err != nil {
-		return fmt.Errorf("store pushed pack: %w", err)
-	}
-	if i.built.objects == 0 {
-		return nil
-	}
-
-	uploaded, err := i.repository.uploadPack(i.repository.shared.baseContext(), i.built)
-	if err != nil {
-		return err
-	}
-	return i.uploaded(uploaded)
+	return i.publish(layout)
 }

@@ -275,11 +275,12 @@ func OptionsFromEnv() (gitstore.Options, error) {
 	}
 
 	opts := gitstore.Options{
-		ChunkBytes:       sized("BLEEPHUB_GITSTORE_CHUNK_BYTES"),
-		CacheDir:         packCacheDir(),
-		CacheBytes:       sized("BLEEPHUB_GITSTORE_CACHE_BYTES"),
-		MemoryCacheBytes: zeroIsOff(count("BLEEPHUB_GITSTORE_MEMORY_CACHE_BYTES")),
-		MultipartBytes:   sized("BLEEPHUB_GITSTORE_MULTIPART_BYTES"),
+		ChunkBytes:        sized("BLEEPHUB_GITSTORE_CHUNK_BYTES"),
+		CacheDir:          packCacheDir(),
+		CacheBytes:        sized("BLEEPHUB_GITSTORE_CACHE_BYTES"),
+		MemoryCacheBytes:  zeroIsOff(count("BLEEPHUB_GITSTORE_MEMORY_CACHE_BYTES")),
+		DecodedCacheBytes: zeroIsOff(count("BLEEPHUB_GITSTORE_DECODED_CACHE_BYTES")),
+		MultipartBytes:    sized("BLEEPHUB_GITSTORE_MULTIPART_BYTES"),
 	}
 	if packs, set := count("BLEEPHUB_GITSTORE_COMPACT_AFTER_PACKS"); set {
 		switch {

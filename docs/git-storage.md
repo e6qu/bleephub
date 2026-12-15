@@ -170,10 +170,11 @@ nothing is arbitrated by a lock.
   endpoints, web edits, the wiki, imports — writes objects and then calls
   `SetReference` / `CheckAndSetReference`, and that swap carries the pack of
   what it wrote.
-- **Per-call decoders over shared indexes** (`repository.go`, `packreader.go`) —
-  go-git's packfile decoder is not safe to share, so one is made for each call
-  that reads a pack. What the calls share is everything expensive: a pack index
-  parsed once and only read after, and the extent cache underneath.
+- **Per-call decoding over shared indexes** (`repository.go`, `packreader.go`) —
+  a whole packed object uses one scanner for its header and compressed bytes.
+  Delta reads create a go-git decoder on demand. Calls share the parsed pack
+  indexes, extent cache, and a byte budget for decoded Git objects. Entries
+  stay scoped to the repository or push that decoded them.
 - **A shared extent cache** (`packcache.go`, `packreader.go`) — a pack is read
   with HTTP range requests in fixed extents, so resolving one object pulls a
   bounded window rather than a gigabyte pack. A pack's key is the hash of its
@@ -182,6 +183,9 @@ nothing is arbitrated by a lock.
   is folded into the cache key so a reconfigured replica never confuses them.
   Concurrent fetches of one extent are one request, so a replica that starts
   cold under load downloads each extent once rather than once per clone.
+  When a small pack may hold an object, the filter in a larger pack's footer
+  range can move that larger index to the end of the search. An exact fallback
+  still checks deferred indexes if the other packs miss.
 - **Refresh on a miss** (`repository.go`, `storedpack.go`) — "Does the
   repository have this?" — which a fetch negotiation mostly asks about objects
   it does not — is answered from each pack's membership filter, without reading
@@ -203,7 +207,8 @@ nothing is arbitrated by a lock.
   held: no request inside the freshness bound, one conditional read past it. A
   cold replica advertises a repository of any number of references for two
   requests, the manifest and the snapshot, where it used to list `refs/` and
-  read every reference.
+  read every reference. An unchanged reference view shares its ordered list
+  across advertisements after the first enumeration.
 - **Pack ingest** (`ingest.go`, `indexpack.go`) — a push arrives as a packfile
   and is stored as one: pack and sidecar, two uploads however many objects it
   carries, and then the commit that names it. The pack is
@@ -214,7 +219,9 @@ nothing is arbitrated by a lock.
   completed as `index-pack --fix-thin` completes them — the bases they left out
   are read from the repository and appended, the pushed bytes kept. What lands
   in the bucket is always an ordinary git pack. Nothing is listed, and nothing
-  just uploaded is read back.
+  just uploaded is read back. Local directories also keep validated pushes as
+  native Git packs with an index. The in-memory backend parses pushed objects
+  as they arrive.
 - **Compaction, retirement and the sweep** (`compact.go`) — the small packs
   pushes and writes leave are merged, the housekeeping `git gc` does. Merging is geometric, as in
   `git repack --geometric`: a pack is left alone while it is at least twice the

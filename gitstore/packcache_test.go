@@ -125,6 +125,40 @@ func TestPackCacheEvictsToItsBudget(t *testing.T) {
 	}
 }
 
+func TestPackCacheLeavesStagingAndSmallExtentsAlone(t *testing.T) {
+	dir := t.TempDir()
+	staging := filepath.Join(dir, "staging")
+	if err := os.Mkdir(staging, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	staged := filepath.Join(staging, "ingest-pack")
+	if err := os.WriteFile(staged, make([]byte, 2048), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cache := newPackDiskCache(dir, 1024)
+	cache.memoryLimit = 0
+	cache.store("bucket", "small", 1024, 0, make([]byte, 512))
+	cache.store("bucket", "large", 2048, 0, make([]byte, 2048))
+	if data := cache.load("bucket", "small", 1024, 0); len(data) != 512 {
+		t.Fatalf("small extent has %d bytes after oversized admission, want 512", len(data))
+	}
+	if _, err := os.Stat(staged); err != nil {
+		t.Fatalf("the cache removed a pack in staging: %v", err)
+	}
+}
+
+func TestPackCacheKeepsItsMemoryTierWhenDiskIsUnavailable(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "cache")
+	if err := os.WriteFile(path, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cache := newPackDiskCache(path, 1024)
+	cache.store("bucket", "pack", 1024, 0, []byte("resident"))
+	if data := cache.load("bucket", "pack", 1024, 0); string(data) != "resident" {
+		t.Fatalf("cached %q with disk unavailable, want resident", data)
+	}
+}
+
 // TestPackCacheDiscardsUnfinishedWrites pins that a chunk file that was being
 // written when the process died is never served. A truncated extent decoded as
 // a packfile is a corrupt read, and the cache has no checksum to catch it —

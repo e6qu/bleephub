@@ -50,6 +50,7 @@ type storeShared struct {
 	// starts cold under load has every clone ask for the same extents at once;
 	// without this each of them pays for its own copy of identical bytes.
 	chunkFetch singleflight.Group
+	decoded    decodedCache
 }
 
 // Open returns the store of repositories kept under prefix in bucket. Of opts,
@@ -66,6 +67,7 @@ func Open(bucket objstore.Bucket, prefix string, opts Options) *Store {
 			now:          time.Now,
 			baseCtx:      context.Background(),
 			repositories: map[string]*repository{},
+			decoded:      decodedCache{limit: opts.DecodedCacheBytes},
 		},
 	}
 }
@@ -353,9 +355,16 @@ func (s *storeShared) getRange(parent context.Context, key string, offset, lengt
 			return err
 		}
 		defer func() { _ = body.Close() }()
-		data, err = io.ReadAll(body)
-		if err != nil {
+		data = make([]byte, length)
+		if _, err := io.ReadFull(body, data); err != nil {
 			return fmt.Errorf("read %s: %w", key, err)
+		}
+		var extra [1]byte
+		if _, err := io.ReadFull(body, extra[:]); !errors.Is(err, io.EOF) {
+			if err != nil {
+				return fmt.Errorf("read %s: %w", key, err)
+			}
+			return fmt.Errorf("read %s: range %d+%d returned too many bytes", key, offset, length)
 		}
 		return nil
 	})

@@ -30,26 +30,26 @@ type packExtents struct {
 // Concurrent fetches of one extent are one request.
 func (e packExtents) extent(index int64) ([]byte, error) {
 	chunkSize := e.shared.opts.ChunkBytes
+	if index < 0 || e.size <= 0 || index > (e.size-1)/chunkSize {
+		return nil, io.EOF
+	}
 	bucket := e.shared.bucket.Name()
 	cache := e.shared.packCache()
 	if data := cache.load(bucket, e.key, chunkSize, index); data != nil {
 		return data, nil
 	}
 	start := index * chunkSize
-	if start >= e.size {
-		return nil, io.EOF
-	}
 	length := min(chunkSize, e.size-start)
 	flight := fmt.Sprintf("%s\x00%s\x00%d\x00%d", bucket, e.key, chunkSize, index)
 	fetched, err, _ := e.shared.chunkFetch.Do(flight, func() (any, error) {
+		if data := cache.load(bucket, e.key, chunkSize, index); data != nil {
+			return data, nil
+		}
 		// The base context, not a caller's: the fetch is shared, and one
 		// reader going away must not fail the others waiting on it.
 		data, err := e.shared.getRange(e.shared.baseContext(), e.key, start, length)
 		if err != nil {
 			return nil, err
-		}
-		if int64(len(data)) != length {
-			return nil, fmt.Errorf("read %s: extent %d is %d bytes, want %d", e.key, index, len(data), length)
 		}
 		cache.store(bucket, e.key, chunkSize, index, data)
 		return data, nil
@@ -61,12 +61,26 @@ func (e packExtents) extent(index int64) ([]byte, error) {
 	return fetched.([]byte), nil
 }
 
-// readRange returns n bytes of the artefact from off.
+// readRange returns n read-only bytes of the artefact from off.
 func (e packExtents) readRange(off, n int64) ([]byte, error) {
-	if off < 0 || n < 0 || off+n > e.size {
+	if off < 0 || n < 0 || off > e.size || n > e.size-off {
 		return nil, fmt.Errorf("read %s: range %d+%d is outside its %d bytes", e.key, off, n, e.size)
 	}
 	chunkSize := e.shared.opts.ChunkBytes
+	if n == 0 {
+		return nil, nil
+	}
+	if first := off / chunkSize; first == (off+n-1)/chunkSize {
+		extent, err := e.extent(first)
+		if err != nil {
+			return nil, err
+		}
+		start := off % chunkSize
+		if start+n > int64(len(extent)) {
+			return nil, io.ErrUnexpectedEOF
+		}
+		return extent[start : start+n : start+n], nil
+	}
 	data := make([]byte, 0, n)
 	for position := off; position < off+n; {
 		index := position / chunkSize
@@ -78,7 +92,7 @@ func (e packExtents) readRange(off, n int64) ([]byte, error) {
 		if within >= int64(len(extent)) {
 			return nil, fmt.Errorf("read %s: extent %d holds %d bytes, short of offset %d", e.key, index, len(extent), within)
 		}
-		part := extent[within:min(int64(len(extent)), within+off+n-position)]
+		part := extent[within : within+min(int64(len(extent))-within, off+n-position)]
 		data = append(data, part...)
 		position += int64(len(part))
 	}
