@@ -33,36 +33,15 @@ function renderPage() {
 }
 
 const healthData = { status: "ok", service: "bleephub", enterprise_slug: "bleephub" };
-const workflowsData = [
-  {
-    id: 1,
-    name: "CI Build",
-    run_number: 1,
-    run_attempt: 1,
-    event: "push",
-    status: "completed",
-    conclusion: "success",
-    head_branch: "main",
-    head_sha: "abc",
-    path: ".github/workflows/ci.yml",
-    workflow_id: 1234,
-    created_at: "2026-01-01T00:00:00Z",
-    updated_at: "2026-01-01T00:00:00Z",
-    actor: { login: "admin" },
-  },
-];
-const reposData = [{ id: 1, name: "test", full_name: "admin/test", default_branch: "main", owner: { login: "admin", type: "User" } }];
-const jobsData = [{
-  id: 101,
-  run_id: 1,
-  name: "build",
+const workflowsData = [{
+  runId: 1,
+  name: "CI Build",
+  repoFullName: "admin/test",
+  eventName: "push",
   status: "completed",
-  conclusion: "success",
-  started_at: "2026-01-01T00:00:01Z",
-  completed_at: "2026-01-01T00:00:02Z",
-  steps: [],
-  labels: ["self-hosted"],
-  run_attempt: 1,
+  result: "success",
+  createdAt: "2026-01-01T00:00:00Z",
+  jobCount: 1,
 }];
 const internalMetrics = {
   workflow_submissions: 4,
@@ -89,9 +68,7 @@ function mockAllEndpoints(internalStatusCode = 200) {
       );
     }
     if (url.includes("/health")) return Promise.resolve(jsonResponse(healthData));
-    if (url.includes("/api/v3/user/repos")) return Promise.resolve(jsonResponse(reposData));
-    if (url.includes("/actions/runs/1/jobs")) return Promise.resolve(jsonResponse({ total_count: 1, jobs: jobsData }));
-    if (url.includes("/actions/runs")) return Promise.resolve(jsonResponse({ total_count: 1, workflow_runs: workflowsData }));
+    if (url.includes("/ui-data/workflow-runs")) return Promise.resolve(jsonResponse(workflowsData));
     return Promise.resolve(jsonResponse({}));
   });
 }

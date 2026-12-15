@@ -2,6 +2,7 @@ package bleephub
 
 import (
 	"fmt"
+	"math"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -77,36 +78,25 @@ func parsePagination(r *http.Request) PaginationParams {
 // paginateAndLink slices items to the current page and sets the Link header.
 func paginateAndLink[T any](w http.ResponseWriter, r *http.Request, items []T) []T {
 	pp := parsePagination(r)
-	total := len(items)
+	start := min(pp.offset(), len(items))
+	end := start + min(pp.PerPage, len(items)-start)
+	pp.writeLink(w, r, len(items))
+	return items[start:end]
+}
 
-	lastPage := 1
-	if total > 0 {
-		lastPage = (total + pp.PerPage - 1) / pp.PerPage
+// offset saturates so an out-of-range page cannot wrap into a real page.
+func (pp PaginationParams) offset() int {
+	if pp.Page-1 > math.MaxInt/pp.PerPage {
+		return math.MaxInt
 	}
+	return (pp.Page - 1) * pp.PerPage
+}
 
-	// A very large page makes (page-1)*perPage wrap negative and panic the slice.
-	// Compute in int64 and clamp.
-	start64 := int64(pp.Page-1) * int64(pp.PerPage)
-	var start int
-	switch {
-	case start64 < 0:
-		start = 0
-	case start64 > int64(total):
-		start = total
-	default:
-		start = int(start64)
-	}
-	end := start + pp.PerPage
-	if end < start || end > total {
-		end = total
-	}
-	page := items[start:end]
-
+func (pp PaginationParams) writeLink(w http.ResponseWriter, r *http.Request, total int) {
+	lastPage := 1 + max(total-1, 0)/pp.PerPage
 	if link := buildLinkHeader(r, pp.Page, pp.PerPage, lastPage); link != "" {
 		w.Header().Set("Link", link)
 	}
-
-	return page
 }
 
 // searchResultWindow caps pagination: GitHub serves nothing past the first

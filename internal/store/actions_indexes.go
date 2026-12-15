@@ -1,5 +1,10 @@
 package store
 
+import (
+	"iter"
+	"maps"
+)
+
 // planScope records a dispatched job's plan identity so job-token auth keeps
 // working after the secret-bearing job message is cleared.
 type planScope struct {
@@ -202,6 +207,12 @@ func (st *Store) WorkflowsForRepoLocked(repoFullName string) []*Workflow {
 		}
 	}
 	return out
+}
+
+// RepositoryWorkflowsLocked iterates runs assigned to the named repository.
+// The caller holds the store lock during iteration.
+func (st *Store) RepositoryWorkflowsLocked(repoFullName string) iter.Seq[*Workflow] {
+	return maps.Values(st.workflowsByRepo[repoFullName])
 }
 
 // WorkflowConcurrencyPeersLocked snapshots the non-completed workflows in a

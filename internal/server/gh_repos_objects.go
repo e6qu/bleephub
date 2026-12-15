@@ -34,9 +34,6 @@ func (s *Server) registerGHRepoObjectRoutes() {
 }
 
 func (s *Server) handleListCommits(w http.ResponseWriter, r *http.Request) {
-	owner := r.PathValue("owner")
-	repoName := r.PathValue("repo")
-
 	repo := s.lookupReadableRepoFromPath(w, r)
 	if repo == nil {
 		return
@@ -46,7 +43,8 @@ func (s *Server) handleListCommits(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	commits, err := s.listRepoCommits(repo, owner, repoName, options, s.baseURL(r))
+	page := parsePagination(r)
+	commits, total, err := s.listRepoCommits(repo, options, page, s.baseURL(r))
 	if err != nil {
 		switch {
 		case errors.Is(err, errRepoGitRepositoryEmpty):
@@ -60,7 +58,8 @@ func (s *Server) handleListCommits(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
-	writeJSON(w, http.StatusOK, paginateAndLink(w, r, commits))
+	page.writeLink(w, r, total)
+	writeJSON(w, http.StatusOK, commits)
 }
 
 type listCommitsOptions struct {
@@ -97,10 +96,10 @@ func parseListCommitsOptions(w http.ResponseWriter, r *http.Request) (listCommit
 	return options, true
 }
 
-func (s *Server) listRepoCommits(repo *store.Repo, owner, repoName string, options listCommitsOptions, baseURL string) ([]map[string]interface{}, error) {
-	stor := s.store.GetGitStorage(owner, repoName)
+func (s *Server) listRepoCommits(repo *store.Repo, options listCommitsOptions, page PaginationParams, baseURL string) ([]map[string]interface{}, int, error) {
+	stor, _ := s.store.GitStorageForRepoID(repo.ID)
 	if stor == nil {
-		return nil, errRepoGitStorageUnavailable
+		return nil, 0, errRepoGitStorageUnavailable
 	}
 
 	refName := options.Ref
@@ -111,19 +110,22 @@ func (s *Server) listRepoCommits(repo *store.Repo, owner, repoName string, optio
 	hash, err := store.ResolveGitRef(stor, refName)
 	if err != nil {
 		if usingDefault {
-			return nil, errRepoGitRepositoryEmpty
+			return nil, 0, errRepoGitRepositoryEmpty
 		}
-		return nil, fmt.Errorf("%w: %v", errRepoGitRefUnavailable, err)
+		return nil, 0, fmt.Errorf("%w: %v", errRepoGitRefUnavailable, err)
 	}
 
 	head, err := object.GetCommit(stor, hash)
 	if err != nil {
-		return nil, errRepoGitObjectUnavailable
+		return nil, 0, errRepoGitObjectUnavailable
 	}
 	iter := object.NewCommitPreorderIter(head, nil, nil)
 	defer iter.Close()
 
-	commits := make([]map[string]interface{}, 0)
+	// Count every match for the last-page link, but resolve author information
+	// and build JSON only for commits the client will receive.
+	commits := make([]map[string]interface{}, 0, page.PerPage)
+	offset, total := page.offset(), 0
 	err = iter.ForEach(func(commit *object.Commit) error {
 		when := commit.Committer.When.UTC()
 		if options.Since != nil && when.Before(*options.Since) {
@@ -144,13 +146,16 @@ func (s *Server) listRepoCommits(repo *store.Repo, owner, repoName string, optio
 				return nil
 			}
 		}
-		commits = append(commits, commitToJSON(commit, repo, s.store, baseURL))
+		if total >= offset && len(commits) < page.PerPage {
+			commits = append(commits, commitToJSON(commit, repo, s.store, baseURL))
+		}
+		total++
 		return nil
 	})
 	if err != nil {
-		return nil, errRepoGitObjectUnavailable
+		return nil, 0, errRepoGitObjectUnavailable
 	}
-	return commits, nil
+	return commits, total, nil
 }
 
 func (s *Server) commitMatchesAuthor(commit *object.Commit, author string) bool {

@@ -58,13 +58,20 @@ type NotificationThreadRow struct {
 
 func (row NotificationThreadRow) Saved() bool { return row.saved }
 
-// BuildNotificationThreads renders rows into notification threads. buildThread
-// is expensive per row (embeds RepoToJSON, scans comments), so paginate rows
-// before calling.
+func (row NotificationThreadRow) UpdatedAt() time.Time { return row.src.UpdatedAt }
+
+// BuildNotificationThreads renders rows into notification threads. Callers
+// paginate rows first and this method shares repository JSON within the page.
 func (st *Store) BuildNotificationThreads(rows []NotificationThreadRow, baseURL string) []*NotificationThread {
 	threads := make([]*NotificationThread, len(rows))
+	repositories := make(map[int]map[string]interface{})
 	for i, row := range rows {
-		threads[i] = st.buildThread(row, baseURL)
+		repoJSON, ok := repositories[row.Repo.ID]
+		if !ok {
+			repoJSON = RepoToJSON(row.Repo, st, baseURL)
+			repositories[row.Repo.ID] = repoJSON
+		}
+		threads[i] = st.buildThread(row, baseURL, repoJSON)
 	}
 	return threads
 }
@@ -100,14 +107,15 @@ func (st *Store) NotificationRowsFor(user *User, opts NotificationListOptions, c
 	state := st.notificationsStateViewLocked(user.ID)
 	preferences := notificationPreferencesLocked(st.Users[user.ID])
 	var rows []NotificationThreadRow
+	repoSnapshots := make(map[int]*Repo)
 
 	// One pass over the candidate comments precomputes the (parentType, parentID)
 	// sets the viewer commented on and was @-mentioned in, keeping the per-thread
 	// reason O(1) instead of rescanning every comment per thread.
-	commentedOn := make(map[string]struct{})
-	mentionedInComment := make(map[string]struct{})
+	commentedOn := make(map[notificationSubject]struct{})
+	mentionedInComment := make(map[notificationSubject]struct{})
 	addComment := func(c *Comment) {
-		key := strings.ToLower(c.ParentType) + "\x1f" + strconv.Itoa(c.IssueID)
+		key := notificationSubject{strings.ToLower(c.ParentType), c.IssueID}
 		if c.AuthorID == user.ID {
 			commentedOn[key] = struct{}{}
 		}
@@ -225,7 +233,12 @@ func (st *Store) NotificationRowsFor(user *User, opts NotificationListOptions, c
 			return
 		}
 
-		rows = append(rows, NotificationThreadRow{src, repo, threadID, reason, unread, lastReadAtFor(state, threadID), state.SavedThreadIDs[threadID]})
+		snapshot := repoSnapshots[src.RepoID]
+		if snapshot == nil {
+			snapshot = cloneRepo(repo)
+			repoSnapshots[src.RepoID] = snapshot
+		}
+		rows = append(rows, NotificationThreadRow{src, snapshot, threadID, reason, unread, lastReadAtFor(state, threadID), state.SavedThreadIDs[threadID]})
 	}
 
 	issuesToScan := st.Issues
@@ -264,8 +277,16 @@ func (st *Store) NotificationRowsFor(user *User, opts NotificationListOptions, c
 
 	st.Mu.RUnlock()
 
+	// Access checks resolve credential and membership state under their own locks.
+	// Every row in a repository has the same visibility for this request.
+	readable := make(map[int]bool)
 	rows = slices.DeleteFunc(rows, func(row NotificationThreadRow) bool {
-		return !canRead(row.Repo)
+		allowed, checked := readable[row.src.RepoID]
+		if !checked {
+			allowed = canRead(row.Repo)
+			readable[row.src.RepoID] = allowed
+		}
+		return !allowed
 	})
 	sort.Slice(rows, func(i, j int) bool {
 		if !rows[i].src.UpdatedAt.Equal(rows[j].src.UpdatedAt) {
@@ -280,10 +301,25 @@ func (st *Store) NotificationRowsFor(user *User, opts NotificationListOptions, c
 	return rows
 }
 
-// notificationReason derives the thread reason for a one-off lookup. Callers
-// hold st.Mu (it reads st.Comments directly); the list path uses
-// notificationReasonWithComments with a precomputed set.
+// notificationReason derives the thread reason for a one-off lookup. Callers hold st.Mu.
 func notificationReason(st *Store, user *User, src notificationThreadSource) string {
+	if reason := notificationSubjectReason(user, src); reason != "" {
+		return reason
+	}
+	reason := "subscribed"
+	key := CommentCountKey(subjectParentType(src.Type), src.ID)
+	for _, c := range st.CommentsByParent[key] {
+		if bodyMentions(c.Body, user.Login) {
+			return "mention"
+		}
+		if c.AuthorID == user.ID {
+			reason = "comment"
+		}
+	}
+	return reason
+}
+
+func notificationSubjectReason(user *User, src notificationThreadSource) string {
 	if src.AuthorID == user.ID {
 		return "author"
 	}
@@ -300,13 +336,7 @@ func notificationReason(st *Store, user *User, src notificationThreadSource) str
 	if bodyMentions(src.Body, user.Login) {
 		return "mention"
 	}
-	parentType := subjectParentType(src.Type)
-	for _, c := range st.Comments {
-		if c.AuthorID == user.ID && c.IssueID == src.ID && strings.ToLower(c.ParentType) == parentType {
-			return "comment"
-		}
-	}
-	return "subscribed"
+	return ""
 }
 
 // subjectParentType maps a notification subject's Type ("Issue" / "PullRequest")
@@ -324,7 +354,7 @@ func subjectParentType(subjectType string) string {
 // bodyMentions reports whether body @-mentions login at a word boundary (so
 // "@octocat" matches but "email@octocat.com" and "@octocatx" do not).
 func bodyMentions(body, login string) bool {
-	if login == "" {
+	if login == "" || !strings.Contains(body, "@") {
 		return false
 	}
 	lb, ll := strings.ToLower(body), strings.ToLower(login)
@@ -348,27 +378,18 @@ func bodyMentions(body, login string) bool {
 	}
 }
 
-// notificationReasonWithComments derives the thread reason using precomputed
-// commented-on / mentioned sets (keyed "type\x1fid"), keeping the per-thread
-// cost O(1).
-func notificationReasonWithComments(user *User, src notificationThreadSource, commentedOn, mentionedInComment map[string]struct{}) string {
-	if src.AuthorID == user.ID {
-		return "author"
+type notificationSubject struct {
+	parentType string
+	id         int
+}
+
+// notificationReasonWithComments derives the thread reason from precomputed
+// sets of commented-on subjects and mentions.
+func notificationReasonWithComments(user *User, src notificationThreadSource, commentedOn, mentionedInComment map[notificationSubject]struct{}) string {
+	if reason := notificationSubjectReason(user, src); reason != "" {
+		return reason
 	}
-	for _, aid := range src.AssigneeIDs {
-		if aid == user.ID {
-			return "assign"
-		}
-	}
-	for _, rid := range src.RequestedReviewerIDs {
-		if rid == user.ID {
-			return "review_requested"
-		}
-	}
-	key := subjectParentType(src.Type) + "\x1f" + strconv.Itoa(src.ID)
-	if bodyMentions(src.Body, user.Login) {
-		return "mention"
-	}
+	key := notificationSubject{subjectParentType(src.Type), src.ID}
 	if _, ok := mentionedInComment[key]; ok {
 		return "mention"
 	}
@@ -381,9 +402,9 @@ func notificationReasonWithComments(user *User, src notificationThreadSource, co
 func NotificationThreadID(sourceType string, sourceID int) string {
 	switch strings.ToLower(sourceType) {
 	case "issue":
-		return fmt.Sprintf("issue-%d", sourceID)
+		return "issue-" + strconv.Itoa(sourceID)
 	case "pullrequest", "pull_request", "pull-request":
-		return fmt.Sprintf("pull-request-%d", sourceID)
+		return "pull-request-" + strconv.Itoa(sourceID)
 	default:
 		return fmt.Sprintf("%s-%d", strings.ToLower(sourceType), sourceID)
 	}
@@ -419,9 +440,9 @@ func lastReadAtFor(state *UserNotificationsState, threadID string) *time.Time {
 	return nil
 }
 
-// buildThread renders one notification thread row. Must NOT be called with
-// st.Mu held: it scans comments and calls RepoToJSON, each under the store lock.
-func (st *Store) buildThread(row NotificationThreadRow, baseURL string) *NotificationThread {
+// buildThread renders one notification thread row. It takes the read lock to
+// read the subject's comments.
+func (st *Store) buildThread(row NotificationThreadRow, baseURL string, repoJSON map[string]interface{}) *NotificationThread {
 	src, repo, threadID := row.src, row.Repo, row.threadID
 	base := baseURL
 	apiBase := baseURL + "/api/v3"
@@ -440,13 +461,12 @@ func (st *Store) buildThread(row NotificationThreadRow, baseURL string) *Notific
 	var latestCommentID int
 	var latestCommentAt time.Time
 	st.Mu.RLock()
-	parentType := subjectParentType(src.Type)
-	for _, c := range st.Comments {
-		if c.ParentType == parentType && c.IssueID == src.ID {
-			if latestCommentID == 0 || c.CreatedAt.After(latestCommentAt) {
-				latestCommentID = c.ID
-				latestCommentAt = c.CreatedAt
-			}
+	key := CommentCountKey(subjectParentType(src.Type), src.ID)
+	for _, c := range st.CommentsByParent[key] {
+		if latestCommentID == 0 || c.CreatedAt.After(latestCommentAt) ||
+			(c.CreatedAt.Equal(latestCommentAt) && c.ID > latestCommentID) {
+			latestCommentID = c.ID
+			latestCommentAt = c.CreatedAt
 		}
 	}
 	st.Mu.RUnlock()
@@ -456,7 +476,7 @@ func (st *Store) buildThread(row NotificationThreadRow, baseURL string) *Notific
 
 	return &NotificationThread{
 		ID:               threadID,
-		Repository:       RepoToJSON(repo, st, base),
+		Repository:       repoJSON,
 		SubjectTitle:     src.Title,
 		SubjectURL:       subjectURL,
 		SubjectType:      src.Type,
@@ -502,7 +522,7 @@ func (st *Store) GetNotificationThreadFor(user *User, baseURL, threadID string, 
 	if !canRead(row.Repo) {
 		return nil
 	}
-	return st.buildThread(*row, baseURL)
+	return st.buildThread(*row, baseURL, RepoToJSON(row.Repo, st, baseURL))
 }
 
 func (st *Store) notificationIssueRowLocked(user *User, issue *Issue, threadID string) *NotificationThreadRow {
@@ -516,12 +536,13 @@ func (st *Store) notificationIssueRowLocked(user *User, issue *Issue, threadID s
 		RepoID:      issue.RepoID,
 		Number:      issue.Number,
 		Title:       issue.Title,
+		Body:        issue.Body,
 		UpdatedAt:   issue.UpdatedAt,
 		AuthorID:    issue.AuthorID,
 		AssigneeIDs: issue.AssigneeIDs,
 	}
 	state := st.notificationsStateViewLocked(user.ID)
-	return &NotificationThreadRow{src, repo, threadID, notificationReason(st, user, src), true, lastReadAtFor(state, threadID), state.SavedThreadIDs[threadID]}
+	return &NotificationThreadRow{src, cloneRepo(repo), threadID, notificationReason(st, user, src), true, lastReadAtFor(state, threadID), state.SavedThreadIDs[threadID]}
 }
 
 func (st *Store) notificationPullRequestRowLocked(user *User, pr *PullRequest, threadID string) *NotificationThreadRow {
@@ -530,17 +551,19 @@ func (st *Store) notificationPullRequestRowLocked(user *User, pr *PullRequest, t
 		return nil
 	}
 	src := notificationThreadSource{
-		Type:        "PullRequest",
-		ID:          pr.ID,
-		RepoID:      pr.RepoID,
-		Number:      pr.Number,
-		Title:       pr.Title,
-		UpdatedAt:   pr.UpdatedAt,
-		AuthorID:    pr.AuthorID,
-		AssigneeIDs: pr.AssigneeIDs,
+		Type:                 "PullRequest",
+		ID:                   pr.ID,
+		RepoID:               pr.RepoID,
+		Number:               pr.Number,
+		Title:                pr.Title,
+		Body:                 pr.Body,
+		UpdatedAt:            pr.UpdatedAt,
+		AuthorID:             pr.AuthorID,
+		AssigneeIDs:          pr.AssigneeIDs,
+		RequestedReviewerIDs: pr.RequestedReviewerIDs,
 	}
 	state := st.notificationsStateViewLocked(user.ID)
-	return &NotificationThreadRow{src, repo, threadID, notificationReason(st, user, src), true, lastReadAtFor(state, threadID), state.SavedThreadIDs[threadID]}
+	return &NotificationThreadRow{src, cloneRepo(repo), threadID, notificationReason(st, user, src), true, lastReadAtFor(state, threadID), state.SavedThreadIDs[threadID]}
 }
 
 // MarkNotificationsRead sets the global last-read timestamp for the user.

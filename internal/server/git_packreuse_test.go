@@ -429,14 +429,14 @@ func BenchmarkFullCloneOfAPackedRepository(b *testing.B) {
 	clone := func(b *testing.B, from storer.Storer) {
 		b.Helper()
 		request := &gitUploadRequest{wants: []plumbing.Hash{reference.Hash()}, done: true, noProgress: true}
-		boundary, err := gitFetchBoundaryFor(from, request)
-		if err != nil {
-			b.Fatal(err)
-		}
 		var served, objects int
 		b.ResetTimer()
 		before := processCPUNanoseconds(b)
 		for i := 0; i < b.N; i++ {
+			boundary, err := gitFetchBoundaryFor(from, request)
+			if err != nil {
+				b.Fatal(err)
+			}
 			var pack countingWriter
 			if err := sendGitPackfile(context.Background(), from, &pack, request, boundary, gitSidebandNone); err != nil {
 				b.Fatal(err)
