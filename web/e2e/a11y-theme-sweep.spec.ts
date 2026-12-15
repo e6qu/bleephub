@@ -35,6 +35,8 @@ const THEMES = ["light", "dark"] as const;
 type Theme = (typeof THEMES)[number];
 
 // ─── seeding ──────────────────────────────────────────────────────────────────
+const accessibilityWorkflow = "Accessibility workflow";
+
 // Concrete identifiers filled in by beforeAll so dynamic routes aren't empty.
 const seeded = {
   owner: "admin",
@@ -231,6 +233,26 @@ test.beforeAll(async ({ browser }) => {
     private: false,
     has_wiki: true,
   }));
+
+  const workflows = `/api/v3/repos/${seeded.owner}/${seeded.repo}`;
+  const workflow = [
+    `name: ${accessibilityWorkflow}`,
+    "on: workflow_dispatch",
+    "jobs:",
+    "  check:",
+    "    runs-on: ubuntu-latest",
+    "    steps:",
+    "      - run: echo ready",
+  ].join("\n");
+  ok("workflow", await api(page, "PUT", `${workflows}/contents/.github/workflows/accessibility.yml`, {
+    message: "Add accessibility fixture workflow",
+    content: Buffer.from(workflow).toString("base64"),
+    branch: "main",
+  }));
+  const dispatched = await api(page, "POST", `${workflows}/actions/workflows/accessibility.yml/dispatches`, {
+    ref: "main",
+  });
+  expect(dispatched.status, dispatched.text).toBe(204);
 
   // a wiki page so the Wiki tab renders content, not just the empty state
   ok("wiki", await api(page, "PUT", `/ui-data/repos/${seeded.owner}/${seeded.repo}/wiki/pages/home`, {
@@ -449,6 +471,13 @@ for (const theme of THEMES) {
         // after network-idle; give the DOM a beat to settle so axe measures the
         // real, populated page (and matches slower CI) rather than a skeleton.
         await page.waitForTimeout(600);
+
+        if (route === "/ui/operations") {
+          await page
+            .getByRole("button", { name: new RegExp(`^${accessibilityWorkflow}`) })
+            .first()
+            .waitFor({ state: "visible" });
+        }
 
         const isDark = await page.evaluate(() =>
           document.documentElement.classList.contains("dark"),

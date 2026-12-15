@@ -80,19 +80,17 @@ describe("DataTable", () => {
     expect(input?.getAttribute("aria-label")).toBe("Filter table");
   });
 
-  it("calls onRowClick with row data when a row is clicked", () => {
+  it("names a clickable row from its cells and supports pointer and keyboard activation", () => {
     const onClick = vi.fn();
-    const { container } = render(
+    const { getByRole } = render(
       <DataTable data={data} columns={columns} onRowClick={onClick} />,
     );
 
-    const rows = container.querySelectorAll("tbody tr");
-    fireEvent.click(rows[0]!);
-    expect(onClick).toHaveBeenCalledTimes(1);
-    expect(onClick).toHaveBeenCalledWith(expect.objectContaining({ name: expect.any(String) }));
-
-    // Cursor moved to inline style in the redesign so onRowClick rows
-    // get cursor: pointer regardless of class composition.
-    expect((rows[0] as HTMLElement).style.cursor).toBe("pointer");
+    const row = getByRole("button", { name: /Alice.*30/ });
+    fireEvent.click(row);
+    fireEvent.keyDown(row, { key: "Enter" });
+    expect(onClick).toHaveBeenCalledTimes(2);
+    expect(onClick).toHaveBeenCalledWith(expect.objectContaining({ name: "Alice" }));
+    expect(row.style.cursor).toBe("pointer");
   });
 });
