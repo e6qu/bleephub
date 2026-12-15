@@ -27,7 +27,7 @@ export GITHUB_ACTIONS_RUNNER_TLS_NO_VERIFY=1
 job_started() {
   local d
   for d in /proc/[0-9]*; do
-    if tr '\0' ' ' < "$d/cmdline" 2>/dev/null | grep -q 'Runner\.Worker'; then
+    if tr '\0' ' ' < "$d/cmdline" 2>/dev/null | grep 'Runner\.Worker' >/dev/null; then
       return 0
     fi
   done

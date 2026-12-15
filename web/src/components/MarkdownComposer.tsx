@@ -232,7 +232,7 @@ export function MarkdownComposer({
               <button
                 key={action.label}
                 type="button"
-                aria-label={action.label}
+                title={action.label}
                 disabled={disabled}
                 onClick={() => apply(action.edit)}
                 className="inline-flex items-center justify-center"
@@ -249,7 +249,8 @@ export function MarkdownComposer({
                   ...action.glyphStyle,
                 }}
               >
-                {action.glyph}
+                <span aria-hidden="true">{action.glyph}</span>
+                <span className="sr-only">{action.label}</span>
               </button>
             ))}
           </div>

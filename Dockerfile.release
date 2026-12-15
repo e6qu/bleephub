@@ -16,7 +16,7 @@ RUN --mount=type=cache,target=/root/.bun/install/cache \
 
 # Google's mirror of the exact official image avoids the public ECR quota
 # that shared CI runners exhausted during security qualification.
-FROM mirror.gcr.io/library/golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS builder
+FROM mirror.gcr.io/library/golang:1.27.5-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS builder
 # Keep the compiler fixed to the admitted builder instead of downloading a
 # different toolchain during the build.
 ENV GOTOOLCHAIN=local
@@ -36,23 +36,25 @@ RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X main.version=${BLEEPHUB_
 
 # Google's mirror of the exact official image avoids the public ECR quota
 # that shared CI runners exhausted during security qualification.
-FROM mirror.gcr.io/library/golang:1.27.4-bookworm@sha256:ce59b41415e2524ae99926fe1f37ce48ba8c194dcbd2a56a65436cdcefa2bd34 AS go-toolchain
+FROM mirror.gcr.io/library/golang:1.27.5-bookworm@sha256:d4287285014a0f2664e06158c254c19ac707abbdc2120e66cf6a5b6b6d29ed8f AS go-toolchain
 
 # Google's mirror of the exact official image avoids the public ECR quota
 # that shared CI runners exhausted during security qualification.
-FROM mirror.gcr.io/library/ubuntu:26.04@sha256:d66b366dac61b575bee2aef07e9c26e8070096fbe84a3d4d3eb0da069b5d76db AS ubuntu-snapshot
-ARG UBUNTU_SNAPSHOT=20261127T000000Z
+FROM mirror.gcr.io/library/ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd AS ubuntu-snapshot
+ARG UBUNTU_SNAPSHOT=20261213T000000Z
 COPY --from=go-toolchain /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 # Only the snapshot supplies signed indexes. APT can fetch the exact package
 # files from the official archive and verifies them against those indexes.
 RUN set -eu; \
-    case "$(dpkg --print-architecture)" in \
-        amd64) archive=https://archive.ubuntu.com/ubuntu/ ;; \
-        *) archive=https://ports.ubuntu.com/ubuntu-ports/ ;; \
-    esac; \
-    printf '%s\tpriority:1 type:deb\n%s\tpriority:2\n' \
-        "$archive" "https://snapshot.ubuntu.com/ubuntu/${UBUNTU_SNAPSHOT}/" \
-        > /etc/apt/ubuntu-snapshot-mirrors.list; \
+    { \
+        case "$(dpkg --print-architecture)" in \
+            amd64) \
+                printf '%s\tpriority:1 type:deb\n' https://azure.archive.ubuntu.com/ubuntu/; \
+                printf '%s\tpriority:2 type:deb\n' https://archive.ubuntu.com/ubuntu/ ;; \
+            *) printf '%s\tpriority:1 type:deb\n' https://ports.ubuntu.com/ubuntu-ports/ ;; \
+        esac; \
+        printf '%s\tpriority:3\n' "https://snapshot.ubuntu.com/ubuntu/${UBUNTU_SNAPSHOT}/"; \
+    } > /etc/apt/ubuntu-snapshot-mirrors.list; \
     sed -i 's|^URIs: .*|URIs: mirror+file:/etc/apt/ubuntu-snapshot-mirrors.list|' /etc/apt/sources.list.d/ubuntu.sources; \
     printf 'Acquire::Check-Valid-Until "false";\nAcquire::Retries "3";\nAcquire::https::Timeout "30";\nAcquire::https::CAInfo "/etc/ssl/certs/ca-certificates.crt";\n' > /etc/apt/apt.conf.d/80-snapshot
 
@@ -70,7 +72,7 @@ ARG BLEEPHUB_PUBLISHED_AT=not-yet-published
 # the build needs without upgrading the rest.
 RUN --mount=type=bind,from=ubuntu-snapshot-indexes,source=/var/lib/apt/lists,target=/tmp/snapshot-indexes \
     cp -a /tmp/snapshot-indexes/. /var/lib/apt/lists/ && \
-    DEBIAN_FRONTEND=noninteractive timeout --kill-after=5s 180s apt-get install -y \
+    DEBIAN_FRONTEND=noninteractive timeout --kill-after=5s 720s apt-get install -y \
         --no-install-recommends ca-certificates build-essential libdqlite-dev=1.18.4-1 && \
     rm -rf /var/lib/apt/lists/*
 WORKDIR /src
@@ -100,11 +102,9 @@ WORKDIR /opt/bleephub-pages/vendor/cache
 # Every gem in the github-pages closure is fetched by exact version, checked
 # against its recorded SHA-256, and only then installed; --local keeps bundler
 # from reaching past the verified cache for anything the pins missed.
-# Keep the publication workflow's archive-state cache argument.
-ARG UBUNTU_ARCHIVE_STATE=unset
 RUN --mount=type=bind,from=ubuntu-snapshot-indexes,source=/var/lib/apt/lists,target=/tmp/snapshot-indexes \
     cp -a /tmp/snapshot-indexes/. /var/lib/apt/lists/ && \
-    DEBIAN_FRONTEND=noninteractive timeout --kill-after=5s 180s apt-get install -y \
+    DEBIAN_FRONTEND=noninteractive timeout --kill-after=5s 720s apt-get install -y \
         --no-install-recommends ca-certificates curl ruby-full ruby-bundler \
         build-essential git libdqlite0=1.18.4-1 libssl-dev pkg-config && \
     mkdir -p /opt/bleephub-pages/vendor/cache && \
@@ -116,7 +116,7 @@ RUN --mount=type=bind,from=ubuntu-snapshot-indexes,source=/var/lib/apt/lists,tar
     sha256sum --check --strict /opt/bleephub-pages/pinned-gems.sha256 && \
     BUNDLE_GEMFILE=/opt/bleephub-pages/Gemfile bundle install --local && \
     timeout --kill-after=5s 180s apt-get purge -y --auto-remove build-essential curl libssl-dev pkg-config && \
-    DEBIAN_FRONTEND=noninteractive timeout --kill-after=5s 180s apt-get upgrade -y && \
+    DEBIAN_FRONTEND=noninteractive timeout --kill-after=5s 300s apt-get upgrade -y && \
     rm -rf /var/lib/apt/lists/* /root/.bundle/cache /usr/local/bundle/cache /opt/bleephub-pages/vendor/cache
 COPY --chmod=0755 pages-jekyll /usr/local/bin/bleephub-pages-jekyll
 

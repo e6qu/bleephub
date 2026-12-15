@@ -1758,6 +1758,29 @@ func (r *Registry) defineArchiveRepositoryPayload() {
 	})
 }
 
+func (r *Registry) defineArchivedEvent() {
+	r.object("ArchivedEvent", "Represents an 'archived' event on a given pull request.", []string{"Node"}, func() graphql.Fields {
+		return graphql.Fields{
+			"actor": {
+				Type:        r.t("Actor"),
+				Description: "Identifies the actor who performed the event.",
+			},
+			"createdAt": {
+				Type:        graphql.NewNonNull(r.t("DateTime")),
+				Description: "Identifies the date and time when the object was created.",
+			},
+			"id": {
+				Type:        graphql.NewNonNull(r.t("ID")),
+				Description: "The Node ID of the ArchivedEvent object",
+			},
+			"pullRequest": {
+				Type:        r.t("PullRequest"),
+				Description: "PullRequest referenced by event.",
+			},
+		}
+	})
+}
+
 func (r *Registry) defineAssignable() {
 	r.interfaceType("Assignable", "An object that can have users assigned to it.", func() graphql.Fields {
 		return graphql.Fields{
@@ -3009,29 +3032,6 @@ func (r *Registry) defineBypassForcePushAllowance() {
 			"id": {
 				Type:        graphql.NewNonNull(r.t("ID")),
 				Description: "The Node ID of the BypassForcePushAllowance object",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineBypassForcePushAllowanceConnection() {
-	r.object("BypassForcePushAllowanceConnection", "The connection type for BypassForcePushAllowance.", nil, func() graphql.Fields {
-		return graphql.Fields{
-			"edges": {
-				Type:        graphql.NewList(r.t("BypassForcePushAllowanceEdge")),
-				Description: "A list of edges.",
-			},
-			"nodes": {
-				Type:        graphql.NewList(r.t("BypassForcePushAllowance")),
-				Description: "A list of nodes.",
-			},
-			"pageInfo": {
-				Type:        graphql.NewNonNull(r.t("PageInfo")),
-				Description: "Information to aid in pagination.",
-			},
-			"totalCount": {
-				Type:        graphql.NewNonNull(r.t("Int")),
-				Description: "Identifies the total count of items in the connection.",
 			},
 		}
 	})

@@ -5,6 +5,29 @@ package graphqlschema
 
 import "github.com/graphql-go/graphql"
 
+func (r *Registry) defineBypassForcePushAllowanceConnection() {
+	r.object("BypassForcePushAllowanceConnection", "The connection type for BypassForcePushAllowance.", nil, func() graphql.Fields {
+		return graphql.Fields{
+			"edges": {
+				Type:        graphql.NewList(r.t("BypassForcePushAllowanceEdge")),
+				Description: "A list of edges.",
+			},
+			"nodes": {
+				Type:        graphql.NewList(r.t("BypassForcePushAllowance")),
+				Description: "A list of nodes.",
+			},
+			"pageInfo": {
+				Type:        graphql.NewNonNull(r.t("PageInfo")),
+				Description: "Information to aid in pagination.",
+			},
+			"totalCount": {
+				Type:        graphql.NewNonNull(r.t("Int")),
+				Description: "Identifies the total count of items in the connection.",
+			},
+		}
+	})
+}
+
 func (r *Registry) defineBypassForcePushAllowanceEdge() {
 	r.object("BypassForcePushAllowanceEdge", "An edge in a connection.", nil, func() graphql.Fields {
 		return graphql.Fields{
@@ -1578,7 +1601,7 @@ func (r *Registry) defineCloser() {
 }
 
 func (r *Registry) defineCodeCoverageParameters() {
-	r.object("CodeCoverageParameters", "Enforce minimum line coverage thresholds on pull requests. This rule evaluates\nuploaded coverage data but does not wait for coverage uploads. To ensure\ncoverage is evaluated before merging, make each status check associated with a\ncoverage upload a required status check.", nil, func() graphql.Fields {
+	r.object("CodeCoverageParameters", "Block pull request merges when line coverage is below a minimum or drops more\nthan an allowed amount compared to the default branch. This rule doesn't wait\nfor coverage uploads: if no coverage data exists for the latest commit, the\nmerge isn't blocked. To make sure coverage is evaluated, make the status checks\nthat upload coverage required. Changes must be merged through a pull request.", nil, func() graphql.Fields {
 		return graphql.Fields{
 			"maxCoverageDrop": {
 				Type:        r.t("Float"),
@@ -1593,7 +1616,7 @@ func (r *Registry) defineCodeCoverageParameters() {
 }
 
 func (r *Registry) defineCodeCoverageParametersInput() {
-	r.input("CodeCoverageParametersInput", "Enforce minimum line coverage thresholds on pull requests. This rule evaluates\nuploaded coverage data but does not wait for coverage uploads. To ensure\ncoverage is evaluated before merging, make each status check associated with a\ncoverage upload a required status check.", func() graphql.InputObjectConfigFieldMap {
+	r.input("CodeCoverageParametersInput", "Block pull request merges when line coverage is below a minimum or drops more\nthan an allowed amount compared to the default branch. This rule doesn't wait\nfor coverage uploads: if no coverage data exists for the latest commit, the\nmerge isn't blocked. To make sure coverage is evaluated, make the status checks\nthat upload coverage required. Changes must be merged through a pull request.", func() graphql.InputObjectConfigFieldMap {
 		return graphql.InputObjectConfigFieldMap{
 			"maxCoverageDrop": {
 				Type:        r.t("Float"),
@@ -1639,29 +1662,29 @@ func (r *Registry) defineCodeOfConduct() {
 }
 
 func (r *Registry) defineCodeQualityParameters() {
-	r.object("CodeQualityParameters", "Choose which severity levels of code quality results should block pull request\nmerges. When configured, a code quality analysis must be done on the pull\nrequest before the changes can be merged.", nil, func() graphql.Fields {
+	r.object("CodeQualityParameters", "Choose which severity levels of code quality findings block pull request merges.\nWhen Code Quality is enabled, merges wait for analysis to finish, and findings\nat or above the selected severity must be fixed or dismissed. If Code Quality\nisn't enabled on the repository, this rule has no effect.", nil, func() graphql.Fields {
 		return graphql.Fields{
 			"severity": {
 				Type:        graphql.NewNonNull(r.t("CodeQualitySeverity")),
-				Description: "The lowest severity level at which code quality reviews need to be resolved before commits can be merged.",
+				Description: "The lowest severity of code quality findings that must be fixed or dismissed\nbefore merging. \"All\" also includes findings without a severity.",
 			},
 		}
 	})
 }
 
 func (r *Registry) defineCodeQualityParametersInput() {
-	r.input("CodeQualityParametersInput", "Choose which severity levels of code quality results should block pull request\nmerges. When configured, a code quality analysis must be done on the pull\nrequest before the changes can be merged.", func() graphql.InputObjectConfigFieldMap {
+	r.input("CodeQualityParametersInput", "Choose which severity levels of code quality findings block pull request merges.\nWhen Code Quality is enabled, merges wait for analysis to finish, and findings\nat or above the selected severity must be fixed or dismissed. If Code Quality\nisn't enabled on the repository, this rule has no effect.", func() graphql.InputObjectConfigFieldMap {
 		return graphql.InputObjectConfigFieldMap{
 			"severity": {
 				Type:        graphql.NewNonNull(r.t("CodeQualitySeverity")),
-				Description: "The lowest severity level at which code quality reviews need to be resolved before commits can be merged.",
+				Description: "The lowest severity of code quality findings that must be fixed or dismissed\nbefore merging. \"All\" also includes findings without a severity.",
 			},
 		}
 	})
 }
 
 func (r *Registry) defineCodeQualitySeverity() {
-	r.enum("CodeQualitySeverity", "The lowest severity level at which code quality reviews need to be resolved before commits can be merged.", graphql.EnumValueConfigMap{
+	r.enum("CodeQualitySeverity", "The lowest severity of code quality findings that must be fixed or dismissed\nbefore merging. \"All\" also includes findings without a severity.", graphql.EnumValueConfigMap{
 		"ALL": {
 			Value:       "ALL",
 			Description: "All",
@@ -3957,19 +3980,6 @@ func (r *Registry) defineCopilotCodeReviewRunnerConfiguredBy() {
 		"CODING_AGENT": {
 			Value:       "CODING_AGENT",
 			Description: "The values are inherited from the organization's Copilot coding agent runner configuration.",
-		},
-	})
-}
-
-func (r *Registry) defineCopilotCodeReviewRunnerType() {
-	r.enum("CopilotCodeReviewRunnerType", "The type of runner Copilot code review uses.", graphql.EnumValueConfigMap{
-		"LABELED": {
-			Value:       "LABELED",
-			Description: "Runners that match the configured labels or runner group.",
-		},
-		"STANDARD": {
-			Value:       "STANDARD",
-			Description: "Standard GitHub-hosted runners.",
 		},
 	})
 }

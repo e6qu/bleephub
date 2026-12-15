@@ -1,6 +1,7 @@
 package bleephub
 
 import (
+	"errors"
 	"net/http"
 	"slices"
 	"strconv"
@@ -25,15 +26,16 @@ func (s *Server) handleAgentMerge(w http.ResponseWriter, r *http.Request) {
 	if repo == nil {
 		return
 	}
-	level := store.PermWrite
-	if r.Method == http.MethodGet {
-		level = store.PermRead
-	}
-	if !s.viewerHasRepoPermission(r.Context(), repo, store.ScopePullRequests, level) {
+	if !s.viewerHasRepoPermission(r.Context(), repo, store.ScopeAgentTasks, store.PermWrite) ||
+		!agentRepoClassicScopeAllowed(r, repo) {
 		writeGHError(w, http.StatusForbidden, "Forbidden")
 		return
 	}
-	number, _ := strconv.Atoi(r.PathValue("number"))
+	number, err := strconv.Atoi(r.PathValue("number"))
+	if err != nil || number <= 0 {
+		writeAgentValidationError(w, "invalid", "A valid pull request number is required")
+		return
+	}
 	pr := s.store.GetPullRequestByNumber(repo.ID, number)
 	if pr == nil {
 		writeGHError(w, http.StatusNotFound, "Not Found")
@@ -49,9 +51,7 @@ func (s *Server) handleAgentMerge(w http.ResponseWriter, r *http.Request) {
 	case http.MethodPut:
 		s.handlePutAgentMerge(w, r, pr, viewer.ID)
 	case http.MethodDelete:
-		if !s.store.UpdatePullRequest(pr.ID, func(current *store.PullRequest) {
-			current.AgentMerge = store.AgentMergeEnrollment{}
-		}) {
+		if _, _, err := s.store.SetAgentMergeEnrollment(pr.ID, viewer.ID, nil); err != nil {
 			writeGHError(w, http.StatusNotFound, "Not Found")
 			return
 		}
@@ -69,38 +69,30 @@ func (s *Server) handlePutAgentMerge(w http.ResponseWriter, r *http.Request, pr 
 	seen := map[string]bool{}
 	for _, action := range req.Actions {
 		if !slices.Contains([]string{"fix_ci", "resolve_merge_conflicts"}, action) || seen[action] {
-			store.WriteGHValidationError(w, "AgentMerge", "allowed_actions", "invalid")
+			writeAgentValidationError(w, "invalid", "Invalid or duplicate allowed action")
 			return
 		}
 		seen[action] = true
 	}
 	if len(seen) == 0 {
-		store.WriteGHValidationError(w, "AgentMerge", "allowed_actions", "missing_field")
+		writeAgentValidationError(w, "missing_field", "At least one allowed action is required")
 		return
 	}
-	var next store.AgentMergeEnrollment
-	status := http.StatusOK
-	if !s.store.UpdatePullRequest(pr.ID, func(current *store.PullRequest) {
-		if current.State != "OPEN" && current.State != "open" {
-			return
-		}
-		next = current.AgentMerge
-		now := s.store.CurrentTime()
-		if next.UserID == 0 {
-			status = http.StatusCreated
-			next.CreatedAt = now
-		}
-		next.UpdatedAt = now
-		next.Actions = slices.Clone(req.Actions)
-		next.UserID = viewerID
-		current.AgentMerge = next
-	}) {
+	next, created, err := s.store.SetAgentMergeEnrollment(pr.ID, viewerID, req.Actions)
+	switch {
+	case errors.Is(err, store.ErrAgentMergePullNotFound):
 		writeGHError(w, http.StatusNotFound, "Not Found")
 		return
-	}
-	if next.UserID == 0 {
-		writeGHError(w, http.StatusConflict, "The pull request is closed")
+	case errors.Is(err, store.ErrAgentMergeUnavailable):
+		writeGHError(w, http.StatusConflict, err.Error())
 		return
+	case errors.Is(err, store.ErrAgentMergeWrongUser), errors.Is(err, store.ErrAgentMergeNotLicensed):
+		writeGHError(w, http.StatusForbidden, err.Error())
+		return
+	}
+	status := http.StatusOK
+	if created {
+		status = http.StatusCreated
 	}
 	writeJSON(w, status, agentMergeJSON(next))
 }

@@ -10,6 +10,7 @@ type IssueArtifactVersion struct {
 	Number    int
 	Name      string
 	Body      string
+	CommitOID string `json:"commit_oid,omitempty"`
 	ActorID   int
 	CreatedAt time.Time
 }

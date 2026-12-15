@@ -10,6 +10,7 @@ import (
 )
 
 func (s *Server) registerGHSecretScanningRoutes() {
+	s.registerSecretScanningDryRunRoutes()
 	s.route("GET /api/v3/repos/{owner}/{repo}/secret-scanning/custom-patterns",
 		s.requirePerm(store.ScopeSecurityEvents, store.PermRead, s.handleListRepoSecretScanningCustomPatterns))
 	s.route("POST /api/v3/repos/{owner}/{repo}/secret-scanning/custom-patterns",

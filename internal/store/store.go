@@ -717,6 +717,8 @@ type Store struct {
 	// OpenAPI pin. They are first-class durable state, not route-only shims.
 	SecretScanningCustomPatterns map[string]map[int]*SecretScanningCustomPattern // "org:<login>" or "repo:<full>" → id → pattern
 	NextSecretScanningPatternID  int
+	SecretScanningDryRuns        map[int]SecretScanningDryRun
+	NextSecretScanningDryRunID   int
 	PRCreationCaps               map[string]*PRCreationCap           // repo full name → cap
 	OrgPRCreationCaps            map[string]*PRCreationCap           // org login → cap
 	PullRequestMergeAsync        map[string]*PullRequestMergeAsync   // uuid → async merge record
@@ -764,6 +766,7 @@ type Store struct {
 	AgentsRepoVariables map[string]map[string]*ActionsVariable // "owner/repo" → NAME → variable
 	AgentsOrgVariables  map[string]map[string]*ActionsVariable // org login → NAME → org variable
 	AgentAutomations    map[string]*AgentAutomation
+	AgentAutomationTags map[string]AgentAutomationTag
 
 	AgentTasks                  map[string]*AgentTask                 // task ID (UUID) → task
 	CodeScanningAutofixes       map[string]*CodeScanningAutofix       // autofixKey(repoKey, number) → autofix
@@ -1226,6 +1229,8 @@ func NewStore() *Store {
 		CodeQualityFindings:          make(map[string]map[int]*CodeQualityFinding),
 		SecretScanningCustomPatterns: make(map[string]map[int]*SecretScanningCustomPattern),
 		NextSecretScanningPatternID:  1,
+		SecretScanningDryRuns:        make(map[int]SecretScanningDryRun),
+		NextSecretScanningDryRunID:   1,
 		PRCreationCaps:               make(map[string]*PRCreationCap),
 		OrgPRCreationCaps:            make(map[string]*PRCreationCap),
 		PullRequestMergeAsync:        make(map[string]*PullRequestMergeAsync),
@@ -1270,6 +1275,7 @@ func NewStore() *Store {
 		AgentsRepoVariables: make(map[string]map[string]*ActionsVariable),
 		AgentsOrgVariables:  make(map[string]map[string]*ActionsVariable),
 		AgentAutomations:    make(map[string]*AgentAutomation),
+		AgentAutomationTags: make(map[string]AgentAutomationTag),
 
 		AgentTasks:                  make(map[string]*AgentTask),
 		CodeScanningAutofixes:       make(map[string]*CodeScanningAutofix),
@@ -3527,6 +3533,14 @@ func (st *Store) loadFromPersistence() error {
 			st.AgentAutomations[key] = &automation
 			return nil
 		}},
+		{"agent_automation_tags", func(key string, raw []byte) error {
+			var record automationTagRecord
+			if err := json.Unmarshal(raw, &record); err != nil {
+				return err
+			}
+			st.loadAgentAutomationTag(record)
+			return nil
+		}},
 		{"agent_tasks", func(key string, raw []byte) error {
 			var task AgentTask
 			if err := LoadJSON(raw, &task); err != nil {
@@ -3735,6 +3749,19 @@ func (st *Store) loadFromPersistence() error {
 				}
 			}
 		}
+	}
+	if err := st.loadBucket("secret_scanning_dry_runs", func(raw []byte) error {
+		var record secretScanningDryRunRecord
+		if err := LoadJSON(raw, &record); err != nil {
+			return err
+		}
+		run := record.SecretScanningDryRun
+		run.Scope, run.QueuedAt = record.Scope, record.QueuedAt
+		st.SecretScanningDryRuns[run.ID] = run
+		st.NextSecretScanningDryRunID = max(st.NextSecretScanningDryRunID, run.ID+1)
+		return nil
+	}); err != nil {
+		return err
 	}
 	if rows, err := st.Persist.List("pr_creation_caps"); err != nil {
 		return fmt.Errorf("load pr_creation_caps: %w", err)
@@ -4468,6 +4495,7 @@ func (st *Store) idCounterBuckets() map[string]*int {
 		"repos":                            &st.NextRepo,
 		"runner_groups":                    &st.NextRunnerGroupID,
 		"secret_scanning_alerts":           &st.NextSecretScanningAlertID,
+		"secret_scanning_dry_runs":         &st.NextSecretScanningDryRunID,
 		"security_advisories":              &st.NextSecurityAdvisoryID,
 		"security_advisory_reports":        &st.NextSecurityAdvisoryReportID,
 		"teams":                            &st.NextTeam,

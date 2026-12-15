@@ -181,6 +181,7 @@ func (s *Resolver) addPullRequestNodeFields(
 	})
 	pr.AddFieldConfig("lastEditedAt", &graphql.Field{Type: dateTime})
 	pr.AddFieldConfig("includesCreatedEdit", constBoolField(false))
+	pr.AddFieldConfig("isArchived", gqlField(graphql.NewNonNull(graphql.Boolean)))
 	pr.AddFieldConfig("editor", &graphql.Field{
 		Type:    s.graphqlTypes.actor,
 		Resolve: func(graphql.ResolveParams) (interface{}, error) { return nil, nil },

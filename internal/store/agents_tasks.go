@@ -35,7 +35,11 @@ type AgentTask struct {
 func (st *Store) CreateAgentTask(repo *Repo, creator *User, prompt, model string, createPR bool, baseRef, headRef string) *AgentTask {
 	st.Mu.Lock()
 	defer st.Mu.Unlock()
-	return st.createAgentTaskLocked(repo, creator, prompt, model, createPR, baseRef, headRef, "", false)
+	current := st.Repos[repo.ID]
+	if current == nil || current.Archived {
+		return nil
+	}
+	return st.createAgentTaskLocked(current, creator, prompt, model, createPR, baseRef, headRef, "", false)
 }
 
 func (st *Store) createAgentTaskLocked(repo *Repo, creator *User, prompt, model string, createPR bool, baseRef, headRef, automationID string, personalAutomation bool) *AgentTask {
@@ -46,8 +50,13 @@ func (st *Store) createAgentTaskLocked(repo *Repo, creator *User, prompt, model 
 	if idx := strings.IndexByte(name, '\n'); idx >= 0 {
 		name = name[:idx]
 	}
-	if len(name) > 80 {
-		name = name[:80]
+	count := 0
+	for offset := range name {
+		if count == 80 {
+			name = name[:offset]
+			break
+		}
+		count++
 	}
 
 	task := &AgentTask{
@@ -80,10 +89,10 @@ func (st *Store) createAgentTaskLocked(repo *Repo, creator *User, prompt, model 
 		CreatedAt: now,
 		UpdatedAt: now,
 	}
-	st.AgentTasks[task.ID] = task
 	if st.Persist != nil {
 		st.Persist.MustPut("agent_tasks", task.ID, task)
 	}
+	st.AgentTasks[task.ID] = task
 	return task
 }
 
@@ -92,6 +101,22 @@ func (st *Store) GetAgentTask(id string) *AgentTask {
 	st.Mu.RLock()
 	defer st.Mu.RUnlock()
 	return st.AgentTasks[id]
+}
+
+func (st *Store) AgentTaskRepositories(creatorID int) []int {
+	st.Mu.RLock()
+	defer st.Mu.RUnlock()
+	ids := make(map[int]struct{})
+	for _, task := range st.AgentTasks {
+		if task.CreatorID == creatorID {
+			ids[task.RepoID] = struct{}{}
+		}
+	}
+	out := make([]int, 0, len(ids))
+	for id := range ids {
+		out = append(out, id)
+	}
+	return out
 }
 
 // ListAgentTasks returns the tasks matching the filter, sorted, plus the
@@ -111,6 +136,9 @@ func (st *Store) ListAgentTasks(f AgentTaskFilter) (tasks []*AgentTask, totalAct
 			continue
 		}
 		if f.CreatorID != 0 && t.CreatorID != f.CreatorID {
+			continue
+		}
+		if f.VisibleRepoIDs != nil && !f.VisibleRepoIDs[t.RepoID] {
 			continue
 		}
 		if len(f.CreatorIDs) > 0 {
@@ -171,16 +199,17 @@ func (st *Store) ListAgentTasks(f AgentTaskFilter) (tasks []*AgentTask, totalAct
 
 // AgentTaskFilter carries the documented list-tasks query filters.
 type AgentTaskFilter struct {
-	ViewerID     int
-	AutomationID string
-	RepoID       int        `json:"-"` // 0 = any repository
-	CreatorID    int        `json:"-"` // 0 = any creator
-	CreatorIDs   []int      `json:"-"` // non-empty = restrict to these creators
-	States       []string   `json:"-"`
-	IsArchived   bool       `json:"-"`
-	Since        *time.Time `json:"-"`
-	SortField    string     // "updated_at" (default) | "created_at"
-	Direction    string     // "desc" (default) | "asc"
+	ViewerID       int
+	AutomationID   string
+	VisibleRepoIDs map[int]bool
+	RepoID         int        `json:"-"` // 0 = any repository
+	CreatorID      int        `json:"-"` // 0 = any creator
+	CreatorIDs     []int      `json:"-"` // non-empty = restrict to these creators
+	States         []string   `json:"-"`
+	IsArchived     bool       `json:"-"`
+	Since          *time.Time `json:"-"`
+	SortField      string     // "updated_at" (default) | "created_at"
+	Direction      string     // "desc" (default) | "asc"
 }
 
 // AgentTaskSession is one Copilot coding agent session within a task.

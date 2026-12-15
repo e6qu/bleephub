@@ -296,11 +296,10 @@ function MemberCard({
           <Button
             size="sm"
             variant="ghost"
-            aria-label={isPublic ? "Make membership private" : "Make membership public"}
             disabled={busy}
             onClick={onToggleVisibility}
           >
-            {isPublic ? "Make private" : "Make public"}
+            {isPublic ? "Make membership private" : "Make membership public"}
           </Button>
         </div>
       )}

@@ -80,8 +80,9 @@ try {
   await page.getByRole("button", { name: "Sign in with password" }).click();
   await page.waitForURL(`${primaryOrigin}/ui/`);
   await page.getByRole("button", { name: "Open user menu" }).click();
-  await page.getByText("Signed in as").waitFor();
-  await page.getByText(validatorUsername, { exact: true }).waitFor();
+  const userMenu = page.getByRole("menu", { name: "Open user menu" });
+  await userMenu.getByText("Signed in as").waitFor();
+  await userMenu.getByText(validatorUsername, { exact: true }).waitFor();
   assert.equal(await page.getByText("Access token", { exact: true }).count(), 0);
   await assertAuthenticated(context, primaryOrigin, true);
 

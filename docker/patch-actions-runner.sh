@@ -3,12 +3,15 @@
 set -euo pipefail
 : "${RUNNER_SOURCE_DIR:=/runner-src}"
 project="$RUNNER_SOURCE_DIR/src/Sdk/Sdk.csproj"
-# GHSA-846f-f764-76mx and GHSA-2fmv-rv2c-59x7 affect PKCS through 10.0.12.
-# 10.0.15 was published on 2026-11-10; its ASN.1 dependency must match.
+# Align the PKCS and ASN.1 packages with the December servicing release.
+# PKCS brings in the patched Microsoft.Bcl.Cryptography dependency.
 for package in System.Security.Cryptography.Pkcs System.Formats.Asn1; do
     grep -Fq "Include=\"$package\" Version=\"10.0.11\"" "$project"
-    sed -i "s/Include=\"$package\" Version=\"10.0.11\"/Include=\"$package\" Version=\"10.0.15\"/" "$project"
+    sed -i "s/Include=\"$package\" Version=\"10.0.11\"/Include=\"$package\" Version=\"10.0.16\"/" "$project"
 done
+# Override the transitive JSON dependency affected by the December advisories.
+sed -i '/Include="System.Formats.Asn1" Version="10.0.16"/a\
+    <PackageReference Include="System.Text.Json" Version="10.0.16" />' "$project"
 
 # DevTunnels brings a vulnerable WebUtilities transitively (GHSA-x33c-w48q-qrgc).
 # Pin the patched .NET 8 servicing package without changing the runner protocol.

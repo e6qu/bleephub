@@ -21,6 +21,8 @@ import (
 
 // timelineEventTypeNames maps a stored issue-event row's `Event` to the GraphQL union member that renders it. An event with no entry is left out.
 var timelineEventTypeNames = map[string]string{
+	"archived":                "ArchivedEvent",
+	"unarchived":              "UnarchivedEvent",
 	"closed":                  "ClosedEvent",
 	"reopened":                "ReopenedEvent",
 	"labeled":                 "LabeledEvent",
@@ -78,6 +80,7 @@ var issueTimelineMemberNames = []string{
 
 var pullRequestTimelineMemberNames = []string{
 	"AddedToProjectV2Event",
+	"ArchivedEvent",
 	"AssignedEvent",
 	"AutoMergeDisabledEvent",
 	"AutoMergeEnabledEvent",
@@ -104,6 +107,7 @@ var pullRequestTimelineMemberNames = []string{
 	"ReviewRequestRemovedEvent",
 	"ReviewRequestedEvent",
 	"TransferredEvent",
+	"UnarchivedEvent",
 	"UnassignedEvent",
 	"UnlabeledEvent",
 	"UnlockedEvent",
@@ -163,7 +167,9 @@ func pullRequestTimelineItemTypes() map[string]string {
 func timelineItemTypesFor(members []string) map[string]string {
 	out := make(map[string]string, len(members))
 	for _, name := range members {
-		out[name] = timelineItemTypeNames[name]
+		if value, ok := timelineItemTypeNames[name]; ok {
+			out[name] = value
+		}
 	}
 	return out
 }

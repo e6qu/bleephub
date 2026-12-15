@@ -395,6 +395,8 @@ func (st *Store) deleteOrgMetadata(login string) ([]PendingDeletion, PendingDele
 
 	batch := NewPersistBatch(st.Persist)
 
+	st.deleteSecretScanningCustomPatternsLocked(batch, "org:"+login)
+
 	// Cascade the org's directly-owned packages, versions and files (STORE-028).
 	for _, pkgID := range orgPackageIDs {
 		delete(st.Packages, pkgID)

@@ -154,7 +154,7 @@ run_gh() { # domain operation request pattern -- args...
         fail_op "$domain" "$operation" "$request" "gh exits 0" "$(printf '%s' "$output" | tr '\n' ' ')"
         return 1
     fi
-    if [ -n "$pattern" ] && ! printf '%s' "$output" | grep -qE "$pattern"; then
+    if [ -n "$pattern" ] && ! printf '%s' "$output" | grep -E "$pattern" >/dev/null; then
         fail_op "$domain" "$operation" "$request" "output matching /$pattern/" "$(printf '%s' "$output" | tr '\n' ' ')"
         return 1
     fi
@@ -405,13 +405,13 @@ run_gh actions "gh cache list" "GET /repos/{owner}/{repo}/actions/caches" "" \
 # ============================================================================
 printf 'gist content\n' >"$WORK/scratch/gist.txt"
 GIST_URL="$(gh gist create "$WORK/scratch/gist.txt" --public --desc "conformance gist" 2>&1 | tail -1)"
-if printf '%s' "$GIST_URL" | grep -qE "^https://"; then
+if [[ "$GIST_URL" == https://* ]]; then
     pass_op gists "gh gist create" "POST /gists"
     GIST_ID="${GIST_URL##*/}"
     # GitHub — dotcom and Enterprise Server alike — puts a gist's web page under
     # /gist/<id>. `gh gist create` prints whatever html_url the server sent, so a
     # different shape is what a user would paste into a browser.
-    if printf '%s' "$GIST_URL" | grep -q "/gist/"; then
+    if [[ "$GIST_URL" == */gist/* ]]; then
         pass_op gists "gist html_url shape" "POST /gists (html_url)"
     else
         fail_op gists "gist html_url shape" "POST /gists (html_url)" \
@@ -745,7 +745,7 @@ run_gh_json api "gh api graphql (mutation)" "POST /api/graphql" \
     api graphql -F id="$(gh api "repos/$OWNER/$REPO/issues/1" --jq '.node_id')" \
     -f query='mutation($id: ID!) { addComment(input: {subjectId: $id, body: "gh graphql comment"}) { commentEdge { node { body } } } }'
 GRAPHQL_ERROR="$(gh api graphql -f query='query { viewer { thisFieldDoesNotExist } }' 2>&1 || true)"
-if printf '%s' "$GRAPHQL_ERROR" | grep -qi "thisFieldDoesNotExist"; then
+if grep -qi "thisFieldDoesNotExist" <<< "$GRAPHQL_ERROR"; then
     pass_op api "gh api graphql (error envelope)" "POST /api/graphql with an invalid field"
 else
     fail_op api "gh api graphql (error envelope)" "POST /api/graphql with an invalid field" \

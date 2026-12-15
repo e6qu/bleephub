@@ -50,6 +50,7 @@ func (s *Server) registerGHCodeScanningRoutes() {
 	s.route("PATCH /api/v3/repos/{owner}/{repo}/code-scanning/default-setup", s.handleUpdateCodeScanningDefaultSetup)
 
 	// Copilot Autofix
+	s.route("POST /api/v3/repos/{owner}/{repo}/code-scanning/agentic-autofixes", s.handleQueueAgenticAutofix)
 	s.route("GET /api/v3/repos/{owner}/{repo}/code-scanning/alerts/{alert_number}/autofix",
 		s.requirePerm(store.ScopeSecurityEvents, store.PermRead, s.handleGetCodeScanningAutofix))
 	s.route("POST /api/v3/repos/{owner}/{repo}/code-scanning/alerts/{alert_number}/autofix", s.handleCreateCodeScanningAutofix)

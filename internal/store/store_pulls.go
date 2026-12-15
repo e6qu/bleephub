@@ -17,7 +17,9 @@ type AgentMergeEnrollment struct {
 }
 
 type PullRequest struct {
-	AgentMerge AgentMergeEnrollment `json:"agent_merge,omitzero"`
+	Artifacts          []IssueArtifact      `json:"artifacts,omitempty"`
+	NextArtifactNumber int                  `json:"next_artifact_number,omitempty"`
+	AgentMerge         AgentMergeEnrollment `json:"agent_merge,omitzero"`
 
 	CopilotReview CopilotReviewRequest `json:"copilot_review,omitzero"`
 
@@ -233,6 +235,7 @@ func clonePullRequest(pr *PullRequest) *PullRequest {
 		return nil
 	}
 	clone := *pr
+	clone.Artifacts = cloneIssueArtifacts(pr.Artifacts)
 	clone.AgentMerge.Actions = append([]string(nil), clone.AgentMerge.Actions...)
 	if pr.AssigneeIDs != nil {
 		clone.AssigneeIDs = append([]int(nil), pr.AssigneeIDs...)
@@ -325,6 +328,29 @@ func (st *Store) UpdatePullRequest(id int, fn func(*PullRequest)) bool {
 		st.Persist.MustPut("pull_requests", strconv.Itoa(pr.ID), pr)
 	}
 	return true
+}
+
+// SetPullRequestArchived saves the archival transition and its timeline event together.
+func (st *Store) SetPullRequestArchived(id, actorID int, archived bool) *PullRequest {
+	st.Mu.Lock()
+	defer st.Mu.Unlock()
+	pr := st.PullRequests[id]
+	if pr == nil || pr.Archived == archived {
+		return clonePullRequest(pr)
+	}
+	pr.Archived = archived
+	pr.UpdatedAt = st.CurrentTime()
+	event := "unarchived"
+	if archived {
+		event = "archived"
+	}
+	batch := NewPersistBatch(st.Persist)
+	st.recordPullRequestEventBatchLocked(batch, pr.RepoID, pr.ID, actorID, event, "", 0)
+	batch.Put("pull_requests", strconv.Itoa(pr.ID), pr)
+	if err := batch.Commit(); err != nil {
+		panic(&PersistenceFailure{Op: "batch", Bucket: "pull_requests", Err: err})
+	}
+	return clonePullRequest(pr)
 }
 
 // recordPullRequestLabelEventBatchLocked stages a labeled/unlabeled PR-timeline

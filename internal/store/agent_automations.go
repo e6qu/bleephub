@@ -26,12 +26,14 @@ type AgentAutomationConfig struct {
 
 type AgentAutomation struct {
 	AgentAutomationConfig
-	ID        string
-	RepoID    int
-	CreatorID int
-	CreatedAt time.Time
-	UpdatedAt time.Time
-	Revisions []AgentAutomationRevision
+	ID                   string
+	RepoID               int
+	CreatorID            int
+	CreatedAt            time.Time
+	UpdatedAt            time.Time
+	Revisions            []AgentAutomationRevision
+	TagID                string
+	TagMembershipVersion string
 }
 
 type AgentAutomationRevision struct {

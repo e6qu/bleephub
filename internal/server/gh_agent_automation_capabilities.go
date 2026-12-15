@@ -14,26 +14,26 @@ import (
 func validateAutomationConfig(w http.ResponseWriter, config store.AgentAutomationConfig) bool {
 	if strings.TrimSpace(config.Name) == "" || strings.TrimSpace(config.Prompt) == "" ||
 		(config.Type != "personal" && config.Type != "shared") {
-		store.WriteGHValidationError(w, "AgentAutomation", "configuration", "invalid")
+		writeAgentValidationError(w, "invalid", "Name, prompt, and a valid automation type are required")
 		return false
 	}
 	for event, raw := range config.Triggers {
 		fields, supported := agentTriggerContract[event]
 		var actual map[string]json.RawMessage
 		if !supported || json.Unmarshal(raw, &actual) != nil || actual == nil {
-			store.WriteGHValidationError(w, "AgentAutomation", "triggers."+event, "invalid")
+			writeAgentValidationError(w, "invalid", "Invalid trigger: "+event)
 			return false
 		}
 		for key, field := range fields {
 			if _, present := actual[key]; field.Required && !present {
-				store.WriteGHValidationError(w, "AgentAutomation", "triggers."+event+"."+key, "missing_field")
+				writeAgentValidationError(w, "missing_field", "Missing trigger field: "+event+"."+key)
 				return false
 			}
 		}
 		for key, value := range actual {
 			field, present := fields[key]
 			if !present || !validAgentTriggerField(key, field, value) {
-				store.WriteGHValidationError(w, "AgentAutomation", "triggers."+event+"."+key, "invalid")
+				writeAgentValidationError(w, "invalid", "Invalid trigger field: "+event+"."+key)
 				return false
 			}
 		}

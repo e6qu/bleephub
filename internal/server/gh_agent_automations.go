@@ -13,6 +13,7 @@ import (
 )
 
 func (s *Server) registerAgentAutomationRoutes() {
+	s.registerAgentAutomationTagRoutes()
 	const base = "/api/v3/agents/repos/{owner}/{repo}/automations"
 	const item = base + "/{automation_id}"
 	s.route("GET /api/v3/agents/automations", s.handleListAutomations)
@@ -88,27 +89,46 @@ func automationJSON(a *store.AgentAutomation, config store.AgentAutomationConfig
 	return out
 }
 
+func (s *Server) currentAutomationJSON(a *store.AgentAutomation, viewerID int, summary bool) map[string]interface{} {
+	out := automationJSON(a, a.AgentAutomationConfig, a.UpdatedAt, summary)
+	membership := s.store.AgentAutomationTagMembership(a, viewerID)
+	out["tag_ids"] = membership.TagIDs
+	out["unavailable_tag_ids"] = membership.UnavailableTagIDs
+	out["tag_membership_version"] = membership.Version
+	return out
+}
+
 func (s *Server) handleListAutomations(w http.ResponseWriter, r *http.Request) {
 	viewer := s.automationViewer(w, r)
 	if viewer == nil {
 		return
 	}
 	repoID := 0
+	query := r.URL.Query()
+	tagID := query.Get("tag_id")
+	includeTags := tagID != "" || query.Get("is_tag_membership_included") == "true"
 	if r.PathValue("repo") != "" {
 		repo := s.lookupReadableRepoFromPath(w, r)
 		if repo == nil {
 			return
 		}
 		repoID = repo.ID
+		if tagID != "" {
+			if _, found := s.store.GetAgentAutomationTag(repoID, viewer.ID, tagID); !found {
+				writeGHError(w, http.StatusNotFound, "Not Found")
+				return
+			}
+		}
 	}
-	kind := r.URL.Query().Get("type")
+	kind := query.Get("type")
 	if kind != "" && kind != "personal" && kind != "shared" {
 		writeGHError(w, http.StatusBadRequest, "Unknown automation type")
 		return
 	}
 	out := make([]map[string]interface{}, 0)
 	for _, a := range s.store.ListAgentAutomations(repoID) {
-		if (kind != "" && kind != a.Type) || (a.Type == "personal" && a.CreatorID != viewer.ID) {
+		if (kind != "" && kind != a.Type) || (a.Type == "personal" && a.CreatorID != viewer.ID) ||
+			(repoID != 0 && tagID != "" && a.TagID != tagID) {
 			continue
 		}
 		repo := s.store.GetRepoByID(a.RepoID)
@@ -116,6 +136,9 @@ func (s *Server) handleListAutomations(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		row := automationJSON(a, a.AgentAutomationConfig, a.UpdatedAt, true)
+		if repoID != 0 && includeTags {
+			row = s.currentAutomationJSON(a, viewer.ID, true)
+		}
 		if repoID == 0 {
 			owner, _, _ := strings.Cut(repo.FullName, "/")
 			row["repository"] = map[string]interface{}{"id": repo.ID, "owner": owner, "name": repo.Name}
@@ -144,13 +167,17 @@ func (s *Server) handleCreateAutomation(w http.ResponseWriter, r *http.Request) 
 		writeGHError(w, http.StatusNotFound, "Not Found")
 		return
 	}
-	writeJSON(w, http.StatusCreated, automationJSON(a, a.AgentAutomationConfig, a.UpdatedAt, false))
+	writeJSON(w, http.StatusCreated, s.currentAutomationJSON(a, viewer.ID, false))
 }
 
 func (s *Server) handleGetAutomation(w http.ResponseWriter, r *http.Request) {
-	_, a, _ := s.automationResource(w, r, false)
+	_, a, viewer := s.automationResource(w, r, false)
 	if a != nil {
-		writeJSON(w, http.StatusOK, automationJSON(a, a.AgentAutomationConfig, a.UpdatedAt, false))
+		out := automationJSON(a, a.AgentAutomationConfig, a.UpdatedAt, false)
+		if r.URL.Query().Get("is_tag_membership_included") == "true" {
+			out = s.currentAutomationJSON(a, viewer.ID, false)
+		}
+		writeJSON(w, http.StatusOK, out)
 	}
 }
 
@@ -163,24 +190,31 @@ func (s *Server) handleUpdateAutomation(w http.ResponseWriter, r *http.Request) 
 	if !decodeJSONBody(w, r, &patch) {
 		return
 	}
+	for key, value := range patch {
+		switch {
+		case string(value) == "null":
+			writeAgentValidationError(w, "invalid", key+" cannot be null")
+			return
+		case key == "type":
+			writeAgentValidationError(w, "invalid", "type is immutable")
+			return
+		}
+	}
+	if patch == nil {
+		writeAgentValidationError(w, "invalid", "An automation configuration object is required")
+		return
+	}
 	data, err := json.Marshal(patch)
 	if err != nil {
 		writeGHError(w, http.StatusBadRequest, "Invalid automation changes")
 		return
 	}
 	a, found := s.store.UpdateAgentAutomation(repo.ID, viewer.ID, a.ID, func(config *store.AgentAutomationConfig) bool {
-		kind := config.Type
 		if _, present := patch["triggers"]; present {
 			config.Triggers = nil
 		}
-		if value, present := patch["model"]; present && string(value) == "null" {
-			config.Model = ""
-		}
-		if value, present := patch["reasoning_effort"]; present && string(value) == "null" {
-			config.ReasoningEffort = ""
-		}
-		if json.Unmarshal(data, config) != nil || config.Type != kind {
-			store.WriteGHValidationError(w, "AgentAutomation", "configuration", "invalid")
+		if err := json.Unmarshal(data, config); err != nil {
+			writeAgentValidationError(w, "invalid", "Invalid automation configuration")
 			return false
 		}
 		return validateAutomationConfig(w, *config)
@@ -188,7 +222,7 @@ func (s *Server) handleUpdateAutomation(w http.ResponseWriter, r *http.Request) 
 	if !found {
 		writeGHError(w, http.StatusNotFound, "Not Found")
 	} else if a != nil {
-		writeJSON(w, http.StatusOK, automationJSON(a, a.AgentAutomationConfig, a.UpdatedAt, false))
+		writeJSON(w, http.StatusOK, s.currentAutomationJSON(a, viewer.ID, false))
 	}
 }
 
@@ -285,7 +319,7 @@ func (s *Server) handleQueueAutomation(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if req.Event != "manual" || utf8.RuneCountInString(req.Context) > 10_000 {
-		store.WriteGHValidationError(w, "AgentAutomation", "event", "invalid")
+		writeAgentValidationError(w, "invalid", "event must be manual and context must be at most 10,000 characters")
 		return
 	}
 	task, disabled := s.store.QueueAgentAutomation(repo.ID, a.ID, req.Context)

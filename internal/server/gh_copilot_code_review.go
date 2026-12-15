@@ -348,7 +348,9 @@ func (s *Server) handleRequestCopilotCodeReview(w http.ResponseWriter, r *http.R
 		return
 	}
 	reject := func(status int, reason, message string) {
-		writeJSON(w, status, map[string]string{"message": message, "failure_reason": reason})
+		writeJSON(w, status, map[string]string{
+			"message": message, "failure_reason": reason, "documentation_url": "https://docs.github.com/rest/copilot/copilot-code-review",
+		})
 	}
 	if req.Effort != "" && !slices.Contains(codeReviewEfforts, req.Effort) {
 		reject(http.StatusUnprocessableEntity, "INVALID_REVIEW_EFFORT", "The requested review effort is unavailable")
@@ -364,11 +366,11 @@ func (s *Server) handleRequestCopilotCodeReview(w http.ResponseWriter, r *http.R
 	}
 	state, _ := s.codeReviewPolicy(org)
 	if state != "enabled" {
-		reject(http.StatusForbidden, "REPOSITORY_INELIGIBLE", "The repository does not permit Copilot code review")
+		reject(http.StatusUnprocessableEntity, "REPOSITORY_INELIGIBLE", "The repository does not permit Copilot code review")
 		return
 	}
 	if s.store.GetCopilotSeat(org.Login, viewer.ID) == nil {
-		reject(http.StatusForbidden, "ACTOR_INELIGIBLE", "Copilot code review is unavailable to this actor")
+		reject(http.StatusUnprocessableEntity, "ACTOR_INELIGIBLE", "Copilot code review is unavailable to this actor")
 		return
 	}
 	effort := codeReviewEffort(req.Effort, codeReviewEffort(repo.CopilotReview.Effort, codeReviewEffort(org.CopilotReview.Effort, "balanced")))

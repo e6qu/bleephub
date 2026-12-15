@@ -504,8 +504,9 @@ export function AppHeader() {
               <PullRequestIcon size={16} />
             </Link>
 
-            <Link to="/ui/notifications" aria-label={unread ? `Notifications (${unread} unread)` : "Notifications"} title="Notifications" className={iconButtonClass} style={iconButtonStyle()}>
+            <Link to="/ui/notifications" title="Notifications" className={iconButtonClass} style={iconButtonStyle()}>
               <NotificationBellIcon size={16} />
+              <span className="sr-only">{unread ? `Notifications (${unread} unread)` : "Notifications"}</span>
               {unread > 0 && (
                 <span
                   aria-hidden

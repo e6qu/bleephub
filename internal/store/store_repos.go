@@ -1636,6 +1636,18 @@ func (st *Store) deleteRepoIDReferencesLocked(batch *PersistBatch, repoID int) {
 			batch.Delete("sbom_exports", id)
 		}
 	}
+	for id, automation := range st.AgentAutomations {
+		if automation.RepoID == repoID {
+			delete(st.AgentAutomations, id)
+			batch.Delete("agent_automations", id)
+		}
+	}
+	for id, tag := range st.AgentAutomationTags {
+		if tag.RepoID == repoID {
+			delete(st.AgentAutomationTags, id)
+			batch.Delete("agent_automation_tags", id)
+		}
+	}
 	for id, task := range st.AgentTasks {
 		if task.RepoID == repoID {
 			delete(st.AgentTasks, id)
@@ -1827,6 +1839,7 @@ func (st *Store) deleteRepoIDReferencesLocked(batch *PersistBatch, repoID int) {
 }
 
 func (st *Store) deleteRepoFullNameReferencesLocked(batch *PersistBatch, fullName string) {
+	st.deleteSecretScanningCustomPatternsLocked(batch, "repo:"+fullName)
 	for _, team := range st.Teams {
 		changed := false
 		kept := team.RepoNames[:0]
@@ -2963,6 +2976,7 @@ func (st *Store) TransferRepo(owner, name, newOwner string) bool {
 // commits in one transaction. Caller holds st.Mu.
 func (st *Store) moveRepoKeyLocked(batch *PersistBatch, oldFull, newFull string) {
 	st.moveNotificationRepoKeyBatchLocked(batch, oldFull, newFull)
+	st.moveSecretScanningCustomPatternsLocked(batch, "repo:"+oldFull, "repo:"+newFull)
 	// External property values are keyed by repository ID and survive a
 	// rename; a transfer leaves the organization whose installations wrote them.
 	oldOwner, _, _ := strings.Cut(oldFull, "/")

@@ -5,6 +5,28 @@ package graphqlschema
 
 import "github.com/graphql-go/graphql"
 
+func (r *Registry) defineRequiredDeploymentsParameters() {
+	r.object("RequiredDeploymentsParameters", "Choose which environments must be successfully deployed to before refs can be pushed into a ref that matches this rule.", nil, func() graphql.Fields {
+		return graphql.Fields{
+			"requiredDeploymentEnvironments": {
+				Type:        graphql.NewNonNull(graphql.NewList(graphql.NewNonNull(r.t("String")))),
+				Description: "The environments that must be successfully deployed to before branches can be merged.",
+			},
+		}
+	})
+}
+
+func (r *Registry) defineRequiredDeploymentsParametersInput() {
+	r.input("RequiredDeploymentsParametersInput", "Choose which environments must be successfully deployed to before refs can be pushed into a ref that matches this rule.", func() graphql.InputObjectConfigFieldMap {
+		return graphql.InputObjectConfigFieldMap{
+			"requiredDeploymentEnvironments": {
+				Type:        graphql.NewNonNull(graphql.NewList(graphql.NewNonNull(r.t("String")))),
+				Description: "The environments that must be successfully deployed to before branches can be merged.",
+			},
+		}
+	})
+}
+
 func (r *Registry) defineRequiredReviewerConfiguration() {
 	r.object("RequiredReviewerConfiguration", "A reviewing team, and file patterns describing which files they must approve changes to.", nil, func() graphql.Fields {
 		return graphql.Fields{
@@ -4217,44 +4239,6 @@ func (r *Registry) defineSponsorshipNewsletter() {
 			"updatedAt": {
 				Type:        graphql.NewNonNull(r.t("DateTime")),
 				Description: "Identifies the date and time when the object was last updated.",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineSponsorshipNewsletterConnection() {
-	r.object("SponsorshipNewsletterConnection", "The connection type for SponsorshipNewsletter.", nil, func() graphql.Fields {
-		return graphql.Fields{
-			"edges": {
-				Type:        graphql.NewList(r.t("SponsorshipNewsletterEdge")),
-				Description: "A list of edges.",
-			},
-			"nodes": {
-				Type:        graphql.NewList(r.t("SponsorshipNewsletter")),
-				Description: "A list of nodes.",
-			},
-			"pageInfo": {
-				Type:        graphql.NewNonNull(r.t("PageInfo")),
-				Description: "Information to aid in pagination.",
-			},
-			"totalCount": {
-				Type:        graphql.NewNonNull(r.t("Int")),
-				Description: "Identifies the total count of items in the connection.",
-			},
-		}
-	})
-}
-
-func (r *Registry) defineSponsorshipNewsletterEdge() {
-	r.object("SponsorshipNewsletterEdge", "An edge in a connection.", nil, func() graphql.Fields {
-		return graphql.Fields{
-			"cursor": {
-				Type:        graphql.NewNonNull(r.t("String")),
-				Description: "A cursor for use in pagination.",
-			},
-			"node": {
-				Type:        r.t("SponsorshipNewsletter"),
-				Description: "The item at the end of the edge.",
 			},
 		}
 	})

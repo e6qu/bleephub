@@ -245,6 +245,9 @@ func (s *Resolver) addTimelineFieldsToSchema(nodeInterface *graphql.Interface, n
 		"closable":    closable,
 		"stateReason": &graphql.Field{Type: s.graphQLEnum("IssueStateReason", "COMPLETED", "NOT_PLANNED", "REOPENED")},
 	})
+	for _, name := range []string{"ArchivedEvent", "UnarchivedEvent"} {
+		declare(name, node, graphql.Fields{"pullRequest": pullRequestNullable})
+	}
 	labelFields := func() graphql.Fields {
 		return graphql.Fields{
 			"intent":    intent,

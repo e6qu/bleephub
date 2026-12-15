@@ -118,7 +118,7 @@ describe("anonymous browsing (App-level)", () => {
     expect(signIn.getAttribute("href")).toBe(
       `/ui/login?return_to=${encodeURIComponent("/ui/admin/test")}`,
     );
-    expect(screen.queryByLabelText(/notifications/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /notifications/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Create new…" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Open user menu" })).not.toBeInTheDocument();
 
@@ -175,7 +175,7 @@ describe("anonymous AppHeader", () => {
 
     expect(screen.getByRole("link", { name: "Sign in" })).toBeInTheDocument();
     expect(screen.getByPlaceholderText("Search or jump to…")).toBeInTheDocument();
-    expect(screen.queryByLabelText(/notifications/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /notifications/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Create new…" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Open user menu" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Open global navigation" })).not.toBeInTheDocument();
@@ -187,7 +187,7 @@ describe("anonymous AppHeader", () => {
 
   it("keeps the signed-in chrome when a session exists (regression)", async () => {
     renderHeader(true);
-    expect(await screen.findByLabelText(/notifications/i)).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: /notifications/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Create new…" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Sign in" })).not.toBeInTheDocument();
   });

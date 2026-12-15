@@ -232,7 +232,6 @@ export function DataTable<T extends RowData>({
                   }
                   tabIndex={onRowClick ? 0 : undefined}
                   role={onRowClick ? "button" : undefined}
-                  aria-label={onRowClick ? "Open row detail" : undefined}
                   data-row-index={i}
                   data-clickable={onRowClick ? "true" : undefined}
                   data-row-stripe={i % 2 === 0 ? "even" : "odd"}

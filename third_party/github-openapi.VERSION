@@ -1,15 +1,15 @@
 vendored: github.com/github/rest-api-description (descriptions/api.github.com/api.github.com.json, bundled api.github.com description)
-upstream commit: d560905bbf50d79e40d6a006ce2e5834cfd86a31
-source: https://raw.githubusercontent.com/github/rest-api-description/d560905bbf50d79e40d6a006ce2e5834cfd86a31/descriptions/api.github.com/api.github.com.json
-content sha256: d84f59f8b6bbcba620ffd5a7946131fc1d23927e26e4bf1540612a93e906626a
-gzip sha256: 5a16d4228de0e3180b30c254edbe6db24b2347036fd9ad112ba773ff1d29674f
+upstream commit: b773c8cab42a20659b8aa3a5f26704a23e7bebb2
+source: https://raw.githubusercontent.com/github/rest-api-description/b773c8cab42a20659b8aa3a5f26704a23e7bebb2/descriptions/api.github.com/api.github.com.json
+content sha256: a55b57fcffc39630cf31a4f16f9b61dac3a2377af7e8a4ae57a721b4cd279d6d
+gzip sha256: fd55b57e68e548e40341be49aabb4506ce4035dc7cf723adf0676c9964f0a8d2
 openapi info.version: 1.1.4
-paths: 842
-route index: ghec commit d560905bbf50d79e40d6a006ce2e5834cfd86a31 sha256 3a884c58834a3a959dcb4e44b2116dc2deef1499a90f84322b10d6ce589a1fcf, 1578 routes
-route index: ghes-3.21 commit d560905bbf50d79e40d6a006ce2e5834cfd86a31 sha256 82812ea89ea675760c34c225888298d4a2c62600b64f5b863e129320851df2e9, 1101 routes
-route index: ghes-3.13 commit d560905bbf50d79e40d6a006ce2e5834cfd86a31 sha256 c7a706c67b51c7317bd02b17d83972cdfb269cfde6257cc09062d9c38a950bf8, 974 routes
-route index: ghes-3.7 commit d560905bbf50d79e40d6a006ce2e5834cfd86a31 sha256 15db3fa0759b86138c21a21dafe4f796bf07665c13eca455e5a7b574fe6eb8a0, 828 routes
-route index: ghes-2.22 commit d560905bbf50d79e40d6a006ce2e5834cfd86a31 sha256 629f829cc1bbcba9785b2bcca4d0cec9119c963a20690fa550513cf209f777e6, 642 routes
+paths: 853
+route index: ghec commit b773c8cab42a20659b8aa3a5f26704a23e7bebb2 sha256 10056ec234f899106e1a34787bf56af1b4ceedc6d23e54233c84e63a2e09025d, 1602 routes
+route index: ghes-3.21 commit b773c8cab42a20659b8aa3a5f26704a23e7bebb2 sha256 971ea0b440f5a6c45028f5627c1331eef0a59cb81576f364773c6c480dafdcac, 1100 routes
+route index: ghes-3.13 commit b773c8cab42a20659b8aa3a5f26704a23e7bebb2 sha256 c7a706c67b51c7317bd02b17d83972cdfb269cfde6257cc09062d9c38a950bf8, 974 routes
+route index: ghes-3.7 commit b773c8cab42a20659b8aa3a5f26704a23e7bebb2 sha256 15db3fa0759b86138c21a21dafe4f796bf07665c13eca455e5a7b574fe6eb8a0, 828 routes
+route index: ghes-2.22 commit b773c8cab42a20659b8aa3a5f26704a23e7bebb2 sha256 629f829cc1bbcba9785b2bcca4d0cec9119c963a20690fa550513cf209f777e6, 642 routes
 route index: api-2022 commit 4f249d4b6f72c9bdd9a1eed4b797e4260a1b765e sha256 7dcf50fb93d26ad2021c9fdb48c88fe78a63ce3b187a78f30f509c7e75869c65, 1190 routes
-route index sha256: 8f40f514e81fd88b2217f1d1f025f1ba151c82298fcb4e6cdcb2fe4de538ce3e
+route index sha256: 92c63d92ff20ff09926d5021cba31c0a7b729fe96bf418e94038b83826c07f22
 refresh: scripts/update-github-openapi.sh

@@ -5,7 +5,9 @@ DELETE /api/v3/admin/pre-receive-hooks/{pre_receive_hook_id}
 DELETE /api/v3/admin/tokens/{token_id}
 DELETE /api/v3/admin/users/{username}
 DELETE /api/v3/admin/users/{username}/authorizations
+DELETE /api/v3/agents/repos/{owner}/{repo}/automation-tags/{tag_id}
 DELETE /api/v3/agents/repos/{owner}/{repo}/automations/{automation_id}
+DELETE /api/v3/agents/repos/{owner}/{repo}/automations/{automation_id}/tags/{tag_id}
 DELETE /api/v3/agents/repos/{owner}/{repo}/pulls/{number}/agent-merge
 DELETE /api/v3/app/installations/{id}
 DELETE /api/v3/app/installations/{id}/suspended
@@ -123,6 +125,7 @@ DELETE /api/v3/orgs/{org}/properties/schema/{custom_property_name}
 DELETE /api/v3/orgs/{org}/public_members/{username}
 DELETE /api/v3/orgs/{org}/rulesets/{ruleset_id}
 DELETE /api/v3/orgs/{org}/secret-scanning/custom-patterns
+DELETE /api/v3/orgs/{org}/secret-scanning/custom-patterns/dry-runs/{dry_run_id}
 DELETE /api/v3/orgs/{org}/security-managers/teams/{team_slug}
 DELETE /api/v3/orgs/{org}/settings/immutable-releases/repositories/{repository_id}
 DELETE /api/v3/orgs/{org}/settings/network-configurations/{network_configuration_id}
@@ -199,6 +202,7 @@ DELETE /api/v3/repos/{owner}/{repo}/pages
 DELETE /api/v3/repos/{owner}/{repo}/pre-receive-hooks/{pre_receive_hook_id}
 DELETE /api/v3/repos/{owner}/{repo}/private-vulnerability-reporting
 DELETE /api/v3/repos/{owner}/{repo}/pulls/comments/{comment_id}/reactions/{reaction_id}
+DELETE /api/v3/repos/{owner}/{repo}/pulls/{number}/artifacts/{identifier}
 DELETE /api/v3/repos/{owner}/{repo}/pulls/{number}/requested_reviewers
 DELETE /api/v3/repos/{owner}/{repo}/pulls/{p1}/{p2}
 DELETE /api/v3/repos/{owner}/{repo}/pulls/{p1}/{p2}/{p3}
@@ -207,6 +211,7 @@ DELETE /api/v3/repos/{owner}/{repo}/releases/{release_id}
 DELETE /api/v3/repos/{owner}/{repo}/releases/{release_id}/reactions/{reaction_id}
 DELETE /api/v3/repos/{owner}/{repo}/rulesets/{ruleset_id}
 DELETE /api/v3/repos/{owner}/{repo}/secret-scanning/custom-patterns
+DELETE /api/v3/repos/{owner}/{repo}/secret-scanning/custom-patterns/dry-runs/{dry_run_id}
 DELETE /api/v3/repos/{owner}/{repo}/subscription
 DELETE /api/v3/repos/{owner}/{repo}/vulnerability-alerts
 DELETE /api/v3/repositories/{repository_id}/environments/{env_name}/secrets/{secret_name}
@@ -260,9 +265,12 @@ GET /api/v3/admin/tokens
 GET /api/v3/advisories
 GET /api/v3/advisories/{ghsa_id}
 GET /api/v3/agents/automations
+GET /api/v3/agents/repos/{owner}/{repo}/automation-tags
+GET /api/v3/agents/repos/{owner}/{repo}/automation-tags/{tag_id}
 GET /api/v3/agents/repos/{owner}/{repo}/automations
 GET /api/v3/agents/repos/{owner}/{repo}/automations/available-tools
 GET /api/v3/agents/repos/{owner}/{repo}/automations/available-triggers
+GET /api/v3/agents/repos/{owner}/{repo}/automations/configuration
 GET /api/v3/agents/repos/{owner}/{repo}/automations/{automation_id}
 GET /api/v3/agents/repos/{owner}/{repo}/automations/{automation_id}/revisions
 GET /api/v3/agents/repos/{owner}/{repo}/automations/{automation_id}/revisions/{revision_id}
@@ -643,6 +651,7 @@ GET /api/v3/orgs/{org}/rulesets/{p1}/{p2}/{p3}
 GET /api/v3/orgs/{org}/rulesets/{ruleset_id}
 GET /api/v3/orgs/{org}/secret-scanning/alerts
 GET /api/v3/orgs/{org}/secret-scanning/custom-patterns
+GET /api/v3/orgs/{org}/secret-scanning/custom-patterns/dry-runs/{dry_run_id}
 GET /api/v3/orgs/{org}/secret-scanning/pattern-configurations
 GET /api/v3/orgs/{org}/security-advisories
 GET /api/v3/orgs/{org}/security-managers
@@ -893,6 +902,8 @@ GET /api/v3/repos/{owner}/{repo}/properties/values
 GET /api/v3/repos/{owner}/{repo}/pulls
 GET /api/v3/repos/{owner}/{repo}/pulls/comments
 GET /api/v3/repos/{owner}/{repo}/pulls/{number}
+GET /api/v3/repos/{owner}/{repo}/pulls/{number}/artifacts
+GET /api/v3/repos/{owner}/{repo}/pulls/{number}/artifacts/{identifier}
 GET /api/v3/repos/{owner}/{repo}/pulls/{number}/comments
 GET /api/v3/repos/{owner}/{repo}/pulls/{number}/commits
 GET /api/v3/repos/{owner}/{repo}/pulls/{number}/merge
@@ -922,6 +933,7 @@ GET /api/v3/repos/{owner}/{repo}/secret-scanning/alerts
 GET /api/v3/repos/{owner}/{repo}/secret-scanning/alerts/{alert_number}
 GET /api/v3/repos/{owner}/{repo}/secret-scanning/alerts/{alert_number}/locations
 GET /api/v3/repos/{owner}/{repo}/secret-scanning/custom-patterns
+GET /api/v3/repos/{owner}/{repo}/secret-scanning/custom-patterns/dry-runs/{dry_run_id}
 GET /api/v3/repos/{owner}/{repo}/secret-scanning/scan-history
 GET /api/v3/repos/{owner}/{repo}/security-advisories
 GET /api/v3/repos/{owner}/{repo}/security-advisories/{ghsa_id}
@@ -1077,6 +1089,7 @@ PATCH /api/v3/admin/organizations/{org}
 PATCH /api/v3/admin/pre-receive-environments/{pre_receive_environment_id}
 PATCH /api/v3/admin/pre-receive-hooks/{pre_receive_hook_id}
 PATCH /api/v3/admin/users/{username}
+PATCH /api/v3/agents/repos/{owner}/{repo}/automation-tags/{tag_id}
 PATCH /api/v3/agents/repos/{owner}/{repo}/automations/{automation_id}
 PATCH /api/v3/app/hook/config
 PATCH /api/v3/applications/{client_id}/token
@@ -1177,6 +1190,7 @@ PATCH /api/v3/repos/{owner}/{repo}/milestones/{number}
 PATCH /api/v3/repos/{owner}/{repo}/pre-receive-hooks/{pre_receive_hook_id}
 PATCH /api/v3/repos/{owner}/{repo}/properties/values
 PATCH /api/v3/repos/{owner}/{repo}/pulls/{number}
+PATCH /api/v3/repos/{owner}/{repo}/pulls/{number}/artifacts/{identifier}
 PATCH /api/v3/repos/{owner}/{repo}/pulls/{p1}/{p2}
 PATCH /api/v3/repos/{owner}/{repo}/releases/assets/{asset_id}
 PATCH /api/v3/repos/{owner}/{repo}/releases/{release_id}
@@ -1207,6 +1221,7 @@ POST /api/v3/admin/pre-receive-environments/{pre_receive_environment_id}/downloa
 POST /api/v3/admin/pre-receive-hooks
 POST /api/v3/admin/users
 POST /api/v3/admin/users/{username}/authorizations
+POST /api/v3/agents/repos/{owner}/{repo}/automation-tags
 POST /api/v3/agents/repos/{owner}/{repo}/automations
 POST /api/v3/agents/repos/{owner}/{repo}/automations/{automation_id}/tasks
 POST /api/v3/agents/repos/{owner}/{repo}/tasks
@@ -1308,6 +1323,7 @@ POST /api/v3/orgs/{org}/properties/installations
 POST /api/v3/orgs/{org}/repos
 POST /api/v3/orgs/{org}/rulesets
 POST /api/v3/orgs/{org}/secret-scanning/custom-patterns
+POST /api/v3/orgs/{org}/secret-scanning/custom-patterns/dry-runs
 POST /api/v3/orgs/{org}/settings/network-configurations
 POST /api/v3/orgs/{org}/teams
 POST /api/v3/orgs/{org}/{security_product}/{enablement}
@@ -1344,6 +1360,7 @@ POST /api/v3/repos/{owner}/{repo}/check-runs
 POST /api/v3/repos/{owner}/{repo}/check-runs/{id}/rerequest
 POST /api/v3/repos/{owner}/{repo}/check-suites
 POST /api/v3/repos/{owner}/{repo}/check-suites/{id}/rerequest
+POST /api/v3/repos/{owner}/{repo}/code-scanning/agentic-autofixes
 POST /api/v3/repos/{owner}/{repo}/code-scanning/alerts/{alert_number}/autofix
 POST /api/v3/repos/{owner}/{repo}/code-scanning/alerts/{alert_number}/autofix/commits
 POST /api/v3/repos/{owner}/{repo}/code-scanning/codeql/variant-analyses
@@ -1408,6 +1425,7 @@ POST /api/v3/repos/{owner}/{repo}/releases/{release_id}/assets
 POST /api/v3/repos/{owner}/{repo}/releases/{release_id}/reactions
 POST /api/v3/repos/{owner}/{repo}/rulesets
 POST /api/v3/repos/{owner}/{repo}/secret-scanning/custom-patterns
+POST /api/v3/repos/{owner}/{repo}/secret-scanning/custom-patterns/dry-runs
 POST /api/v3/repos/{owner}/{repo}/secret-scanning/push-protection-bypasses
 POST /api/v3/repos/{owner}/{repo}/security-advisories
 POST /api/v3/repos/{owner}/{repo}/security-advisories/{ghsa_id}
@@ -1450,6 +1468,7 @@ POST /api/v3/users/{username}/packages/{package_type}/{package_name}/restore
 POST /api/v3/users/{username}/packages/{package_type}/{package_name}/versions/{package_version_id}/restore
 POST /api/v3/users/{username}/projectsV2/{project_number}/fields
 POST /api/v3/users/{username}/projectsV2/{project_number}/items
+PUT /api/v3/agents/repos/{owner}/{repo}/automations/{automation_id}/tags/{tag_id}
 PUT /api/v3/agents/repos/{owner}/{repo}/pulls/{number}/agent-merge
 PUT /api/v3/app/installations/{id}/suspended
 PUT /api/v3/authorizations/clients/{client_id}
@@ -1597,6 +1616,7 @@ PUT /api/v3/repos/{owner}/{repo}/lfs
 PUT /api/v3/repos/{owner}/{repo}/notifications
 PUT /api/v3/repos/{owner}/{repo}/pages
 PUT /api/v3/repos/{owner}/{repo}/private-vulnerability-reporting
+PUT /api/v3/repos/{owner}/{repo}/pulls/{number}/artifacts/{identifier}
 PUT /api/v3/repos/{owner}/{repo}/pulls/{number}/merge
 PUT /api/v3/repos/{owner}/{repo}/pulls/{number}/merge-async
 PUT /api/v3/repos/{owner}/{repo}/pulls/{number}/reviews/{review_id}/dismissals

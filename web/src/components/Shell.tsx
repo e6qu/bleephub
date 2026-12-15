@@ -1,6 +1,7 @@
-import { type ReactNode, useEffect, useState } from "react";
-import { AppHeader } from "./AppHeader.js";
+import { lazy, Suspense, type ReactNode, useEffect, useState } from "react";
 import { fetchHealth } from "../api.js";
+
+const AppHeader = lazy(() => import("./AppHeader.js").then(({ AppHeader }) => ({ default: AppHeader })));
 
 // RepoHeader/OrgHeader live in ./PageHeader.js so their heavy imports stay out of the entry chunk.
 
@@ -25,7 +26,9 @@ export function BleephubShell({ children }: { children: ReactNode }) {
       >
         Skip to main content
       </a>
-      <AppHeader />
+      <Suspense>
+        <AppHeader />
+      </Suspense>
       <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-6">
         {children}
       </main>

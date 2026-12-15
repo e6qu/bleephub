@@ -5,6 +5,44 @@ package graphqlschema
 
 import "github.com/graphql-go/graphql"
 
+func (r *Registry) defineProjectConnection() {
+	r.object("ProjectConnection", "A list of projects associated with the owner.", nil, func() graphql.Fields {
+		return graphql.Fields{
+			"edges": {
+				Type:        graphql.NewList(r.t("ProjectEdge")),
+				Description: "A list of edges.",
+			},
+			"nodes": {
+				Type:        graphql.NewList(r.t("Project")),
+				Description: "A list of nodes.",
+			},
+			"pageInfo": {
+				Type:        graphql.NewNonNull(r.t("PageInfo")),
+				Description: "Information to aid in pagination.",
+			},
+			"totalCount": {
+				Type:        graphql.NewNonNull(r.t("Int")),
+				Description: "Identifies the total count of items in the connection.",
+			},
+		}
+	})
+}
+
+func (r *Registry) defineProjectEdge() {
+	r.object("ProjectEdge", "An edge in a connection.", nil, func() graphql.Fields {
+		return graphql.Fields{
+			"cursor": {
+				Type:        graphql.NewNonNull(r.t("String")),
+				Description: "A cursor for use in pagination.",
+			},
+			"node": {
+				Type:        r.t("Project"),
+				Description: "The item at the end of the edge.",
+			},
+		}
+	})
+}
+
 func (r *Registry) defineProjectOrder() {
 	r.input("ProjectOrder", "Ways in which lists of projects can be ordered upon return.", func() graphql.InputObjectConfigFieldMap {
 		return graphql.InputObjectConfigFieldMap{
@@ -3534,6 +3572,10 @@ func (r *Registry) definePullRequest() {
 				Type:        graphql.NewNonNull(r.t("Boolean")),
 				Description: "Check if this comment was edited and includes an edit with the creation data",
 			},
+			"isArchived": {
+				Type:        graphql.NewNonNull(r.t("Boolean")),
+				Description: "Indicates whether the pull request is archived.",
+			},
 			"isCrossRepository": {
 				Type:        graphql.NewNonNull(r.t("Boolean")),
 				Description: "The head and base repositories are different.",
@@ -4592,62 +4634,6 @@ func (r *Registry) definePullRequestOrder() {
 			"field": {
 				Type:        graphql.NewNonNull(r.t("PullRequestOrderField")),
 				Description: "The field in which to order pull requests by.",
-			},
-		}
-	})
-}
-
-func (r *Registry) definePullRequestOrderField() {
-	r.enum("PullRequestOrderField", "Properties by which pull_requests connections can be ordered.", graphql.EnumValueConfigMap{
-		"CREATED_AT": {
-			Value:       "CREATED_AT",
-			Description: "Order pull_requests by creation time",
-		},
-		"UPDATED_AT": {
-			Value:       "UPDATED_AT",
-			Description: "Order pull_requests by update time",
-		},
-	})
-}
-
-func (r *Registry) definePullRequestParameters() {
-	r.object("PullRequestParameters", "Require all commits be made to a non-target branch and submitted via a pull request before they can be merged.", nil, func() graphql.Fields {
-		return graphql.Fields{
-			"allowedMergeMethods": {
-				Type:        graphql.NewList(graphql.NewNonNull(r.t("PullRequestAllowedMergeMethods"))),
-				Description: "Array of allowed merge methods. Allowed values include `merge`, `squash`, and\n`rebase`. At least one option must be enabled.",
-			},
-			"dismissStaleReviewsOnPush": {
-				Type:        graphql.NewNonNull(r.t("Boolean")),
-				Description: "New, reviewable commits pushed will dismiss previous pull request review approvals.",
-			},
-			"dismissalRestriction": {
-				Type:        r.t("DismissalRestriction"),
-				Description: "Specify people, teams, or apps allowed to dismiss pull request reviews.",
-			},
-			"requireCodeOwnerReview": {
-				Type:        graphql.NewNonNull(r.t("Boolean")),
-				Description: "Require an approving review in pull requests that modify files that have a designated code owner.",
-			},
-			"requireExtraApprovalForUnattributedChanges": {
-				Type:        graphql.NewNonNull(r.t("Boolean")),
-				Description: "When Copilot opens a pull request without a human collaborator, require one\nmore approving review if a non-zero approval count is required.",
-			},
-			"requireLastPushApproval": {
-				Type:        graphql.NewNonNull(r.t("Boolean")),
-				Description: "Whether the most recent reviewable push must be approved by someone other than the person who pushed it.",
-			},
-			"requiredApprovingReviewCount": {
-				Type:        graphql.NewNonNull(r.t("Int")),
-				Description: "The number of approving reviews that are required before a pull request can be merged.",
-			},
-			"requiredReviewThreadResolution": {
-				Type:        graphql.NewNonNull(r.t("Boolean")),
-				Description: "All conversations on code must be resolved before a pull request can be merged.",
-			},
-			"requiredReviewers": {
-				Type:        graphql.NewList(graphql.NewNonNull(r.t("RequiredReviewerConfiguration"))),
-				Description: "A collection of reviewers and associated file patterns. Each reviewer has a\nlist of file patterns which determine the files that reviewer is required to review.",
 			},
 		}
 	})

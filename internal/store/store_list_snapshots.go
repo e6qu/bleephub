@@ -360,17 +360,6 @@ func snapshotSecurityAdvisories(in []*SecurityAdvisory) []*SecurityAdvisory {
 	return out
 }
 
-func snapshotSecretScanningCustomPatterns(in []*SecretScanningCustomPattern) []*SecretScanningCustomPattern {
-	if in == nil {
-		return nil
-	}
-	out := make([]*SecretScanningCustomPattern, len(in))
-	for i, x := range in {
-		out[i] = cloneSecretScanningCustomPattern(x)
-	}
-	return out
-}
-
 func snapshotMarketplacePlans(in []*MarketplacePlan) []*MarketplacePlan {
 	if in == nil {
 		return nil

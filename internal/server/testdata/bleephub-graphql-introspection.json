@@ -975,6 +975,26 @@
         }
       }
     },
+    "ArchivedEvent": {
+      "kind": "OBJECT",
+      "fields": {
+        "actor": {
+          "type": "Actor"
+        },
+        "createdAt": {
+          "type": "DateTime!"
+        },
+        "id": {
+          "type": "ID!"
+        },
+        "pullRequest": {
+          "type": "PullRequest"
+        }
+      },
+      "interfaces": [
+        "Node"
+      ]
+    },
     "Assignable": {
       "kind": "INTERFACE",
       "fields": {
@@ -15695,6 +15715,7 @@
       },
       "possible_types": [
         "AddedToProjectV2Event",
+        "ArchivedEvent",
         "AssignedEvent",
         "AutoMergeDisabledEvent",
         "AutoMergeEnabledEvent",
@@ -15793,6 +15814,7 @@
         "Tag",
         "TransferredEvent",
         "Tree",
+        "UnarchivedEvent",
         "UnassignedEvent",
         "UnlabeledEvent",
         "UnlockedEvent",
@@ -22611,6 +22633,9 @@
         "includesCreatedEdit": {
           "type": "Boolean!"
         },
+        "isArchived": {
+          "type": "Boolean!"
+        },
         "isCrossRepository": {
           "type": "Boolean!"
         },
@@ -23955,6 +23980,7 @@
       "kind": "UNION",
       "possible_types": [
         "AddedToProjectV2Event",
+        "ArchivedEvent",
         "AssignedEvent",
         "AutoMergeDisabledEvent",
         "AutoMergeEnabledEvent",
@@ -23985,6 +24011,7 @@
         "ReviewRequestRemovedEvent",
         "ReviewRequestedEvent",
         "TransferredEvent",
+        "UnarchivedEvent",
         "UnassignedEvent",
         "UnlabeledEvent",
         "UnlockedEvent",
@@ -33628,6 +33655,26 @@
           "type": "Repository"
         }
       }
+    },
+    "UnarchivedEvent": {
+      "kind": "OBJECT",
+      "fields": {
+        "actor": {
+          "type": "Actor"
+        },
+        "createdAt": {
+          "type": "DateTime!"
+        },
+        "id": {
+          "type": "ID!"
+        },
+        "pullRequest": {
+          "type": "PullRequest"
+        }
+      },
+      "interfaces": [
+        "Node"
+      ]
     },
     "UnassignedEvent": {
       "kind": "OBJECT",

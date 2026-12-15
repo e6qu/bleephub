@@ -94,7 +94,7 @@ jobs:
         with:
           # setup-go only parses files named go.mod; for a deliberately
           # nonstandard tool module filename, pass its exact directive.
-          go-version: '1.27.4'
+          go-version: '1.27.5'
           cache: false
       # scripts/deadcode.sh and scripts/dupl.sh were written, made executable
       # and then referenced by nothing — no workflow, no Makefile target, no
@@ -166,7 +166,7 @@ jobs:
         with:
           # Analyzer dependencies retain their separate module. Compile them
           # with the product toolchain so analysis can load the shipped code.
-          go-version: '1.27.4'
+          go-version: '1.27.5'
           cache: false
       - name: Install age-qualified security analyzers
         run: |
@@ -458,10 +458,7 @@ jobs:
       # exhaust it.
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
         with:
-          driver-opts: image=mirror.gcr.io/moby/buildkit:buildx-stable-1@sha256:baf6138eb8c37644800c7c913fba051e840ebb9ba13eaf92d92ef9a1712d0b4c
-      - name: Read the Ubuntu archive state
-        id: ubuntu
-        run: echo "state=$(./scripts/ubuntu-archive-state.sh)" >> "$GITHUB_OUTPUT"
+          driver-opts: image=mirror.gcr.io/moby/buildkit:buildx-stable-1@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c
       # Both release Dockerfiles were built for the first time on push to main,
       # after review had already happened — so a Dockerfile change could only
       # be discovered broken once it was unreviewable and the publish had
@@ -484,8 +481,6 @@ jobs:
           push: false
           load: true
           tags: bleephub:ci
-          build-args: |
-            UBUNTU_ARCHIVE_STATE=${{ steps.ubuntu.outputs.state }}
           cache-from: |
             type=gha,scope=bleephub-ci-amd64
             type=gha,scope=bleephub-amd64
@@ -500,6 +495,11 @@ jobs:
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           exit-code: '1'
+      - name: Read the Ubuntu archive state
+        id: ubuntu
+        run: |
+          state="$(./scripts/ubuntu-archive-state.sh)"
+          printf 'state=%s\n' "$state" >> "$GITHUB_OUTPUT"
       - name: Build the runner image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
@@ -617,7 +617,7 @@ jobs:
       - *checkout
       - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
         with:
-          terraform_version: 1.16.5
+          terraform_version: 1.17.3
       - name: Check module-input parser compatibility
         run: |
           ./scripts/check-terraform-input-validations.py --self-test

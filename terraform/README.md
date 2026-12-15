@@ -47,7 +47,9 @@ against `versions.tf`. Expect it; it applies only to that nested call, and the
 backend still governs the real root.
 
 The `terraform` job in `.github/workflows/ci.yml` gates `terraform fmt`,
-`validate`, and `test` on the Terraform version pinned in `versions.tf`.
+`validate`, and `test` on a pinned Terraform release. The constraints in
+`versions.tf` let callers resolve a provider version that satisfies every
+module in their root.
 `.terraform.lock.hcl` records provider checksums for `linux_amd64`,
 `linux_arm64`, `darwin_amd64`, and `darwin_arm64`. Whenever a provider version
 changes, regenerate it with `terraform providers lock -platform=…` for all four,
