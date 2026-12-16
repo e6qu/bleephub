@@ -1,0 +1,15 @@
+.story-notes { max-width: 62rem; margin-inline: auto; font-family: var(--font-sans); }
+.story-notes h1 { margin: 0 0 .6rem; font-size: 1.8rem; }
+.story-notes p { margin: .6rem 0 1rem; max-width: 44rem; }
+.story-row { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; margin-block: 1rem; }
+.story-notes > :not(:first-child) + div { margin-block-start: 1rem; }
+.theme-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: .8rem; }
+.token-panel { border: 1px solid var(--color-border); background: var(--color-bg); color: var(--color-fg); border-radius: var(--radius-md); padding: 1rem; }
+.token-panel h2 { font-size: 1.15rem; }
+.token-colors { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.7rem, 1fr)); gap: .55rem; margin: .8rem 0; }
+.token-color { border: 1px solid var(--color-border); border-radius: var(--radius-sm); padding: .4rem; overflow-wrap: anywhere; }
+.token-swatch { display: block; min-height: 2rem; border: 1px solid var(--color-border); margin-bottom: .35rem; border-radius: var(--radius-sm); }
+.token-panel dt { font-weight: 650; }
+.token-panel dd { font-size: .73rem; margin: 0; }
+.token-list > div { border-top: 1px solid var(--color-border); padding: .4rem 0; overflow-wrap: anywhere; }
+.token-panel code { font: .7rem var(--font-mono); color: var(--color-fg-muted); }

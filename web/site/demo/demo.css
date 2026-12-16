@@ -1,0 +1,36 @@
+.demo-layout { padding-block: 1.65rem 3rem; }
+.demo-back { font-weight: 650; text-decoration: none; }
+.demo-back:hover { text-decoration: underline; }
+.demo-heading { margin-block: 1.15rem 1.4rem; }
+.demo-heading h1 { font-size: clamp(2.4rem, 5vw, 4.2rem); line-height: 1.05; letter-spacing: -.065em; }
+.demo-heading p { margin: .55rem 0 0; color: var(--site-muted); }
+.demo-columns { display: grid; grid-template-columns: minmax(12rem, 16rem) minmax(0, 1fr); gap: 1rem; align-items: start; }
+.demo-guide { background: white; border: 1px solid var(--site-line); border-radius: .75rem; }
+.demo-guide ol { list-style: none; padding: .5rem; margin: 0; }
+.demo-guide li button {
+  width: 100%; padding: .6rem .45rem; border: 0; text-align: left;
+  border-radius: .4rem; font-size: .87rem; cursor: pointer;
+}
+.demo-guide li button[aria-current], .demo-guide li button:hover { background: #e7eaff; }
+.step-number { display: inline-flex; align-items: center; justify-content: center; width: 1.45rem; height: 1.45rem; border-radius: 50%; background: var(--site-paper); margin-inline-end: .3rem; font: .75rem var(--site-mono); }
+.demo-guide li button[aria-current] .step-number { background: var(--site-accent); color: white; }
+.demo-step-detail { padding: .8rem .85rem; border-top: 1px solid var(--site-line); }
+.demo-step-detail h2 { font-size: 1.13rem; }
+.demo-step-detail p { font-size: .88rem; margin: .3rem 0 0; color: var(--site-muted); }
+.demo-step-detail [role="status"] { margin-top: .6rem; font: .7rem var(--site-mono); }
+.demo-controls { display: grid; grid-template-columns: 1fr 1fr; gap: .35rem; padding: .7rem; }
+.demo-controls button { font-size: .73rem; padding: .45rem .3rem; }
+.demo-product { color: var(--color-fg); background: var(--color-bg); border: 1px solid var(--color-border); border-radius: .75rem; min-width: 0; font-family: var(--font-sans); font-size: .875rem; }
+.demo-product-header { padding: .75rem 1rem; color: var(--color-fg); background: var(--color-header); border-bottom: 1px solid var(--color-border); border-radius: .75rem .75rem 0 0; }
+.demo-product-header span { margin-right: .4rem; }
+.demo-app-content { min-height: 25rem; padding: 1rem; }
+.demo-product .repo-context { width: auto; margin: -1rem -1rem 1.5rem; }
+.demo-product .repo-context-inner { width: 100%; }
+.demo-unsupported h3 { font-size: 1rem; }
+.demo-unsupported p { margin-top: .45rem; }
+.demo-unsupported a { color: var(--color-accent); text-decoration: underline; }
+@media (max-width: 850px) {
+  .demo-columns { grid-template-columns: minmax(0, 1fr); }
+  .demo-guide ol { display: grid; grid-template-columns: repeat(2, 1fr); }
+  .demo-controls { grid-template-columns: repeat(4, 1fr); }
+}
