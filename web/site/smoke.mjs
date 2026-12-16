@@ -57,8 +57,11 @@ try {
   const tokens = new URL("storybook/iframe.html?id=design-language--tokens&viewMode=story", base);
   await page.goto(tokens.href);
   await expect(page.getByRole("heading", { name: "Bleephub design language" })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Light theme" }).getByText("#ffffff", { exact: true }).first()).toBeVisible();
-  await expect(page.getByRole("region", { name: "Dark theme" }).getByText("#0d1117", { exact: true }).first()).toBeVisible();
+  for (const [theme, background] of [["Light theme", "rgb(255, 255, 255)"], ["Dark theme", "rgb(13, 17, 23)"]]) {
+    const swatch = page.getByRole("region", { name: theme }).locator(".token-color")
+      .filter({ has: page.getByText("--color-bg", { exact: true }) }).locator(".token-swatch");
+    await expect(swatch).toHaveCSS("background-color", background);
+  }
   await page.goto(new URL("storybook/iframe.html?id=controls--dialog&viewMode=story", base).href);
   await page.getByRole("button", { name: "New issue" }).click();
   const dialog = page.getByRole("dialog", { name: "New issue" });
