@@ -447,6 +447,37 @@ jobs:
             exit 1
           fi
 
+  large-git:
+    name: Large Git repository (disk cache disabled)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - *checkout
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: |
+            go.sum
+            gitstore/go.sum
+            gitstore/bench/go.sum
+      - name: Push, fetch and clone a large history across cold replicas
+        env:
+          BLEEPHUB_GITSTORE_CACHE_BYTES: '0'
+          BLEEPHUB_GITSTORE_MEMORY_CACHE_BYTES: '4194304'
+          BLEEPHUB_GITSTORE_DECODED_CACHE_BYTES: '16777216'
+          BLEEPHUB_GITSTORE_MULTIPART_BYTES: '8388608'
+        run: |
+          cd gitstore/bench
+          go run . -level git -git-drivers bleephub \
+            -files 6000 -file-lines 400 -commits 24 -pushes 4 -changes 12 \
+            -runs 1 -parallel 2 -json "$RUNNER_TEMP/large-git.json"
+          # Keep the fixture big enough to exceed the cache and multipart limits.
+          jq -e '
+            .initial_pack_bytes >= (16 * 1024 * 1024)
+            and any(.results[]; .scenario == "push-initial" and .s3.Multipart > 0 and .s3.BytesDown < (16 * 1024 * 1024))
+            and any(.results[]; .scenario == "clone-cold" and .pack_bytes >= (16 * 1024 * 1024))
+          ' "$RUNNER_TEMP/large-git.json"
+
   images:
     name: Release images
     runs-on: ubuntu-latest

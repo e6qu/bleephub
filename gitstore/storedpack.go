@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"iter"
 	"sort"
 	"strings"
 	"sync"
@@ -149,6 +150,41 @@ func (p *storedPack) find(hash plumbing.Hash, probing bool) (*idxfile.MemoryInde
 	}
 	offset, err := index.FindOffset(hash)
 	return index, offset, err
+}
+
+// packsForLookup tries likely packs first when several cold indexes compete
+// for a read. An advisory miss only defers the exact lookup, so an unavailable
+// or damaged filter cannot hide an object from a read.
+func packsForLookup(packs []*storedPack, hash plumbing.Hash, probing bool) iter.Seq[*storedPack] {
+	return func(yield func(*storedPack) bool) {
+		var deferred []*storedPack
+		for _, pack := range packs {
+			if !probing && len(packs) > 1 && pack.coldFilterMiss(hash) {
+				deferred = append(deferred, pack)
+				continue
+			}
+			if !yield(pack) {
+				return
+			}
+		}
+		for _, pack := range deferred {
+			if !yield(pack) {
+				return
+			}
+		}
+	}
+}
+
+func (p *storedPack) coldFilterMiss(hash plumbing.Hash) bool {
+	chunk := p.sidecar.shared.opts.ChunkBytes
+	// Consult the filter only when it fits in the footer's existing range
+	// and trying the index first would require multiple ranges.
+	if p.parsed.Load() != nil || p.filterBytes == 0 || p.indexBytes <= chunk ||
+		p.indexBytes/chunk != (p.sidecar.size-1)/chunk {
+		return false
+	}
+	filter, err := p.loadFilter()
+	return err == nil && !filter.contains(oidKeyFrom(hash[:]))
 }
 
 func sortPacks(packs []*storedPack) {

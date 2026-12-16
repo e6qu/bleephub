@@ -3,6 +3,7 @@ package gitstore
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -287,6 +288,85 @@ func BenchmarkHasEncodedObjectAbsent(b *testing.B) {
 	b.StopTimer()
 	fake.SetLatency(0)
 	report(b, fake.Snapshot().Sub(before), max(probes, 1))
+}
+
+// BenchmarkReferenceAdvertisement isolates the work of listing references from
+// a warm manifest and snapshot, without transport or protocol encoding.
+func BenchmarkReferenceAdvertisement(b *testing.B) {
+	const count = 4096
+	base := &refSnapshot{key: "objects/refs/1", refs: make(map[plumbing.ReferenceName]*plumbing.Reference, count)}
+	for i := range count {
+		name := plumbing.ReferenceName(fmt.Sprintf("refs/tags/version-%04d", i))
+		base.refs[name] = plumbing.NewHashReference(name, absentHash(i+1))
+	}
+	clock := newTestClock()
+	manifest := &manifest{Refs: manifestRefs{Snapshot: base.key}}
+	state, err := (&manifestStore{}).build(manifest, "warm", clock.Now(), base, nil)
+	if err != nil {
+		b.Fatal(err)
+	}
+	b.ReportAllocs()
+	for b.Loop() {
+		if got := len(state.references()); got != count {
+			b.Fatalf("listed %d of %d references", got, count)
+		}
+	}
+}
+
+// BenchmarkColdReadFromSmallPack looks up one object in a small incremental
+// pack after a restart. The larger pack's index spans several extents.
+func BenchmarkColdReadFromSmallPack(b *testing.B) {
+	fake := newBenchFakeS3(b)
+	fake.opts.ChunkBytes = 8192
+	writer, err := packedStorage(fake, benchRepo)
+	if err != nil {
+		b.Fatal(err)
+	}
+	seedObjects(b, writer, 1200)
+	object := writer.NewEncodedObject()
+	object.SetType(plumbing.BlobObject)
+	content := []byte("only the incremental pack contains this object\n")
+	object.SetSize(int64(len(content)))
+	out, err := object.Writer()
+	if err != nil {
+		b.Fatal(err)
+	}
+	if _, err := out.Write(content); err != nil {
+		b.Fatal(err)
+	}
+	if err := out.Close(); err != nil {
+		b.Fatal(err)
+	}
+	hash, err := writer.SetEncodedObject(object)
+	if err != nil {
+		b.Fatal(err)
+	}
+	if err := writer.FlushObjects(); err != nil {
+		b.Fatal(err)
+	}
+
+	var counts s3fake.Counts
+	for b.Loop() {
+		b.StopTimer()
+		clearPackCache(b, fake.opts.CacheDir)
+		reader, err := packedStorage(fake, benchRepo)
+		if err != nil {
+			b.Fatal(err)
+		}
+		before := fake.Snapshot()
+		fake.SetLatency(benchLatency(b))
+		b.StartTimer()
+
+		if _, err := reader.EncodedObject(plumbing.BlobObject, hash); err != nil {
+			b.Fatal(err)
+		}
+
+		b.StopTimer()
+		fake.SetLatency(0)
+		counts = fake.Snapshot().Sub(before)
+		b.StartTimer()
+	}
+	report(b, counts, 1)
 }
 
 // benchPackedRepository seeds a repository of one pack, returning the store it lives in and every object in it.

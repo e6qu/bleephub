@@ -253,6 +253,15 @@ run "the_dqlite_cluster_secret_reaches_both_ends" {
   }
 
   assert {
+    condition = (
+      length(aws_ecs_task_definition.this.volume) == 0 &&
+      one([for entry in jsondecode(aws_ecs_task_definition.this.container_definitions)[0].environment : entry.value if entry.name == "BLEEPHUB_DISPOSABLE_DISK"]) == "true" &&
+      alltrue([for entry in jsondecode(aws_ecs_task_definition.this.container_definitions)[0].environment : !contains(["BLEEPHUB_DATA_DIR", "BLEEPHUB_GIT_DIR"], entry.name)])
+    )
+    error_message = "the application tasks must keep durable data off replica disks"
+  }
+
+  assert {
     condition = alltrue([
       for definition in aws_ecs_task_definition.dqlite :
       one([for entry in jsondecode(definition.container_definitions)[0].secrets : entry.valueFrom if entry.name == "BLEEPHUB_DQLITE_SECRET"]) == aws_secretsmanager_secret.dqlite_secret.arn

@@ -159,9 +159,10 @@ BLEEPHUB_ADMIN_TOKEN=<token> ./bleephub-server --addr :80 --log-level info
 
 **Persistence** (off by default; in-memory otherwise)
 
-- `BLEEPHUB_PERSIST=true` — enable the SQLite write-through database at `<BLEEPHUB_DATA_DIR>/bleephub.db`. Persists the full metadata surface; runner/workflow runtime state and the rotating Actions OIDC signing key are intentionally not persisted.
+- `BLEEPHUB_PERSIST=true` — enable write-through metadata persistence. Uses remote dqlite when `BLEEPHUB_DQLITE_SERVERS` is set and SQLite at `<BLEEPHUB_DATA_DIR>/bleephub.db` otherwise.
 - `BLEEPHUB_PERSISTENCE_ENCRYPTION_KEY` — **required when persistence is enabled.** A stable base64-encoded 32-byte key for AES-256-GCM encryption of credentials at rest; a missing or wrong key fails startup loudly. Terraform injects it via AWS Secrets Manager.
 - `BLEEPHUB_DATA_DIR` — directory for the SQLite database and local development metadata (default `.`).
+- `BLEEPHUB_DISPOSABLE_DISK=true` — require the server to start without local durable storage. For durable deployments, configure remote dqlite, a Git bucket and an object bucket. Leave `BLEEPHUB_GIT_DIR` and `BLEEPHUB_DATA_DIR` unset. The Terraform application tasks enable this setting.
 - `BLEEPHUB_GIT_DIR` — store git repos on the local filesystem (default: in-memory).
 - `BLEEPHUB_GIT_BUCKET` + `BLEEPHUB_GIT_PREFIX` — store git repos in an object store (see **Object store** below). Setting this and `BLEEPHUB_GIT_DIR` together is an error: repositories live in one place, and the server does not choose between two. How bleephub drives real git over each of these backends — in-memory, filesystem, and object store — through go-git and its own object-store storage engine is described in [docs/git-storage.md](docs/git-storage.md).
 - `BLEEPHUB_OBJECT_BUCKET` + `BLEEPHUB_OBJECT_PREFIX` — store Actions artifacts, caches, runner logs, release assets, package files, container-registry blobs, CodeQL archives/query-packs, attestation bundles and Git LFS objects in an object store (the "byte store").

@@ -92,11 +92,21 @@ measures, and the knobs that move them.
 | `BLEEPHUB_PERSIST` | Write-through SQLite; each mutation fsyncs (throughput ≈ 1/fsync). Off = in-memory only. |
 | `BLEEPHUB_GROUP_COMMIT` | Single-node SQLite only: batch many writers' fsyncs into one via a background committer + HTTP durability barrier (acked writes stay durable). ~4.8× concurrent durable-write throughput. Trades synchronous atomicity for throughput; default off. Ignored on a dqlite quorum. |
 | `BLEEPHUB_GITSTORE_CHUNK_BYTES` | Pack-cache extent size: how much of a pack one ranged read of the object store fetches (default 4 MiB). |
+| `BLEEPHUB_GITSTORE_CACHE_BYTES` | Disk budget for cached pack extents (default 8 GiB, `0` disables the disk tier). With the disk tier disabled, reusable packs larger than the memory cache stream directly from the bucket on clone and fetch. |
+| `BLEEPHUB_GITSTORE_MEMORY_CACHE_BYTES` | Memory budget for cached pack extents (default 256 MiB, `0` disables the memory tier). |
+| `BLEEPHUB_GITSTORE_STAGING_DIR` | Temporary space for pushes and compaction (default `staging` under `BLEEPHUB_GITSTORE_CACHE_DIR`). Size it for the packs being processed concurrently. It is not charged to the extent cache. |
+| `BLEEPHUB_GITSTORE_DECODED_CACHE_BYTES` | Budget shared by decoded git objects across repositories and pushes in the object store (default 96 MiB, `0` disables the cache). Local directory repositories share a separate 96 MiB cache for the process. |
 | `BLEEPHUB_GITSTORE_COMPACT_AFTER_PACKS` | Live-pack count above which a push or a write asks for a compaction (default 8; 0 never asks); every lookup that misses asks every pack, so lower it to keep clone/fetch object-store request counts down under heavy push churn. |
 | `BLEEPHUB_GITSTORE_INDEX_FRESHNESS` | How far a read may lag another replica's write: how long the manifest a replica holds may answer reads of references, and "absent" for an object, before the store is asked again, by a conditional read usually answered "not modified" (default 250 ms). A write never relies on it. A Go duration, such as `250ms` or `2s`; `0` revalidates on every read of a reference and every miss. |
 | `BLEEPHUB_GITSTORE_MULTIPART_BYTES` | Size above which an upload goes to the object store in pieces, and the size of those pieces: the S3 part size, the Azure block size, the Cloud Storage chunk size (default 64 MiB). Each driver holds it to its own rule — S3 allows no part under 5 MiB, Azure no block over 4000 MiB, Cloud Storage only multiples of 256 KiB — and a value the chosen driver cannot use is refused with that reason, and the server does not start. |
 | `BLEEPHUB_OBJECT_STORE_BREAKER_THRESHOLD` | Consecutive hard failures of the object store that open the circuit breaker, after which calls fail at once instead of queueing on a dead store (default 5; `0` turns the breaker off). |
 | `BLEEPHUB_OBJECT_STORE_BREAKER_COOLDOWN_MS` | How long an open breaker fails fast before letting one probe through (default 5000). |
+
+With `BLEEPHUB_DISPOSABLE_DISK=true`, durable replicas keep metadata in remote
+dqlite, Git in the Git bucket, and service bytes in the object bucket. Losing the
+replica's local cache and staging between starts is safe. Removing active staging
+can interrupt a push or compaction before its new manifest is committed. A
+successful push remains readable by a new replica with empty scratch.
 
 A `BLEEPHUB_GITSTORE_*` or `BLEEPHUB_OBJECT_STORE_BREAKER_*` variable that is set and
 cannot be read — `8G` for a byte count, a bare `750` for a duration — is an error

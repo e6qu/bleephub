@@ -32,9 +32,9 @@ import (
 // the life of the process, and it needs no lock to be so. What it knows of the
 // repository — the manifest — it holds as an immutable value swapped whole
 // (state.go), so a reader takes a pointer and is
-// done. What it reads a pack through — go-git's packfile decoder, which is not
-// safe to share — it makes afresh for each call, over a pack index that is
-// parsed once and only ever read after that. Writers are arbitrated by the
+// done. Each call reads a pack through its own handle over an immutable shared
+// index. A go-git decoder is created when a call needs to resolve deltas.
+// Writers are arbitrated by the
 // store itself: every change is a conditional write of the manifest (commit.go).
 type repository struct {
 	shared *storeShared
@@ -78,7 +78,7 @@ func newRepository(shared *storeShared, name, prefix string) *repository {
 		prefix:      prefix,
 		manifests:   manifests,
 		commits:     &committer{manifests: manifests},
-		objectCache: cache.NewObjectLRUDefault(),
+		objectCache: shared.decoded.scope(),
 	}
 }
 
@@ -168,7 +168,7 @@ func find[T any](r *repository, quarantine *quarantine, state *repoState, hash p
 		packs   []*storedPack
 		decoded cache.Object
 	}{{quarantine.packs, quarantine.cache}, {state.packs, r.objectCache}} {
-		for _, pack := range tier.packs {
+		for pack := range packsForLookup(tier.packs, hash, probing) {
 			index, offset, err := pack.find(hash, probing)
 			if errors.Is(err, plumbing.ErrObjectNotFound) {
 				continue
@@ -184,7 +184,7 @@ func find[T any](r *repository, quarantine *quarantine, state *repoState, hash p
 			}
 			handle := openPack(pack, index, tier.decoded)
 			answer, err := inPack(handle, offset)
-			_ = handle.decoder.Close()
+			_ = handle.file.Close()
 			if err != nil {
 				err = handle.failure(err)
 				// A pack the manifest names that the store no longer holds,
@@ -205,6 +205,8 @@ func find[T any](r *repository, quarantine *quarantine, state *repoState, hash p
 type packHandle struct {
 	pack    *storedPack
 	file    *packFile
+	index   *idxfile.MemoryIndex
+	decoded cache.Object
 	decoder *packfile.Packfile
 }
 
@@ -214,20 +216,52 @@ type packHandle struct {
 // is why object reads large objects for themselves: see streamedObject.
 func openPack(pack *storedPack, index *idxfile.MemoryIndex, decoded cache.Object) *packHandle {
 	file := newPackFile(pack.pack, pack.name+".pack")
-	return &packHandle{pack: pack, file: file, decoder: packfile.NewPackfileWithCache(index, nil, file, decoded, 0)}
+	return &packHandle{pack: pack, file: file, index: index, decoded: decoded}
 }
 
-// object reads the object at offset: as a stream if it is large and stored
-// whole, and otherwise through the decoder, which resolves deltas and caches.
+func (h *packHandle) packfile() *packfile.Packfile {
+	if h.decoder == nil {
+		h.decoder = packfile.NewPackfileWithCache(h.index, nil, h.file, h.decoded, 0)
+	}
+	return h.decoder
+}
+
+// object reads whole objects through one scanner and delegates deltas to go-git.
 func (h *packHandle) object(hash plumbing.Hash, offset int64) (plumbing.EncodedObject, error) { //nolint:ireturn
-	header, stream, err := streamable(h.pack, offset)
+	scanner := packObjectScanners.Get().(*packfile.Scanner)
+	scanner.Reset(h.file)
+	defer func() {
+		scanner.Reset(nil) // Release the file without draining its pack.
+		packObjectScanners.Put(scanner)
+	}()
+	header, err := scanner.SeekObjectHeader(offset)
 	if err != nil {
 		return nil, err
 	}
-	if stream {
+	switch header.Type {
+	case plumbing.OFSDeltaObject, plumbing.REFDeltaObject:
+		return h.packfile().Get(hash)
+	case plumbing.CommitObject, plumbing.TreeObject, plumbing.BlobObject, plumbing.TagObject:
+	default:
+		return nil, fmt.Errorf("read object %s: %w", hash, plumbing.ErrInvalidType)
+	}
+	if header.Length > streamedObjectBytes {
 		return &streamedObject{pack: h.pack, offset: offset, hash: hash, kind: header.Type, size: header.Length}, nil
 	}
-	return h.decoder.Get(hash)
+	// Continue through the same scanner. It bounds inflation by the length
+	// in the header and already holds the start of the compressed data.
+	object := &plumbing.MemoryObject{}
+	object.SetType(header.Type)
+	object.SetSize(header.Length)
+	size, _, err := scanner.NextObject(object)
+	if err != nil {
+		return nil, err
+	}
+	if size != header.Length || object.Hash() != hash {
+		return nil, fmt.Errorf("object %s does not match the stored pack index", hash)
+	}
+	h.decoded.Put(object)
+	return object, nil
 }
 
 // failure reports what reading the pack came to. The decoder reports a failed
@@ -309,7 +343,9 @@ func (r *repository) encodedObjectSize(quarantine *quarantine, hash plumbing.Has
 		return object.Size(), nil
 	}
 	return lookup(r, quarantine, hash, false,
-		func(handle *packHandle, offset int64) (int64, error) { return handle.decoder.GetSizeByOffset(offset) })
+		func(handle *packHandle, offset int64) (int64, error) {
+			return handle.packfile().GetSizeByOffset(offset)
+		})
 }
 
 // IterEncodedObjects walks every object of a type, what is pending and then
@@ -378,7 +414,7 @@ func (w *objectWalk) next() (plumbing.EncodedObject, error) { //nolint:ireturn
 				return nil, err
 			}
 			w.handle = openPack(pack, index, w.repository.objectCache)
-			w.current, err = w.handle.decoder.GetByType(w.kind)
+			w.current, err = w.handle.packfile().GetByType(w.kind)
 			if err != nil {
 				w.closePack()
 				return nil, err
@@ -394,7 +430,7 @@ func (w *objectWalk) closePack() {
 		w.current.Close()
 	}
 	if w.handle != nil {
-		_ = w.handle.decoder.Close()
+		_ = w.handle.file.Close()
 	}
 	w.current, w.handle = nil, nil
 }

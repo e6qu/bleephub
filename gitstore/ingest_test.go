@@ -117,8 +117,7 @@ func TestAnInterruptedPushPublishesNothing(t *testing.T) {
 	}
 }
 
-// TestOtherBackendsStillIngestAPush pins that the memory and directory backends,
-// which have no pack tier, take a push exactly as they did.
+// TestOtherBackendsStillIngestAPush covers the memory and directory backends.
 func TestOtherBackendsStillIngestAPush(t *testing.T) {
 	memStor, err := OpenMemory(testRepo)
 	if err != nil {
@@ -141,6 +140,10 @@ func TestOtherBackendsStillIngestAPush(t *testing.T) {
 		if err := packfile.UpdateObjectStorage(stor, bytes.NewReader(pack[:len(pack)/2])); err == nil {
 			t.Fatalf("%s: a truncated pack was accepted", name)
 		}
+	}
+	packs, err := dirStor.(PackSource).StoredPacks(context.Background())
+	if err != nil || len(packs) != 1 || packs[0].Objects != len(hashes) {
+		t.Fatalf("local directory push stored packs %+v, want one pack with %d objects (error %v)", packs, len(hashes), err)
 	}
 }
 
@@ -281,6 +284,28 @@ func TestAThinPackFromAStockGitClientIsCompleted(t *testing.T) {
 	got := readObjects(t, fresh, []plumbing.Hash{blobHash})[blobHash]
 	if want := sourceFile("second") + "\x00blob"; got != want {
 		t.Fatalf("the file pushed thin read back wrong (%d bytes, want %d)", len(got), len(want))
+	}
+	dir := t.TempDir()
+	local, err := OpenDir(dir, testRepo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, pack := range [][]byte{fullPack, thinPack} {
+		if err := packfile.UpdateObjectStorage(local, bytes.NewReader(pack)); err != nil {
+			t.Fatalf("publish stock Git pack on disk: %v", err)
+		}
+	}
+	reopened, err := OpenDir(dir, testRepo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	packs, err := reopened.(PackSource).StoredPacks(context.Background())
+	if err != nil || len(packs) != 2 {
+		t.Fatalf("local pushes published %+v, want two packs (error %v)", packs, err)
+	}
+	gotObject, err := reopened.EncodedObject(plumbing.BlobObject, blobHash)
+	if err != nil || gotObject.Hash() != blobHash {
+		t.Fatalf("read thin-pushed blob %s after reopening: %v", blobHash, err)
 	}
 	for _, key := range packKeys(fake, ".pack") {
 		body, _ := fake.Get(key)

@@ -377,7 +377,7 @@ func gitStatusLine(text string) string {
 // that moves the references. A push that is refused then leaves nothing a reader
 // can see. The other backends have no commit point to put the two behind: their
 // objects land first and their references after, one by one.
-func (s *Server) applyGitReceivePack(ctx context.Context, target *gitTarget, request *gitReceiveRequest) (*gitReceivePackOutcome, error) {
+func (s *Server) applyGitReceivePack(ctx context.Context, target *gitTarget, request *gitReceiveRequest, user *store.User, baseURL string) (*gitReceivePackOutcome, error) {
 	outcome := &gitReceivePackOutcome{report: &gitPushReport{unpackStatus: "ok", v2: request.reportStatusV2}}
 	// Echo the options back like a hook's output, so the pusher sees the server
 	// read exactly what it sent.
@@ -406,6 +406,7 @@ func (s *Server) applyGitReceivePack(ctx context.Context, target *gitTarget, req
 		// Ending a transaction that has been committed changes nothing, so every
 		// way out of here that did not commit leaves the pack in quarantine.
 		defer push.Abort()
+		defer gitstore.RetainPushStaging(push)()
 		quarantined := *target
 		quarantined.stor = push
 		deciding = &quarantined
@@ -418,6 +419,7 @@ func (s *Server) applyGitReceivePack(ctx context.Context, target *gitTarget, req
 		for _, status := range outcome.report.statuses {
 			status.status = gitPushUnpackerError
 		}
+		s.afterReceivePack(target, user, nil, baseURL)
 		return outcome, nil
 	}
 	if err := s.decideGitPushCommands(ctx, deciding, outcome); err != nil {
@@ -442,7 +444,16 @@ func (s *Server) applyGitReceivePack(ctx context.Context, target *gitTarget, req
 	// No compaction is scheduled here: the storage asks for one when a push
 	// leaves the repository due one (see git_compaction.go), and a run after
 	// every push spent a listing of the object tree finding nothing to do.
+	s.afterReceivePack(target, user, outcome.applied, baseURL)
 	return outcome, nil
+}
+
+func (s *Server) afterReceivePack(target *gitTarget, user *store.User, applied []*packp.Command, baseURL string) {
+	if target.wiki {
+		s.afterWikiReceivePack(target.repo, user, applied, baseURL)
+		return
+	}
+	s.afterGitReceivePack(target.repo, user, applied, baseURL)
 }
 
 // commitGitPushCommands writes the references the verdicts allow, and the pushed

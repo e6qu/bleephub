@@ -242,31 +242,23 @@ func copyGitPackEntries(ctx context.Context, stream io.Writer, source gitstore.P
 	if entries <= 0 {
 		return fmt.Errorf("pack %s is %d bytes, too short to hold entries", pack.name, pack.size)
 	}
-	reader, err := source.OpenPack(ctx, pack.name)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = reader.Close() }()
-	header := make([]byte, gitPackHeaderSize)
-	// io.ReaderAt may report io.EOF beside a full read, so the count decides.
-	if read, err := reader.ReadAt(header, 0); read != len(header) {
-		return fmt.Errorf("read header of pack %s: %w", pack.name, err)
-	}
-	if string(header[:4]) != "PACK" {
-		return fmt.Errorf("pack %s does not start with a pack signature", pack.name)
-	}
-	if version := binary.BigEndian.Uint32(header[4:8]); version != gitPackVersion {
-		return fmt.Errorf("pack %s is format version %d", pack.name, version)
-	}
-	if count := binary.BigEndian.Uint32(header[8:12]); int(count) != len(pack.objects) {
-		return fmt.Errorf("pack %s holds %d entries but its index lists %d", pack.name, count, len(pack.objects))
-	}
-	copied, err := io.Copy(stream, io.NewSectionReader(reader, int64(gitPackHeaderSize), entries))
-	if err != nil {
-		return err
-	}
-	if copied != entries {
-		return fmt.Errorf("pack %s ended %d bytes early", pack.name, entries-copied)
-	}
-	return nil
+	return gitstore.ReadStoredPack(ctx, source, gitstore.StoredPack{Name: pack.name, Size: pack.size}, func(reader io.Reader) error {
+		var header [gitPackHeaderSize]byte
+		if _, err := io.ReadFull(reader, header[:]); err != nil {
+			return fmt.Errorf("read header of pack %s: %w", pack.name, err)
+		}
+		if string(header[:4]) != "PACK" {
+			return fmt.Errorf("pack %s does not start with a pack signature", pack.name)
+		}
+		if version := binary.BigEndian.Uint32(header[4:8]); version != gitPackVersion {
+			return fmt.Errorf("pack %s is format version %d", pack.name, version)
+		}
+		if count := binary.BigEndian.Uint32(header[8:12]); int(count) != len(pack.objects) {
+			return fmt.Errorf("pack %s holds %d entries but its index lists %d", pack.name, count, len(pack.objects))
+		}
+		if _, err := io.CopyN(stream, reader, entries); err != nil {
+			return fmt.Errorf("copy entries from pack %s: %w", pack.name, err)
+		}
+		return nil
+	})
 }

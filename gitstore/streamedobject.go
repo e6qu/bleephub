@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"sync"
 
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/format/packfile"
@@ -63,7 +64,7 @@ func (o *streamedObject) Reader() (io.ReadCloser, error) {
 }
 
 // streamedContent is one reading of a streamed object. The scanner that found
-// the object is deliberately not closed, here or in streamable: go-git's
+// the object is deliberately left open: go-git's
 // Scanner.Close drains its reader to the end, which is right for a pipe and,
 // over a pack in an object store, downloads the rest of the pack. It holds
 // nothing else to release.
@@ -94,17 +95,6 @@ func streamFailure(file *packFile, err error) error {
 	return err
 }
 
-// streamable reports the header of the object at offset if it is one to stream:
-// stored whole, and larger than streamedObjectBytes. It reads the header through
-// a handle of its own, so the decoder's position is not disturbed; the extent it
-// touches is the one the decoder would read next, so it costs no request.
-func streamable(pack *storedPack, offset int64) (*packfile.ObjectHeader, bool, error) {
-	file := newPackFile(pack.pack, pack.name+".pack")
-	scanner := packfile.NewScanner(file)
-	defer func() { _ = file.Close() }()
-	header, err := scanner.SeekObjectHeader(offset)
-	if err != nil {
-		return nil, false, streamFailure(file, err)
-	}
-	return header, !header.Type.IsDelta() && header.Length > streamedObjectBytes, nil
+var packObjectScanners = sync.Pool{
+	New: func() any { return packfile.NewScanner(nil) },
 }

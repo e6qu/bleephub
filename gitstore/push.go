@@ -103,16 +103,35 @@ type pushTransaction struct {
 	// decoded is the quarantine's object cache, for the life of the transaction.
 	decoded cache.Object
 
-	mu       sync.Mutex
-	uploaded []*uploadedPack
-	ended    bool
+	mu           sync.Mutex
+	uploaded     []*uploadedPack
+	ended        bool
+	stagingHolds int
 }
 
 var _ PushTransaction = (*pushTransaction)(nil)
 
 // BeginPush opens a push transaction on the repository.
 func (r *repository) BeginPush() (PushTransaction, error) { //nolint:ireturn
-	return &pushTransaction{repository: r, decoded: cache.NewObjectLRUDefault()}, nil
+	return &pushTransaction{repository: r, decoded: r.shared.decoded.scope()}, nil
+}
+
+// RetainPushStaging keeps the push's spool available through post-commit
+// bookkeeping on this replica. Call the returned function when that work ends.
+func RetainPushStaging(push PushTransaction) func() {
+	t, ok := push.(*pushTransaction)
+	if !ok {
+		return func() {}
+	}
+	t.mu.Lock()
+	t.stagingHolds++
+	t.mu.Unlock()
+	return sync.OnceFunc(func() {
+		t.mu.Lock()
+		defer t.mu.Unlock()
+		t.stagingHolds--
+		t.releaseStagingLocked()
+	})
 }
 
 // view is the repository as the transaction reads it now.
@@ -140,21 +159,18 @@ func (t *pushTransaction) EncodedObjectSize(hash plumbing.Hash) (int64, error) {
 
 // PackfileWriter receives the push's pack and uploads it into quarantine.
 func (t *pushTransaction) PackfileWriter() (io.WriteCloser, error) {
-	ingest, err := t.newPackIngest(func(uploaded *uploadedPack) error {
+	return t.newPackIngest(t.view(), true, func(uploaded *uploadedPack, ingest *packIngest) error {
 		t.mu.Lock()
 		defer t.mu.Unlock()
 		if t.ended {
 			t.manifests.withdraw(uploaded.stored.name)
 			return errors.New("gitstore: the push transaction has ended")
 		}
+		uploaded.built = ingest.built
+		ingest.spool = nil
 		t.uploaded = append(t.uploaded, uploaded)
 		return nil
 	})
-	if err != nil {
-		return nil, err
-	}
-	ingest.quarantine = t.view().quarantine
-	return ingest, nil
 }
 
 // end closes the transaction and returns the packs it uploaded.
@@ -165,7 +181,20 @@ func (t *pushTransaction) end() ([]*uploadedPack, error) {
 		return nil, errors.New("gitstore: the push transaction has ended")
 	}
 	t.ended = true
+	t.releaseStagingLocked()
 	return t.uploaded, nil
+}
+
+func (t *pushTransaction) releaseStagingLocked() {
+	if !t.ended || t.stagingHolds > 0 {
+		return
+	}
+	for _, pack := range t.uploaded {
+		if spool := pack.built.stagedReader.Swap(nil); spool != nil {
+			_ = spool.Close()
+			pack.built.cleanup()
+		}
+	}
 }
 
 func (t *pushTransaction) withdraw(uploaded []*uploadedPack) {

@@ -1,8 +1,11 @@
 package gitstore
 
 import (
+	"bytes"
 	"context"
+	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -12,6 +15,69 @@ import (
 	"github.com/go-git/go-git/v5/plumbing"
 	gitStorage "github.com/go-git/go-git/v5/storage"
 )
+
+func TestStoredPackStreamsFromBucketAfterScratchLoss(t *testing.T) {
+	fake := newFakeS3(t)
+	scratch := t.TempDir()
+	fake.opts.CacheDir = filepath.Join(scratch, "cache")
+	fake.opts.StagingDir = filepath.Join(scratch, "staging")
+	fake.opts.CacheBytes = -1
+	fake.opts.MemoryCacheBytes = 512
+	fake.opts.ChunkBytes = 256
+	stor := testPackedStorage(t, fake)
+	hashes := seedObjects(t, stor, 40)
+	if _, err := os.Stat(fake.opts.StagingDir); err != nil {
+		t.Fatalf("staging directory: %v", err)
+	}
+	if err := os.RemoveAll(scratch); err != nil {
+		t.Fatal(err)
+	}
+
+	fresh := testPackedStorage(t, fake)
+	ref, err := fresh.Reference("refs/heads/main")
+	if err != nil || ref.Hash() != hashes[len(hashes)-1] {
+		t.Fatalf("cold reference = %v, %v", ref, err)
+	}
+	packs, err := fresh.StoredPacks(t.Context())
+	if err != nil || len(packs) != 1 {
+		t.Fatalf("published packs = %v, %v", packs, err)
+	}
+	pack := packs[0]
+	if pack.Size <= fake.opts.MemoryCacheBytes || pack.Size <= fake.opts.ChunkBytes {
+		t.Fatalf("fixture pack is too small to exercise streaming: %d bytes", pack.Size)
+	}
+	key := packKeys(fake, ".pack")[0]
+	want := mustGet(t, fake, key)
+	fake.Reset()
+	var got bytes.Buffer
+	if err := ReadStoredPack(t.Context(), fresh, pack, func(reader io.Reader) error {
+		_, err := io.Copy(&got, reader)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(got.Bytes(), want) {
+		t.Fatal("pack from cold replica differs from the committed pack")
+	}
+	if counts := fake.Snapshot(); counts.GetRanged != 1 || counts.Get != 0 {
+		t.Fatalf("streaming a pack should take one ranged request: %s", counts)
+	}
+	if _, err := fresh.EncodedObject(plumbing.AnyObject, hashes[0]); err != nil {
+		t.Fatalf("read a random object with disk cache disabled: %v", err)
+	}
+	if _, err := os.Stat(scratch); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("read recreated disposable scratch: %v", err)
+	}
+
+	fake.Put(key, want[:len(want)-1])
+	err = ReadStoredPack(t.Context(), fresh, pack, func(io.Reader) error {
+		t.Fatal("started copying a pack with a size that disagrees with the manifest")
+		return nil
+	})
+	if err == nil || !strings.Contains(err.Error(), "manifest lists") {
+		t.Fatalf("stream of truncated pack: %v", err)
+	}
+}
 
 // TestRangedReadsTransferOnlyTheExtentTouched is the read-amplification claim:
 // reading one object from a packed repo must cost the extent that holds it, not
@@ -122,6 +188,40 @@ func TestPackCacheEvictsToItsBudget(t *testing.T) {
 	})
 	if files != entries {
 		t.Fatalf("%d files on disk against %d cache entries: eviction did not remove the bytes", files, entries)
+	}
+}
+
+func TestPackCacheLeavesStagingAndSmallExtentsAlone(t *testing.T) {
+	dir := t.TempDir()
+	staging := filepath.Join(dir, "staging")
+	if err := os.Mkdir(staging, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	staged := filepath.Join(staging, "ingest-pack")
+	if err := os.WriteFile(staged, make([]byte, 2048), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cache := newPackDiskCache(dir, 1024)
+	cache.memoryLimit = 0
+	cache.store("bucket", "small", 1024, 0, make([]byte, 512))
+	cache.store("bucket", "large", 2048, 0, make([]byte, 2048))
+	if data := cache.load("bucket", "small", 1024, 0); len(data) != 512 {
+		t.Fatalf("small extent has %d bytes after oversized admission, want 512", len(data))
+	}
+	if _, err := os.Stat(staged); err != nil {
+		t.Fatalf("the cache removed a pack in staging: %v", err)
+	}
+}
+
+func TestPackCacheKeepsItsMemoryTierWhenDiskIsUnavailable(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "cache")
+	if err := os.WriteFile(path, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cache := newPackDiskCache(path, 1024)
+	cache.store("bucket", "pack", 1024, 0, []byte("resident"))
+	if data := cache.load("bucket", "pack", 1024, 0); string(data) != "resident" {
+		t.Fatalf("cached %q with disk unavailable, want resident", data)
 	}
 }
 

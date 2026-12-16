@@ -12,6 +12,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/go-git/go-git/v5/plumbing"
@@ -457,6 +458,8 @@ type builtPack struct {
 	packFile   string
 	packSize   int64
 	objects    int
+	// A push can lend its open spool to readers until its bookkeeping ends.
+	stagedReader *atomic.Pointer[os.File]
 	// parsed is the index as the parse of the staged bytes produced it, and
 	// sidecar the index and the filter encoded for upload (sidecar.go), the index
 	// indexBytes long and the filter filterBytes. The publisher keeps parsed and
@@ -539,6 +542,10 @@ func (r *repository) stagePack(pattern string) (*os.File, *builtPack, error) {
 	if err != nil {
 		return nil, nil, err
 	}
+	return stagePackIn(dir, pattern)
+}
+
+func stagePackIn(dir, pattern string) (*os.File, *builtPack, error) {
 	temp, err := os.CreateTemp(dir, pattern)
 	if err != nil {
 		return nil, nil, fmt.Errorf("stage pack: %w", err)
@@ -600,10 +607,9 @@ func (b *builtPack) describe(staged *os.File, layout packLayout, bases storer.En
 	return nil
 }
 
-// compactionScratchDir stages a pack while it is built. It shares the pack
-// cache's directory: both hold pack bytes against the same local disk budget.
+// compactionScratchDir stages a pack while it is built, outside cache eviction.
 func (r *repository) compactionScratchDir() (string, error) {
-	dir := filepath.Join(r.shared.opts.CacheDir, "staging")
+	dir := r.shared.opts.StagingDir
 	if err := os.MkdirAll(dir, 0o750); err != nil {
 		return "", fmt.Errorf("compaction staging directory: %w", err)
 	}
@@ -617,6 +623,7 @@ const packPublishTimeout = 30 * time.Minute
 // uploadedPack is a pack that is in the store and in no manifest yet.
 type uploadedPack struct {
 	stored *storedPack
+	built  *builtPack // owned by the push while its spool is still open
 }
 
 // entry is the pack as a manifest records it.
@@ -647,9 +654,9 @@ func (r *repository) uploadPack(ctx context.Context, built *builtPack) (*uploade
 		indexBytes:  built.indexBytes,
 		filterBytes: built.filterBytes,
 	}
+	stored.pack.staged = built.stagedReader
 	stored.parsed.Store(built.parsed)
 	stored.filter.Store(built.filter)
-
 	// The two uploads wait on nothing of each other's — it is the commit that
 	// follows that makes them a pack — so they go together, and a write pays the
 	// latency of the longer and not of their sum. The pack is one request when
@@ -682,12 +689,15 @@ func (r *repository) putObject(ctx context.Context, key string, body []byte) err
 }
 
 func (r *repository) seedPackCache(extents packExtents, built *builtPack) {
+	cache := r.shared.packCache()
+	if cache == nil || (cache.limit == 0 && extents.size > cache.memoryLimit) {
+		return
+	}
 	file, err := built.open()
 	if err != nil {
 		return
 	}
 	defer func() { _ = file.Close() }()
-	cache := r.shared.packCache()
 	chunkSize := r.shared.opts.ChunkBytes
 	for chunk := int64(0); ; chunk++ {
 		// Each chunk needs its own buffer: an admitted chunk is shared with later
@@ -707,6 +717,9 @@ func (r *repository) seedPackCache(extents packExtents, built *builtPack) {
 // pack.
 func (r *repository) seedCache(extents packExtents, body []byte) {
 	cache := r.shared.packCache()
+	if cache == nil || (cache.limit == 0 && int64(len(body)) > cache.memoryLimit) {
+		return
+	}
 	chunkSize := r.shared.opts.ChunkBytes
 	for chunk, start := int64(0), int64(0); start < int64(len(body)); chunk, start = chunk+1, start+chunkSize {
 		end := min(start+chunkSize, int64(len(body)))

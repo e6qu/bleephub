@@ -33,7 +33,7 @@ format and the argument.
 | **A push is one transaction** | `PushTransactor.BeginPush` returns a view that also reads the pushed pack — uploaded, but named by no manifest — so a server can decide a push with its commits to hand; `Commit` then adds the pack and applies the reference updates, each against its expected old value, in one swap. A pushed pack is never visible unless its reference updates were accepted, an `atomic` push is atomic, and a refused push leaves only an upload to be swept. `PackfileWriter`, `SetReference` and `CheckAndSetReference` still work one call at a time, each its own swap. |
 | **Copying a repository's objects** | `CopyObjects` — a fork, a merge from a fork — copies the source's packs and sidecars server-side and names them in one swap: nothing decoded, nothing uploaded, a pack already held not copied again. |
 | **Everything written is a pack** | An object written through `SetEncodedObject` is pending: readable through the handle at once, and packed with the next reference commit of the repository — in the same swap — or on `FlushObjects`, which an application calls before it names an object no reference points at, or once 8 MiB is pending. A write of one blob is two uploads and a swap; no replica ever lists to find it. |
-| **Shared handles, no locks** | One handle per repository serves every request for the life of the process. What it knows of the repository — the manifest, the live packs — it holds as immutable values swapped whole, so a reader takes a pointer and there is nothing half-built for two readers to race on. go-git's packfile decoder, which cannot be shared, is made afresh for each call over a pack index that is parsed once and only read after. |
+| **Shared repository snapshots** | One handle per repository serves every request for the life of the process. Readers share immutable manifests and parsed pack indexes. A whole object is decoded through one scanner, with go-git's per-call decoder used for deltas. |
 | **Revalidation** | A manifest held answers reads of references for `IndexFreshness`; past that it is revalidated with a conditional read (`Bucket.GetIfChanged`), one small request usually answered "not modified". A cold advertisement of any number of references is two requests: the manifest and its snapshot. |
 | **Refresh on a miss** | An object that is found is returned whatever the age of what found it. One that is not is believed absent only of a manifest inside `IndexFreshness`; otherwise the manifest is revalidated first, because another replica may have pushed the pack that holds it. A pack the manifest names that is gone (404) — retired and deleted elsewhere — reads the manifest again and retries once. Nothing is listed on the read path. |
 | **Pack ingest** | A pushed packfile is stored as a pack — two uploads (pack and sidecar) and a commit, however many objects — instead of being exploded into one key per object. Packs are indexed as git's `index-pack` indexes them, the first pass while the push arrives; thin packs from stock git clients are completed as `--fix-thin` completes them, the bases they left out appended and the pushed bytes kept, so the bucket only ever holds ordinary, self-contained git packs. Nothing is listed, and nothing just uploaded is read back. |
@@ -93,7 +93,8 @@ bleephub exposes both as `bleephub adopt`.
 `OpenDir` and `OpenMemory` return go-git's own storage over a local directory
 and over process memory, behind a wrapper that makes it safe to share and its
 reference updates atomic within the process, so an application can choose a
-backend at startup and run one code path.
+backend at startup. Directory-backed pushes retain native Git packs, including
+completed thin packs. In-memory pushes parse objects directly into storage.
 
 Beside `storage.Storer`, a repository handle offers `PushTransactor` — a push as
 one commit (the object store only) — `PackSource` — its stored packs, their indexes and their bytes, for a server that answers a clone by
@@ -163,8 +164,10 @@ The library never reads the process environment. Everything is an
 |---|---|---|
 | `Region`, `Credentials`, `Transport` | `us-east-1`, AWS env chain, client default | The connection. A harness wraps `Transport` to count requests. |
 | `ChunkBytes` | 4 MiB | Extent size of ranged pack reads. |
-| `CacheDir`, `CacheBytes` | under `os.TempDir`, 8 GiB | On-disk pack cache and compaction staging. |
+| `CacheDir`, `CacheBytes` | under `os.TempDir`, 8 GiB | On-disk pack extents. A negative budget disables the disk tier. |
+| `StagingDir` | `staging` under `CacheDir` | Disposable space for in-progress push and compaction pack files. |
 | `MemoryCacheBytes` | 256 MiB | In-memory tier of the pack cache. Negative disables it. |
+| `DecodedCacheBytes` | 96 MiB | One budget for decoded Git objects across all repositories and push transactions in a store. Negative disables it. |
 | `IndexFreshness` | 250ms | How far a read may lag another replica's write: how long the manifest held may answer reads of references, and "absent" for an object, before the store is asked again. Negative revalidates on every read of a reference and every miss. A write never relies on it. |
 | `CompactAfterPacks` | 8 | Live packs above which a push, a flush or a reference commit carrying written objects requests a compaction. Negative never requests one. What a compaction merges is decided by the packs' sizes alone. |
 | `MultipartBytes` | 64 MiB | Pack size above which a pack is published by multipart upload, and the size of its parts (`OpenS3`; a bucket handed to `Open` brings its own, and `Options.UploadPieceBytes` tells whoever builds one this value with its default applied). |
