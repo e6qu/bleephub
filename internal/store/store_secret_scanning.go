@@ -488,13 +488,13 @@ func (st *Store) ListSecretScanningPatternConfigurations(orgLogin string) map[st
 		}
 		total := alertTotals[p.slug] + alertTotals[p.patternID]
 		fps := falsePositives[p.slug] + falsePositives[p.patternID]
-		totalPct := 0.0
+		totalPct := 0
 		if orgAlertTotal > 0 {
-			totalPct = float64(total) / float64(orgAlertTotal) * 100
+			totalPct = 100 * total / orgAlertTotal
 		}
-		fpRate := 0.0
+		fpRate := 0
 		if total > 0 {
-			fpRate = float64(fps) / float64(total)
+			fpRate = 100 * fps / total
 		}
 		overrides = append(overrides, map[string]interface{}{
 			"token_type":             p.patternID,

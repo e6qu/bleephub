@@ -5768,7 +5768,9 @@
         "path": "/orgs/{org}/secret-scanning/alerts",
         "statuses": [
           "200",
+          "400",
           "404",
+          "422",
           "503"
         ]
       },
@@ -8533,6 +8535,50 @@
         ]
       },
       {
+        "method": "POST",
+        "operation_id": "dependabot/trigger-version-update",
+        "path": "/repos/{owner}/{repo}/dependabot/updates",
+        "statuses": [
+          "200",
+          "201",
+          "202",
+          "401",
+          "403",
+          "404",
+          "422",
+          "429",
+          "503"
+        ]
+      },
+      {
+        "method": "POST",
+        "operation_id": "dependabot/trigger-multi-ecosystem-group-update",
+        "path": "/repos/{owner}/{repo}/dependabot/updates/multi-ecosystem-groups/{group_name}",
+        "statuses": [
+          "200",
+          "201",
+          "202",
+          "401",
+          "403",
+          "404",
+          "422",
+          "429",
+          "503"
+        ]
+      },
+      {
+        "method": "GET",
+        "operation_id": "dependabot/get-update-job",
+        "path": "/repos/{owner}/{repo}/dependabot/updates/{update_job_id}",
+        "statuses": [
+          "200",
+          "401",
+          "403",
+          "404",
+          "503"
+        ]
+      },
+      {
         "method": "GET",
         "operation_id": "dependency-graph/diff-range",
         "path": "/repos/{owner}/{repo}/dependency-graph/compare/{basehead}",
@@ -11041,7 +11087,9 @@
         "path": "/repos/{owner}/{repo}/secret-scanning/alerts",
         "statuses": [
           "200",
+          "400",
           "404",
+          "422",
           "503"
         ]
       },
@@ -11052,6 +11100,7 @@
         "statuses": [
           "200",
           "304",
+          "400",
           "404",
           "503"
         ]
@@ -11075,6 +11124,7 @@
         "path": "/repos/{owner}/{repo}/secret-scanning/alerts/{alert_number}/locations",
         "statuses": [
           "200",
+          "400",
           "404",
           "503"
         ]
@@ -13673,7 +13723,7 @@
           "represented_operations": 1190
         },
         "ghec": {
-          "documented_operations": 1602,
+          "documented_operations": 1605,
           "missing_operations": [
             "DELETE /enterprises/{}/actions/policies/{}",
             "DELETE /enterprises/{}/credential-authorizations",
@@ -13717,7 +13767,7 @@
             "PUT /enterprises/{}/actions/policies/{}",
             "PUT /enterprises/{}/license-compliance/policies/{}"
           ],
-          "represented_operations": 1561
+          "represented_operations": 1564
         },
         "ghes-2.22": {
           "documented_operations": 642,
@@ -14645,13 +14695,13 @@
         "source": "internal/server/gh_org_governance.go"
       },
       {
-        "line": 48,
+        "line": 54,
         "method": "DELETE",
         "path": "/api/v3/orgs/{org}/dependabot/secrets/{secret_name}",
         "source": "internal/server/gh_dependabot.go"
       },
       {
-        "line": 56,
+        "line": 62,
         "method": "DELETE",
         "path": "/api/v3/orgs/{org}/dependabot/secrets/{secret_name}/repositories/{repository_id}",
         "source": "internal/server/gh_dependabot.go"
@@ -14807,7 +14857,7 @@
         "source": "internal/server/gh_rulesets.go"
       },
       {
-        "line": 44,
+        "line": 46,
         "method": "DELETE",
         "path": "/api/v3/orgs/{org}/secret-scanning/custom-patterns",
         "source": "internal/server/gh_secret_scanning.go"
@@ -15089,7 +15139,7 @@
         "source": "internal/server/gh_repos_objects.go"
       },
       {
-        "line": 36,
+        "line": 42,
         "method": "DELETE",
         "path": "/api/v3/repos/{owner}/{repo}/dependabot/secrets/{secret_name}",
         "source": "internal/server/gh_dependabot.go"
@@ -15323,7 +15373,7 @@
         "source": "internal/server/gh_rulesets.go"
       },
       {
-        "line": 18,
+        "line": 20,
         "method": "DELETE",
         "path": "/api/v3/repos/{owner}/{repo}/secret-scanning/custom-patterns",
         "source": "internal/server/gh_secret_scanning.go"
@@ -17435,37 +17485,37 @@
         "source": "internal/server/gh_org_governance.go"
       },
       {
-        "line": 60,
+        "line": 66,
         "method": "GET",
         "path": "/api/v3/orgs/{org}/dependabot/alerts",
         "source": "internal/server/gh_dependabot.go"
       },
       {
-        "line": 62,
+        "line": 68,
         "method": "GET",
         "path": "/api/v3/orgs/{org}/dependabot/repository-access",
         "source": "internal/server/gh_dependabot.go"
       },
       {
-        "line": 40,
+        "line": 46,
         "method": "GET",
         "path": "/api/v3/orgs/{org}/dependabot/secrets",
         "source": "internal/server/gh_dependabot.go"
       },
       {
-        "line": 42,
+        "line": 48,
         "method": "GET",
         "path": "/api/v3/orgs/{org}/dependabot/secrets/public-key",
         "source": "internal/server/gh_dependabot.go"
       },
       {
-        "line": 44,
+        "line": 50,
         "method": "GET",
         "path": "/api/v3/orgs/{org}/dependabot/secrets/{secret_name}",
         "source": "internal/server/gh_dependabot.go"
       },
       {
-        "line": 50,
+        "line": 56,
         "method": "GET",
         "path": "/api/v3/orgs/{org}/dependabot/secrets/{secret_name}/repositories",
         "source": "internal/server/gh_dependabot.go"
@@ -17957,13 +18007,13 @@
         "source": "internal/server/gh_rulesets.go"
       },
       {
-        "line": 34,
+        "line": 36,
         "method": "GET",
         "path": "/api/v3/orgs/{org}/secret-scanning/alerts",
         "source": "internal/server/gh_secret_scanning.go"
       },
       {
-        "line": 40,
+        "line": 42,
         "method": "GET",
         "path": "/api/v3/orgs/{org}/secret-scanning/custom-patterns",
         "source": "internal/server/gh_secret_scanning.go"
@@ -17975,7 +18025,7 @@
         "source": "runtime route table (programmatic registration)"
       },
       {
-        "line": 36,
+        "line": 38,
         "method": "GET",
         "path": "/api/v3/orgs/{org}/secret-scanning/pattern-configurations",
         "source": "internal/server/gh_secret_scanning.go"
@@ -18929,13 +18979,13 @@
         "source": "runtime route table (programmatic registration)"
       },
       {
-        "line": 20,
+        "line": 26,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/dependabot/alerts",
         "source": "internal/server/gh_dependabot.go"
       },
       {
-        "line": 22,
+        "line": 28,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/dependabot/alerts/{alert_number}",
         "source": "internal/server/gh_dependabot.go"
@@ -18947,22 +18997,28 @@
         "source": "runtime route table (programmatic registration)"
       },
       {
-        "line": 28,
+        "line": 34,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/dependabot/secrets",
         "source": "internal/server/gh_dependabot.go"
       },
       {
-        "line": 30,
+        "line": 36,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/dependabot/secrets/public-key",
         "source": "internal/server/gh_dependabot.go"
       },
       {
-        "line": 32,
+        "line": 38,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/dependabot/secrets/{secret_name}",
         "source": "internal/server/gh_dependabot.go"
+      },
+      {
+        "line": 0,
+        "method": "GET",
+        "path": "/api/v3/repos/{owner}/{repo}/dependabot/updates/{update_job_id}",
+        "source": "runtime route table (programmatic registration)"
       },
       {
         "line": 23,
@@ -19637,25 +19693,25 @@
         "source": "internal/server/gh_rulesets.go"
       },
       {
-        "line": 25,
+        "line": 27,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/secret-scanning/alerts",
         "source": "internal/server/gh_secret_scanning.go"
       },
       {
-        "line": 27,
+        "line": 29,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/secret-scanning/alerts/{alert_number}",
         "source": "internal/server/gh_secret_scanning.go"
       },
       {
-        "line": 30,
+        "line": 32,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/secret-scanning/alerts/{alert_number}/locations",
         "source": "internal/server/gh_secret_scanning.go"
       },
       {
-        "line": 14,
+        "line": 16,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/secret-scanning/custom-patterns",
         "source": "internal/server/gh_secret_scanning.go"
@@ -19667,7 +19723,7 @@
         "source": "runtime route table (programmatic registration)"
       },
       {
-        "line": 51,
+        "line": 53,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/secret-scanning/scan-history",
         "source": "internal/server/gh_secret_scanning.go"
@@ -20849,7 +20905,7 @@
         "source": "internal/server/gh_org_governance.go"
       },
       {
-        "line": 64,
+        "line": 70,
         "method": "PATCH",
         "path": "/api/v3/orgs/{org}/dependabot/repository-access",
         "source": "internal/server/gh_dependabot.go"
@@ -20927,13 +20983,13 @@
         "source": "internal/server/gh_custom_properties.go"
       },
       {
-        "line": 46,
+        "line": 48,
         "method": "PATCH",
         "path": "/api/v3/orgs/{org}/secret-scanning/custom-patterns/{pattern_id}",
         "source": "internal/server/gh_secret_scanning.go"
       },
       {
-        "line": 38,
+        "line": 40,
         "method": "PATCH",
         "path": "/api/v3/orgs/{org}/secret-scanning/pattern-configurations",
         "source": "internal/server/gh_secret_scanning.go"
@@ -21071,7 +21127,7 @@
         "source": "runtime route table (programmatic registration)"
       },
       {
-        "line": 24,
+        "line": 30,
         "method": "PATCH",
         "path": "/api/v3/repos/{owner}/{repo}/dependabot/alerts/{alert_number}",
         "source": "internal/server/gh_dependabot.go"
@@ -21227,13 +21283,13 @@
         "source": "internal/server/gh_releases.go"
       },
       {
-        "line": 29,
+        "line": 31,
         "method": "PATCH",
         "path": "/api/v3/repos/{owner}/{repo}/secret-scanning/alerts/{alert_number}",
         "source": "internal/server/gh_secret_scanning.go"
       },
       {
-        "line": 20,
+        "line": 22,
         "method": "PATCH",
         "path": "/api/v3/repos/{owner}/{repo}/secret-scanning/custom-patterns/{pattern_id}",
         "source": "internal/server/gh_secret_scanning.go"
@@ -21995,7 +22051,7 @@
         "source": "internal/server/gh_rulesets.go"
       },
       {
-        "line": 42,
+        "line": 44,
         "method": "POST",
         "path": "/api/v3/orgs/{org}/secret-scanning/custom-patterns",
         "source": "internal/server/gh_secret_scanning.go"
@@ -22269,6 +22325,18 @@
         "method": "POST",
         "path": "/api/v3/repos/{owner}/{repo}/commits/{commit_sha}/comments",
         "source": "internal/server/gh_commit_comments_rest.go"
+      },
+      {
+        "line": 0,
+        "method": "POST",
+        "path": "/api/v3/repos/{owner}/{repo}/dependabot/updates",
+        "source": "runtime route table (programmatic registration)"
+      },
+      {
+        "line": 0,
+        "method": "POST",
+        "path": "/api/v3/repos/{owner}/{repo}/dependabot/updates/multi-ecosystem-groups/{group_name}",
+        "source": "runtime route table (programmatic registration)"
       },
       {
         "line": 18,
@@ -22607,7 +22675,7 @@
         "source": "internal/server/gh_rulesets.go"
       },
       {
-        "line": 16,
+        "line": 18,
         "method": "POST",
         "path": "/api/v3/repos/{owner}/{repo}/secret-scanning/custom-patterns",
         "source": "internal/server/gh_secret_scanning.go"
@@ -22619,7 +22687,7 @@
         "source": "runtime route table (programmatic registration)"
       },
       {
-        "line": 50,
+        "line": 52,
         "method": "POST",
         "path": "/api/v3/repos/{owner}/{repo}/secret-scanning/push-protection-bypasses",
         "source": "internal/server/gh_secret_scanning.go"
@@ -23387,25 +23455,25 @@
         "source": "runtime route table (programmatic registration)"
       },
       {
-        "line": 66,
+        "line": 72,
         "method": "PUT",
         "path": "/api/v3/orgs/{org}/dependabot/repository-access/default-level",
         "source": "internal/server/gh_dependabot.go"
       },
       {
-        "line": 46,
+        "line": 52,
         "method": "PUT",
         "path": "/api/v3/orgs/{org}/dependabot/secrets/{secret_name}",
         "source": "internal/server/gh_dependabot.go"
       },
       {
-        "line": 52,
+        "line": 58,
         "method": "PUT",
         "path": "/api/v3/orgs/{org}/dependabot/secrets/{secret_name}/repositories",
         "source": "internal/server/gh_dependabot.go"
       },
       {
-        "line": 54,
+        "line": 60,
         "method": "PUT",
         "path": "/api/v3/orgs/{org}/dependabot/secrets/{secret_name}/repositories/{repository_id}",
         "source": "internal/server/gh_dependabot.go"
@@ -23663,7 +23731,7 @@
         "source": "runtime route table (programmatic registration)"
       },
       {
-        "line": 34,
+        "line": 40,
         "method": "PUT",
         "path": "/api/v3/repos/{owner}/{repo}/dependabot/secrets/{secret_name}",
         "source": "internal/server/gh_dependabot.go"
@@ -23945,7 +24013,7 @@
         "source": "internal/server/gh_misc_endpoints.go"
       }
     ],
-    "vendored_openapi_sha256": "7b21b7fb38bddd1c6aecd55e0227b389ea40d17bab873af2d25eff676d03a560"
+    "vendored_openapi_sha256": "0b159ecc4315df212d7f805a49dc087d92c3e599c3d7f42e8ed991dc3dfcd39e"
   },
   "schema_version": 1,
   "sources": {

@@ -817,6 +817,7 @@ GET /api/v3/repos/{owner}/{repo}/dependabot/runner-settings
 GET /api/v3/repos/{owner}/{repo}/dependabot/secrets
 GET /api/v3/repos/{owner}/{repo}/dependabot/secrets/public-key
 GET /api/v3/repos/{owner}/{repo}/dependabot/secrets/{secret_name}
+GET /api/v3/repos/{owner}/{repo}/dependabot/updates/{update_job_id}
 GET /api/v3/repos/{owner}/{repo}/dependency-graph/compare/{basehead}
 GET /api/v3/repos/{owner}/{repo}/dependency-graph/sbom
 GET /api/v3/repos/{owner}/{repo}/dependency-graph/sbom/fetch-report/{sbom_uuid}
@@ -1368,6 +1369,8 @@ POST /api/v3/repos/{owner}/{repo}/code-scanning/sarifs
 POST /api/v3/repos/{owner}/{repo}/codespaces
 POST /api/v3/repos/{owner}/{repo}/comments/{comment_id}/reactions
 POST /api/v3/repos/{owner}/{repo}/commits/{commit_sha}/comments
+POST /api/v3/repos/{owner}/{repo}/dependabot/updates
+POST /api/v3/repos/{owner}/{repo}/dependabot/updates/multi-ecosystem-groups/{group_name}
 POST /api/v3/repos/{owner}/{repo}/dependency-graph/snapshots
 POST /api/v3/repos/{owner}/{repo}/deployments
 POST /api/v3/repos/{owner}/{repo}/deployments/{deployment_id}/statuses

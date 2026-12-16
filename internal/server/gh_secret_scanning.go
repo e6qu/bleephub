@@ -4,7 +4,9 @@ import (
 	"fmt"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/e6qu/bleephub/internal/store"
 )
@@ -63,6 +65,9 @@ func (s *Server) handleListSecretScanningAlerts(w http.ResponseWriter, r *http.R
 		return
 	}
 
+	if !validateSecretScanningFilters(w, r) {
+		return
+	}
 	state := r.URL.Query().Get("state")
 	secretType := r.URL.Query().Get("secret_type")
 	resolution := r.URL.Query().Get("resolution")
@@ -126,6 +131,10 @@ func (s *Server) handleUpdateSecretScanningAlert(w http.ResponseWriter, r *http.
 	if !decodeJSONBody(w, r, &req) {
 		return
 	}
+	if utf8.RuneCountInString(req.ResolutionComment) > 280 {
+		writeGHError(w, http.StatusBadRequest, "Resolution comments can contain at most 280 characters")
+		return
+	}
 	if req.State == "" && req.Resolution == "" {
 		store.WriteGHValidationError(w, "SecretScanningAlert", "state", "missing_field")
 		return
@@ -169,6 +178,9 @@ func (s *Server) handleListSecretScanningOrgAlerts(w http.ResponseWriter, r *htt
 		return
 	}
 
+	if !validateSecretScanningFilters(w, r) {
+		return
+	}
 	state := r.URL.Query().Get("state")
 	secretType := r.URL.Query().Get("secret_type")
 	resolution := r.URL.Query().Get("resolution")
@@ -189,6 +201,24 @@ func (s *Server) handleListSecretScanningOrgAlerts(w http.ResponseWriter, r *htt
 		out = append(out, alertJSON)
 	}
 	writeJSON(w, http.StatusOK, out)
+}
+
+func validateSecretScanningFilters(w http.ResponseWriter, r *http.Request) bool {
+	query := r.URL.Query()
+	state, sortField, direction := query.Get("state"), query.Get("sort"), query.Get("direction")
+	if (state != "" && state != "open" && state != "resolved") ||
+		(sortField != "" && sortField != "created" && sortField != "updated") ||
+		(direction != "" && direction != "asc" && direction != "desc") ||
+		query.Get("before") != "" || query.Get("after") != "" {
+		writeGHError(w, http.StatusBadRequest, "Invalid state, sort, direction or pagination cursor")
+		return false
+	}
+	if (query.Get("secret_type") != "" && query.Get("exclude_secret_types") != "") ||
+		(query.Get("providers") != "" && query.Get("exclude_providers") != "") {
+		writeGHValidationErrorSimple(w, "Include and exclude filters cannot be combined")
+		return false
+	}
+	return true
 }
 
 func (s *Server) handleListSecretScanningPatternConfigurations(w http.ResponseWriter, r *http.Request) {
@@ -242,6 +272,10 @@ func (s *Server) handleUpdateSecretScanningPatternConfigurationsForScope(w http.
 	for _, setting := range req.CustomPatternSettings {
 		if setting.TokenType == "" {
 			store.WriteGHValidationError(w, "SecretScanningPatternConfiguration", "token_type", "missing_field")
+			return
+		}
+		if setting.CustomPatternVersion == nil || strings.TrimSpace(*setting.CustomPatternVersion) == "" {
+			store.WriteGHValidationError(w, "SecretScanningPatternConfiguration", "custom_pattern_version", "missing_field")
 			return
 		}
 		if !validPushProtectionSetting(setting.PushProtectionSetting, false) {
@@ -391,8 +425,8 @@ func (s *Server) handleGetSecretScanningScanHistory(w http.ResponseWriter, r *ht
 
 func (s *Server) lookupSecretScanningAlert(w http.ResponseWriter, r *http.Request, repo *store.Repo) *store.SecretScanningAlert {
 	number, err := strconv.Atoi(r.PathValue("alert_number"))
-	if err != nil {
-		writeGHError(w, http.StatusNotFound, "Not Found")
+	if err != nil || number <= 0 {
+		writeGHError(w, http.StatusBadRequest, "Invalid secret scanning alert number")
 		return nil
 	}
 	a := s.store.GetSecretScanningAlert(repo.FullName, number)

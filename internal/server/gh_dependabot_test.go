@@ -14,6 +14,19 @@ import (
 	"github.com/e6qu/bleephub/internal/store"
 )
 
+func TestDependabotVersionUpdateServiceUnavailable(t *testing.T) {
+	t.Parallel()
+	srv := newIsolatedServer(t)
+	name := srv.createRepoWriteRepo(t, false)
+	base := "/api/v3/repos/admin/" + name + "/dependabot/updates"
+	requireStatus(t, srv.post(t, base, defaultToken, map[string]string{
+		"package_ecosystem": "npm", "directory": "/",
+	}), http.StatusServiceUnavailable)
+	requireStatus(t, srv.post(t, base+"/multi-ecosystem-groups/frontend", defaultToken, nil), http.StatusServiceUnavailable)
+	requireStatus(t, srv.get(t, base+"/42", defaultToken), http.StatusServiceUnavailable)
+	requireStatus(t, srv.get(t, "/api/v3/repos/admin/missing/dependabot/updates/42", defaultToken), http.StatusNotFound)
+}
+
 func dependabotTestPackageURL(ecosystem, packageName, rangeExpr string) string {
 	version := "1.0.0"
 	switch {

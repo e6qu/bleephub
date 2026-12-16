@@ -41,8 +41,6 @@ const RESOLUTIONS: { value: GithubSecretScanningResolution; label: string }[] = 
   { value: "wont_fix", label: "Won't fix" },
   { value: "revoked", label: "Revoked" },
   { value: "used_in_tests", label: "Used in tests" },
-  { value: "pattern_deleted", label: "Pattern deleted" },
-  { value: "pattern_edited", label: "Pattern edited" },
 ];
 
 export function SecretScanningPage() {
