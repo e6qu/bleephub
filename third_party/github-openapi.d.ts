@@ -1640,7 +1640,7 @@ export interface paths {
         put?: never;
         /**
          * Revoke a list of credentials
-         * @description Submit a list of credentials to be revoked. This endpoint is intended to revoke credentials the caller does not own and may have found exposed on GitHub.com or elsewhere. It can also be used for credentials associated with an old user account that you no longer have access to. Credential owners will be notified of the revocation.
+         * @description Submit a list of credentials to be revoked. This endpoint is intended to revoke credentials the caller does not own and may have found exposed on GitHub.com or elsewhere. It can also be used for credentials associated with an old user account that you no longer have access to. Credential owners are notified of revocations, except for agent tokens and stateless user-to-server tokens.
          *
          *     This endpoint currently accepts the following credential types:
          *     - Personal access tokens (classic) (`ghp_`)
@@ -1648,7 +1648,11 @@ export interface paths {
          *     - OAuth app access tokens (`gho_`)
          *     - User-to-server tokens from GitHub Apps (`ghu_`)
          *     - Refresh tokens from GitHub Apps (`ghr_`)
+         *     - Agent tokens (`gha_`), when agent-token revocation is enabled
          *
+         *     Revoking an agent token does not revoke its parent credential or other agent tokens issued from that parent. No owner notification is sent for agent-token revocations.
+         *
+         *     A `202 Accepted` response means the request was accepted for processing. It does not confirm that every submitted credential was recognized or revoked.
          *
          *     Revoked credentials may impact users on GitHub Free, Pro, & Team and GitHub Enterprise Cloud, and GitHub Enterprise Cloud with Enterprise Managed Users.
          *     GitHub cannot reactivate any credentials that have been revoked; new credentials will need to be generated.
@@ -9768,6 +9772,10 @@ export interface paths {
          * Update organization pattern configurations
          * @description Updates the secret scanning pattern configurations for an organization.
          *
+         *     At least one of `provider_pattern_settings` or `custom_pattern_settings` must be a non-empty array.
+         *
+         *     Omit `pattern_config_version` when creating a configuration. When updating an existing configuration, provide its current `pattern_config_version`.
+         *
          *     Personal access tokens (classic) need the `write:org` scope to use this endpoint.
          */
         patch: operations["secret-scanning/update-org-pattern-configs"];
@@ -15123,6 +15131,80 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/repos/{owner}/{repo}/dependabot/updates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Trigger a Dependabot version update
+         * @description Starts a Dependabot version update for one `dependabot.yml` entry, identified by its package ecosystem, a directory it covers, and its target branch. The job checks every directory of the entry.
+         *
+         *     If the entry's latest version update job is unfinished or started in the last minute, that job is returned instead of starting a new one.
+         *
+         *     Entries that belong to a multi-ecosystem group can't be updated on their own. Use "[Trigger Dependabot version updates for a multi-ecosystem group](https://docs.github.com/rest/dependabot/updates#trigger-dependabot-version-updates-for-a-multi-ecosystem-group)" instead.
+         *
+         *     OAuth app tokens and personal access tokens (classic) need the `repo` scope to use this endpoint, or the `public_repo` scope for a public repository.
+         */
+        post: operations["dependabot/trigger-version-update"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/repos/{owner}/{repo}/dependabot/updates/multi-ecosystem-groups/{group_name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Trigger Dependabot version updates for a multi-ecosystem group
+         * @description Starts Dependabot version updates for every member of a multi-ecosystem group in `dependabot.yml`, together, so the group's combined pull request is created or updated.
+         *
+         *     If the group's latest jobs are unfinished or started in the last minute, those jobs are returned instead of starting new ones.
+         *
+         *     OAuth app tokens and personal access tokens (classic) need the `repo` scope to use this endpoint, or the `public_repo` scope for a public repository.
+         */
+        post: operations["dependabot/trigger-multi-ecosystem-group-update"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/repos/{owner}/{repo}/dependabot/updates/{update_job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a Dependabot version update job
+         * @description Gets the status of a Dependabot version update job, the pull requests it published, and what it ran against.
+         *
+         *     Requires write access to the repository, the same as the job's page on GitHub.
+         *
+         *     OAuth app tokens and personal access tokens (classic) need the `repo` scope to use this endpoint, or the `public_repo` scope for a public repository.
+         */
+        get: operations["dependabot/get-update-job"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/repos/{owner}/{repo}/dependency-graph/compare/{basehead}": {
         parameters: {
             query?: never;
@@ -15834,7 +15916,7 @@ export interface paths {
          *     > Forking a Repository happens asynchronously. You may have to wait a short period of time before you can access the git objects. If this takes longer than 5 minutes, be sure to contact [GitHub Support](https://support.github.com/contact?tags=dotcom-rest-api).
          *
          *     > [!NOTE]
-         *     > Although this endpoint works with GitHub Apps, the GitHub App must be installed on the destination account with access to all repositories and on the source account with access to the source repository.
+         *     > Although this endpoint works with GitHub Apps, a GitHub App can only fork a repository into another account if the source repository is public. The GitHub App must be installed on the destination account with access to all repositories. With an organization installation access token, the fork is created in the organization where the GitHub App is installed, and the `organization` parameter is ignored. Enterprise installations with access to all organizations must specify an `organization` to choose a covered destination.
          */
         post: operations["repos/create-fork"];
         delete?: never;
@@ -19770,7 +19852,7 @@ export interface paths {
          * List secret scanning alerts for a repository
          * @description Lists secret scanning alerts for an eligible repository, from newest to oldest.
          *
-         *     The authenticated user must be an administrator for the repository or for the organization that owns the repository to use this endpoint.
+         *     The authenticated user must be a repository administrator, an organization owner or security manager, or have a custom role with permission to view secret scanning alerts.
          *
          *     OAuth app tokens and personal access tokens (classic) need the `repo` or `security_events` scope to use this endpoint. If this endpoint is only used with public repositories, the token can use the `public_repo` scope instead.
          */
@@ -19794,7 +19876,7 @@ export interface paths {
          * Get a secret scanning alert
          * @description Gets a single secret scanning alert detected in an eligible repository.
          *
-         *     The authenticated user must be an administrator for the repository or for the organization that owns the repository to use this endpoint.
+         *     The authenticated user must be a repository administrator, an organization owner or security manager, or have a custom role with permission to view secret scanning alerts.
          *
          *     OAuth app tokens and personal access tokens (classic) need the `repo` or `security_events` scope to use this endpoint. If this endpoint is only used with public repositories, the token can use the `public_repo` scope instead.
          */
@@ -19810,7 +19892,9 @@ export interface paths {
          *
          *     You can also use this endpoint to assign or unassign an alert to a user who has write access to the repository.
          *
-         *     The authenticated user must be an administrator for the repository or for the organization that owns the repository to use this endpoint.
+         *     The response omits `metadata`. To retrieve available metadata, use [Get a secret scanning alert](https://docs.github.com/rest/secret-scanning/secret-scanning#get-a-secret-scanning-alert).
+         *
+         *     The authenticated user must be a repository administrator, an organization owner or security manager, or have a custom role with permission to view and resolve secret scanning alerts.
          *
          *     OAuth app tokens and personal access tokens (classic) need the `repo` or `security_events` scope to use this endpoint. If this endpoint is only used with public repositories, the token can use the `public_repo` scope instead.
          *
@@ -19831,7 +19915,7 @@ export interface paths {
          * List locations for a secret scanning alert
          * @description Lists all locations for a given secret scanning alert for an eligible repository.
          *
-         *     The authenticated user must be an administrator for the repository or for the organization that owns the repository to use this endpoint.
+         *     The authenticated user must be a repository administrator, an organization owner or security manager, or have a custom role with permission to view secret scanning alerts.
          *
          *     OAuth app tokens and personal access tokens (classic) need the `repo` or `security_events` scope to use this endpoint. If this endpoint is only used with public repositories, the token can use the `public_repo` scope instead.
          */
@@ -28257,7 +28341,7 @@ export interface components {
             node_id: string;
             /**
              * Format: uri
-             * @example http://choosealicense.com/licenses/mit/
+             * @example https://choosealicense.com/licenses/mit/
              */
             html_url: string;
             /** @example A permissive license that is short and to the point. It lets people do anything with your code with proper attribution and without warranty. */
@@ -35160,10 +35244,11 @@ export interface components {
          */
         "secret-scanning-alert-state": "open" | "resolved";
         /**
-         * @description **Required when the `state` is `resolved`.** The reason for resolving the alert.
+         * @description The reason the alert was resolved, or `null` if the alert is open.
+         *     Only GitHub can set `pattern_edited`, `pattern_deleted`, or `hidden_by_config`.
          * @enum {string|null}
          */
-        "secret-scanning-alert-resolution": "false_positive" | "wont_fix" | "revoked" | "used_in_tests" | null;
+        "secret-scanning-alert-resolution-response": "false_positive" | "wont_fix" | "revoked" | "used_in_tests" | "pattern_edited" | "pattern_deleted" | "hidden_by_config" | null;
         /** @description Represents a 'commit' secret scanning location type. This location type shows that a secret was detected inside a commit to a repository. */
         "secret-scanning-location-commit": {
             /**
@@ -35303,7 +35388,7 @@ export interface components {
         "secret-scanning-location-discussion-comment": {
             /**
              * Format: uri
-             * @description The API URL to get the discussion comment where the secret was detected.
+             * @description The browser URL for the discussion comment where the secret was detected.
              * @example https://github.com/community/community/discussions/39082#discussioncomment-4158232
              */
             discussion_comment_url: string;
@@ -35431,7 +35516,7 @@ export interface components {
              */
             locations_url?: string;
             state?: components["schemas"]["secret-scanning-alert-state"];
-            resolution?: components["schemas"]["secret-scanning-alert-resolution"];
+            resolution?: components["schemas"]["secret-scanning-alert-resolution-response"];
             /**
              * Format: date-time
              * @description The time that the alert was resolved in ISO 8601 format: `YYYY-MM-DDTHH:MM:SSZ`.
@@ -35732,19 +35817,19 @@ export interface components {
             display_name?: string;
             /** @description The total number of alerts generated by this pattern. */
             alert_total?: number;
-            /** @description The percentage of all alerts that this pattern represents, rounded to the nearest integer. */
+            /** @description The percentage of all alerts that this pattern represents, rounded down to an integer. */
             alert_total_percentage?: number;
             /** @description The number of false positive alerts generated by this pattern. */
             false_positives?: number;
-            /** @description The percentage of alerts from this pattern that are false positives, rounded to the nearest integer. */
+            /** @description The percentage of alerts from this pattern that are false positives, rounded down to an integer. */
             false_positive_rate?: number;
-            /** @description The percentage of blocks for this pattern that were bypassed, rounded to the nearest integer. */
+            /** @description The percentage of blocks for this pattern that were bypassed, rounded down to an integer. */
             bypass_rate?: number;
             /**
-             * @description The default push protection setting for this pattern.
+             * @description The default push protection setting for this pattern. Always `not-set` for custom patterns.
              * @enum {string}
              */
-            default_setting?: "disabled" | "enabled";
+            default_setting?: "not-set" | "disabled" | "enabled";
             /**
              * @description The push protection setting for this pattern set at the enterprise level. Only present for partner patterns when the organization has a parent enterprise.
              * @enum {string|null}
@@ -38295,7 +38380,7 @@ export interface components {
              * @example neutral
              * @enum {string|null}
              */
-            conclusion: "success" | "failure" | "neutral" | "cancelled" | "skipped" | "timed_out" | "action_required" | null;
+            conclusion: "success" | "failure" | "neutral" | "cancelled" | "skipped" | "timed_out" | "action_required" | "stale" | null;
             /**
              * Format: date-time
              * @example 2018-05-04T01:14:52Z
@@ -40135,6 +40220,101 @@ export interface components {
             created_at: string;
             /** Format: date-time */
             updated_at: string;
+        };
+        /**
+         * Dependabot update job
+         * @description A Dependabot version update job.
+         */
+        "dependabot-update-job": {
+            /**
+             * @description The ID of the job.
+             * @example 9001
+             */
+            job_id: number;
+            /**
+             * @description The ID of the `dependabot.yml` entry the job ran.
+             * @example 42
+             */
+            update_config_id: number;
+            /**
+             * @description The status of the job.
+             * @example completed
+             * @enum {string}
+             */
+            status: "queued" | "in_progress" | "completed" | "completed_with_errors" | "failed" | "cancelled";
+            /**
+             * Format: date-time
+             * @description The time the job finished, in ISO 8601 format: `YYYY-MM-DDTHH:MM:SSZ`.
+             * @example 2026-10-30T16:02:11Z
+             */
+            finished_at: string | null;
+            /**
+             * @description What started the job.
+             * @example api
+             * @enum {string}
+             */
+            trigger: "api" | "schedule" | "button" | "config_change" | "unknown";
+            /**
+             * @description The `package-ecosystem` of the `dependabot.yml` entry, for example `npm` or `github-actions`.
+             * @example npm
+             */
+            package_ecosystem: string | null;
+            /**
+             * @description The directories the job checked.
+             * @example [
+             *       "/"
+             *     ]
+             */
+            directories: string[];
+            /**
+             * @description The branch the job checked.
+             * @example main
+             */
+            target_branch: string;
+            /**
+             * @description The name of the multi-ecosystem group, if the job ran as part of a group run.
+             * @example null
+             */
+            multi_ecosystem_group: string | null;
+            /**
+             * @description Numbers of the pull requests the job published.
+             * @example [
+             *       412
+             *     ]
+             */
+            pull_requests: number[];
+            /** @description Errors the job reported. */
+            errors: {
+                /**
+                 * @description The type of error.
+                 * @example dependency_file_not_found
+                 */
+                type: string;
+                /**
+                 * @description A description of the error.
+                 * @example No package.json in /
+                 */
+                message: string;
+            }[];
+            /**
+             * Format: uri
+             * @description The URL of the job's page on GitHub.
+             * @example https://github.com/octo-org/octo-repo/network/updates/9001
+             */
+            html_url: string;
+        };
+        /**
+         * Dependabot multi-ecosystem group update
+         * @description The Dependabot version update jobs for a multi-ecosystem group, one per member.
+         */
+        "dependabot-multi-ecosystem-group-update": {
+            /**
+             * @description The name of the multi-ecosystem group.
+             * @example frontend
+             */
+            multi_ecosystem_group: string;
+            /** @description One job per member of the group. */
+            jobs: components["schemas"]["dependabot-update-job"][];
         };
         /**
          * Dependency Graph Diff
@@ -43507,7 +43687,7 @@ export interface components {
              */
             locations_url?: string;
             state?: components["schemas"]["secret-scanning-alert-state"];
-            resolution?: components["schemas"]["secret-scanning-alert-resolution"];
+            resolution?: components["schemas"]["secret-scanning-alert-resolution-response"];
             /**
              * Format: date-time
              * @description The time that the alert was resolved in ISO 8601 format: `YYYY-MM-DDTHH:MM:SSZ`.
@@ -43587,7 +43767,7 @@ export interface components {
              */
             locations_url?: string;
             state?: components["schemas"]["secret-scanning-alert-state"];
-            resolution?: components["schemas"]["secret-scanning-alert-resolution"];
+            resolution?: components["schemas"]["secret-scanning-alert-resolution-response"];
             /**
              * Format: date-time
              * @description The time that the alert was resolved in ISO 8601 format: `YYYY-MM-DDTHH:MM:SSZ`.
@@ -43649,6 +43829,11 @@ export interface components {
             closure_request_reviewer?: components["schemas"]["nullable-simple-user"];
             metadata?: components["schemas"]["secret-scanning-alert-metadata"];
         };
+        /**
+         * @description **Required when the `state` is `resolved`.** The reason for resolving the alert.
+         * @enum {string|null}
+         */
+        "secret-scanning-alert-resolution": "false_positive" | "wont_fix" | "revoked" | "used_in_tests" | null;
         /** @description An optional comment when closing or reopening an alert. Cannot be updated or deleted. */
         "secret-scanning-alert-resolution-comment": string | null;
         /** @description The username of the user to assign to the alert. Set to `null` to unassign the alert. */
@@ -102953,7 +103138,7 @@ export interface components {
          *     Cannot be combined with the `exclude_providers` parameter.
          */
         "secret-scanning-alert-providers": string;
-        /** @description A comma-separated list of resolutions. Only secret scanning alerts with one of these resolutions are listed. Valid resolutions are `false_positive`, `wont_fix`, `revoked`, `pattern_edited`, `pattern_deleted` or `used_in_tests`. */
+        /** @description A comma-separated list of resolutions. Only secret scanning alerts with one of these resolutions are listed. Valid resolutions are `false_positive`, `wont_fix`, `revoked`, `used_in_tests`, `pattern_edited`, `pattern_deleted`, or `hidden_by_config`. */
         "secret-scanning-alert-resolution": string;
         /** @description Filters alerts by assignee. Use `*` to get all assigned alerts, `none` to get all unassigned alerts, or a GitHub username to get alerts assigned to a specific user. */
         "secret-scanning-alert-assignee": string;
@@ -103088,6 +103273,13 @@ export interface components {
          *     `GET /repos/{owner}/{repo}/dependabot/alerts` operation.
          */
         "dependabot-alert-number": components["schemas"]["alert-number"];
+        /** @description The name of the multi-ecosystem group, as set under `multi-ecosystem-groups` in `dependabot.yml`. */
+        "dependabot-multi-ecosystem-group-name": string;
+        /**
+         * @description The ID of the Dependabot version update job.
+         *     You can find this at the end of the URL for the job on GitHub, or in the `job_id` field of the job.
+         */
+        "dependabot-update-job-id": number;
         /** @description The full path, relative to the repository root, of the dependency manifest file. */
         "manifest-path": string;
         /** @description deployment_id parameter */
@@ -131193,7 +131385,7 @@ export interface operations {
                  *     Cannot be combined with the `exclude_providers` parameter.
                  */
                 providers?: components["parameters"]["secret-scanning-alert-providers"];
-                /** @description A comma-separated list of resolutions. Only secret scanning alerts with one of these resolutions are listed. Valid resolutions are `false_positive`, `wont_fix`, `revoked`, `pattern_edited`, `pattern_deleted` or `used_in_tests`. */
+                /** @description A comma-separated list of resolutions. Only secret scanning alerts with one of these resolutions are listed. Valid resolutions are `false_positive`, `wont_fix`, `revoked`, `used_in_tests`, `pattern_edited`, `pattern_deleted`, or `hidden_by_config`. */
                 resolution?: components["parameters"]["secret-scanning-alert-resolution"];
                 /** @description Filters alerts by assignee. Use `*` to get all assigned alerts, `none` to get all unassigned alerts, or a GitHub username to get alerts assigned to a specific user. */
                 assignee?: components["parameters"]["secret-scanning-alert-assignee"];
@@ -131254,7 +131446,21 @@ export interface operations {
                     "application/json": components["schemas"]["organization-secret-scanning-alert"][];
                 };
             };
+            /** @description The state, sort field, sort direction, or pagination cursor is invalid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             404: components["responses"]["not_found"];
+            /** @description A filter is invalid or the requested combination of parameters is not supported. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             503: components["responses"]["service_unavailable"];
         };
     };
@@ -131594,7 +131800,7 @@ export interface operations {
             content: {
                 "application/json": {
                     pattern_config_version?: components["schemas"]["secret-scanning-row-version"];
-                    /** @description Pattern settings for provider patterns. */
+                    /** @description Settings for provider patterns. `token_type` and `push_protection_setting` are required for each pattern. */
                     provider_pattern_settings?: {
                         /** @description The ID of the pattern to configure. */
                         token_type?: string;
@@ -131604,7 +131810,7 @@ export interface operations {
                          */
                         push_protection_setting?: "not-set" | "disabled" | "enabled";
                     }[];
-                    /** @description Pattern settings for custom patterns. */
+                    /** @description Settings for custom patterns. `token_type`, `push_protection_setting`, and a non-empty `custom_pattern_version` are required for each pattern. */
                     custom_pattern_settings?: {
                         /** @description The ID of the pattern to configure. */
                         token_type?: string;
@@ -141768,6 +141974,171 @@ export interface operations {
             };
         };
     };
+    "dependabot/trigger-version-update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The account owner of the repository. The name is not case sensitive. */
+                owner: components["parameters"]["owner"];
+                /** @description The name of the repository without the `.git` extension. The name is not case sensitive. */
+                repo: components["parameters"]["repo"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description The entry's `package-ecosystem` in `dependabot.yml`, for example `npm` or `github-actions`. */
+                    package_ecosystem: string;
+                    /** @description A directory the entry covers, through its `directory` or `directories`. Use `/` for the repository root. */
+                    directory: string;
+                    /** @description The entry's `target-branch`. Defaults to the repository's default branch. */
+                    target_branch?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description A job that has finished was returned instead of starting a new one */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["dependabot-update-job"];
+                };
+            };
+            /** @description A new job was started */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["dependabot-update-job"];
+                };
+            };
+            /** @description A job that's still queued or running was returned instead of starting a new one */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["dependabot-update-job"];
+                };
+            };
+            401: components["responses"]["requires_authentication"];
+            403: components["responses"]["forbidden"];
+            404: components["responses"]["not_found"];
+            422: components["responses"]["validation_failed_simple"];
+            /** @description Too many requests. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["basic-error"];
+                };
+            };
+            503: components["responses"]["service_unavailable"];
+        };
+    };
+    "dependabot/trigger-multi-ecosystem-group-update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The account owner of the repository. The name is not case sensitive. */
+                owner: components["parameters"]["owner"];
+                /** @description The name of the repository without the `.git` extension. The name is not case sensitive. */
+                repo: components["parameters"]["repo"];
+                /** @description The name of the multi-ecosystem group, as set under `multi-ecosystem-groups` in `dependabot.yml`. */
+                group_name: components["parameters"]["dependabot-multi-ecosystem-group-name"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Jobs that have all finished were returned instead of starting new ones */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["dependabot-multi-ecosystem-group-update"];
+                };
+            };
+            /** @description A new job was started */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["dependabot-multi-ecosystem-group-update"];
+                };
+            };
+            /** @description Jobs that aren't all finished were returned instead of starting new ones */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["dependabot-multi-ecosystem-group-update"];
+                };
+            };
+            401: components["responses"]["requires_authentication"];
+            403: components["responses"]["forbidden"];
+            404: components["responses"]["not_found"];
+            422: components["responses"]["validation_failed_simple"];
+            /** @description Too many requests. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["basic-error"];
+                };
+            };
+            503: components["responses"]["service_unavailable"];
+        };
+    };
+    "dependabot/get-update-job": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The account owner of the repository. The name is not case sensitive. */
+                owner: components["parameters"]["owner"];
+                /** @description The name of the repository without the `.git` extension. The name is not case sensitive. */
+                repo: components["parameters"]["repo"];
+                /**
+                 * @description The ID of the Dependabot version update job.
+                 *     You can find this at the end of the URL for the job on GitHub, or in the `job_id` field of the job.
+                 */
+                update_job_id: components["parameters"]["dependabot-update-job-id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["dependabot-update-job"];
+                };
+            };
+            401: components["responses"]["requires_authentication"];
+            403: components["responses"]["forbidden"];
+            404: components["responses"]["not_found"];
+            503: components["responses"]["service_unavailable"];
+        };
+    };
     "dependency-graph/diff-range": {
         parameters: {
             query?: {
@@ -151451,7 +151822,7 @@ export interface operations {
                  *     Cannot be combined with the `exclude_providers` parameter.
                  */
                 providers?: components["parameters"]["secret-scanning-alert-providers"];
-                /** @description A comma-separated list of resolutions. Only secret scanning alerts with one of these resolutions are listed. Valid resolutions are `false_positive`, `wont_fix`, `revoked`, `pattern_edited`, `pattern_deleted` or `used_in_tests`. */
+                /** @description A comma-separated list of resolutions. Only secret scanning alerts with one of these resolutions are listed. Valid resolutions are `false_positive`, `wont_fix`, `revoked`, `used_in_tests`, `pattern_edited`, `pattern_deleted`, or `hidden_by_config`. */
                 resolution?: components["parameters"]["secret-scanning-alert-resolution"];
                 /** @description Filters alerts by assignee. Use `*` to get all assigned alerts, `none` to get all unassigned alerts, or a GitHub username to get alerts assigned to a specific user. */
                 assignee?: components["parameters"]["secret-scanning-alert-assignee"];
@@ -151513,8 +151884,22 @@ export interface operations {
                     "application/json": components["schemas"]["secret-scanning-alert"][];
                 };
             };
-            /** @description Repository is public or secret scanning is disabled for the repository */
+            /** @description The state, sort field, sort direction, or pagination cursor is invalid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Secret scanning is disabled for the repository, or the repository was not found. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A filter is invalid or the requested combination of parameters is not supported. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -151552,7 +151937,14 @@ export interface operations {
                 };
             };
             304: components["responses"]["not_modified"];
-            /** @description Repository is public, or secret scanning is disabled for the repository, or the resource is not found */
+            /** @description The alert number is invalid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Secret scanning is disabled for the repository, or the resource was not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -151592,7 +151984,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Response */
+            /** @description The updated alert. This response omits `metadata`. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -151601,7 +151993,7 @@ export interface operations {
                     "application/json": components["schemas"]["secret-scanning-alert-with-metadata"];
                 };
             };
-            /** @description Bad request, resolution comment is invalid or the resolution was not changed. */
+            /** @description The alert number is invalid, the resolution comment exceeds 280 characters, or another argument is invalid. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -151615,14 +152007,14 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Repository is public, or secret scanning is disabled for the repository, or the resource is not found */
+            /** @description Secret scanning is disabled for the repository, or the resource was not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description State does not match the resolution or resolution comment, assignee does not have write access to the repository, or the requested validity change could not be applied to this alert */
+            /** @description The state and resolution are inconsistent, a resolution comment was provided without a new resolution, the assignee is invalid, or the requested validity change cannot be applied. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -151663,7 +152055,14 @@ export interface operations {
                     "application/json": components["schemas"]["secret-scanning-location"][];
                 };
             };
-            /** @description Repository is public, or secret scanning is disabled for the repository, or the resource is not found */
+            /** @description The alert number is invalid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Secret scanning is disabled for the repository, or the resource was not found. */
             404: {
                 headers: {
                     [name: string]: unknown;

@@ -1026,13 +1026,7 @@ export interface GithubSecretScanningLocation {
 
 export type GithubSecretScanningAlert = components["schemas"]["secret-scanning-alert"];
 
-export type GithubSecretScanningResolution =
-  | "false_positive"
-  | "wont_fix"
-  | "revoked"
-  | "used_in_tests"
-  | "pattern_deleted"
-  | "pattern_edited";
+export type GithubSecretScanningResolution = NonNullable<components["schemas"]["secret-scanning-alert-resolution"]>;
 
 // ─── GitHub Code Scanning shapes ────────────────────────────────────────
 

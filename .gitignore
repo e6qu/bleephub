@@ -74,3 +74,4 @@ terraform/startup/bleephub-startup
 
 # The comparison harness, when built in place rather than run.
 /gitstore/bench/bench
+web/dist-pages/

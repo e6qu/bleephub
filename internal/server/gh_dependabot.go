@@ -16,6 +16,12 @@ func (s *Server) registerGHDependabotRoutes() {
 	s.route("GET "+runnerSettings, s.requirePerm(store.ScopeAdministration, store.PermRead, s.handleGetDependabotRunnerSettings))
 	s.route("PUT "+runnerSettings, s.requirePerm(store.ScopeAdministration, store.PermWrite, s.handlePutDependabotRunnerSettings))
 
+	const updates = "/api/v3/repos/{owner}/{repo}/dependabot/updates"
+	updateService := s.requirePerm(store.ScopeContents, store.PermWrite, s.handleDependabotVersionUpdate)
+	s.route("POST "+updates, updateService)
+	s.route("POST "+updates+"/multi-ecosystem-groups/{group_name}", updateService)
+	s.route("GET "+updates+"/{update_job_id}", updateService)
+
 	// Alerts
 	s.route("GET /api/v3/repos/{owner}/{repo}/dependabot/alerts",
 		s.requirePerm(store.ScopeSecurityEvents, store.PermRead, s.handleListDependabotAlerts))
@@ -65,6 +71,13 @@ func (s *Server) registerGHDependabotRoutes() {
 		s.requireOrgAdmin(store.ScopeOrgAdministration, store.PermWrite, s.handleUpdateDependabotRepositoryAccess))
 	s.route("PUT /api/v3/orgs/{org}/dependabot/repository-access/default-level",
 		s.requireOrgAdmin(store.ScopeOrgAdministration, store.PermWrite, s.handleSetDependabotRepositoryAccessDefaultLevel))
+}
+
+func (s *Server) handleDependabotVersionUpdate(w http.ResponseWriter, r *http.Request) {
+	if s.repoFromRequest(w, r, repoAccessWrite) == nil {
+		return
+	}
+	writeGHError(w, http.StatusServiceUnavailable, "Dependabot version update service is unavailable")
 }
 
 // alerts

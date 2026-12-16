@@ -32483,7 +32483,9 @@
       "responses": {
         "documented_statuses": [
           "200",
+          "400",
           "404",
+          "422",
           "503"
         ],
         "redirect_statuses": []
@@ -51822,6 +51824,204 @@
         "documented": false,
         "headers": []
       },
+      "method": "POST",
+      "mutation_obligations": {
+        "failure_atomicity_review": true,
+        "persistence_reload_review": true,
+        "state_changing": true,
+        "webhook_actions_event_review": true
+      },
+      "operation_id": "dependabot/trigger-version-update",
+      "pagination": {
+        "parameters": [],
+        "required": false
+      },
+      "path": "/repos/{owner}/{repo}/dependabot/updates",
+      "request": {
+        "body": {
+          "media_types": {
+            "application/json": {
+              "properties": {
+                "directory": {
+                  "type": "string"
+                },
+                "package_ecosystem": {
+                  "type": "string"
+                },
+                "target_branch": {
+                  "type": "string"
+                }
+              },
+              "required_fields": [
+                "directory",
+                "package_ecosystem"
+              ],
+              "type": "object"
+            }
+          },
+          "required": true
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "owner",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "path",
+            "name": "repo",
+            "required": true,
+            "type": "string"
+          }
+        ]
+      },
+      "responses": {
+        "documented_statuses": [
+          "200",
+          "201",
+          "202",
+          "401",
+          "403",
+          "404",
+          "422",
+          "429",
+          "503"
+        ],
+        "redirect_statuses": []
+      }
+    },
+    {
+      "authorization": {
+        "alternatives": [],
+        "public": true
+      },
+      "conditional_requests": {
+        "documented": false,
+        "headers": []
+      },
+      "method": "POST",
+      "mutation_obligations": {
+        "failure_atomicity_review": true,
+        "persistence_reload_review": true,
+        "state_changing": true,
+        "webhook_actions_event_review": true
+      },
+      "operation_id": "dependabot/trigger-multi-ecosystem-group-update",
+      "pagination": {
+        "parameters": [],
+        "required": false
+      },
+      "path": "/repos/{owner}/{repo}/dependabot/updates/multi-ecosystem-groups/{group_name}",
+      "request": {
+        "body": {
+          "media_types": {},
+          "required": false
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_name",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "path",
+            "name": "owner",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "path",
+            "name": "repo",
+            "required": true,
+            "type": "string"
+          }
+        ]
+      },
+      "responses": {
+        "documented_statuses": [
+          "200",
+          "201",
+          "202",
+          "401",
+          "403",
+          "404",
+          "422",
+          "429",
+          "503"
+        ],
+        "redirect_statuses": []
+      }
+    },
+    {
+      "authorization": {
+        "alternatives": [],
+        "public": true
+      },
+      "conditional_requests": {
+        "documented": false,
+        "headers": []
+      },
+      "method": "GET",
+      "mutation_obligations": {
+        "failure_atomicity_review": false,
+        "persistence_reload_review": false,
+        "state_changing": false,
+        "webhook_actions_event_review": false
+      },
+      "operation_id": "dependabot/get-update-job",
+      "pagination": {
+        "parameters": [],
+        "required": false
+      },
+      "path": "/repos/{owner}/{repo}/dependabot/updates/{update_job_id}",
+      "request": {
+        "body": {
+          "media_types": {},
+          "required": false
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "owner",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "path",
+            "name": "repo",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "path",
+            "name": "update_job_id",
+            "required": true,
+            "type": "integer"
+          }
+        ]
+      },
+      "responses": {
+        "documented_statuses": [
+          "200",
+          "401",
+          "403",
+          "404",
+          "503"
+        ],
+        "redirect_statuses": []
+      }
+    },
+    {
+      "authorization": {
+        "alternatives": [],
+        "public": true
+      },
+      "conditional_requests": {
+        "documented": false,
+        "headers": []
+      },
       "method": "GET",
       "mutation_obligations": {
         "failure_atomicity_review": false,
@@ -69505,7 +69705,9 @@
       "responses": {
         "documented_statuses": [
           "200",
+          "400",
           "404",
+          "422",
           "503"
         ],
         "redirect_statuses": []
@@ -69570,6 +69772,7 @@
         "documented_statuses": [
           "200",
           "304",
+          "400",
           "404",
           "503"
         ],
@@ -69746,6 +69949,7 @@
       "responses": {
         "documented_statuses": [
           "200",
+          "400",
           "404",
           "503"
         ],
@@ -85188,13 +85392,13 @@
   ],
   "schema_version": 1,
   "source": "third_party/github-openapi.json.gz",
-  "source_sha256": "7b21b7fb38bddd1c6aecd55e0227b389ea40d17bab873af2d25eff676d03a560",
+  "source_sha256": "0b159ecc4315df212d7f805a49dc087d92c3e599c3d7f42e8ed991dc3dfcd39e",
   "summary": {
-    "operations": 1301,
-    "state_changing": 627,
+    "operations": 1304,
+    "state_changing": 629,
     "with_conditional_requests": 0,
     "with_pagination": 291,
-    "with_request_body": 377,
-    "with_required_body": 309
+    "with_request_body": 378,
+    "with_required_body": 310
   }
 }

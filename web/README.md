@@ -55,6 +55,13 @@ Operations (`/ui/admin*`) — bleephub-server surfaces with no github.com equiva
 - `bun run test:e2e` — Playwright tests.
 - `bun run typecheck` — `tsc --noEmit`.
 
+The GitHub Pages site uses a separate build. From `web/`, `bun run build:pages`
+builds the showcase, `/demo/` and `/storybook/` into `dist-pages/`.
+`bun run storybook` opens the design catalog for development.
+The demo renders the production Issues and Actions pages against browser-local
+fixtures. Tour steps restore their own checkpoint, so Next, Previous and
+Replay work even after visitors edit the sample data.
+
 The package `Makefile` wraps these as `make build` / `run` / `preview` / `test` / `lint` / `clean`.
 
 ## See also

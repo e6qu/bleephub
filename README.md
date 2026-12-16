@@ -9,6 +9,8 @@ Bleephub is a faithful, self-contained Go reimplementation of GitHub Enterprise'
 | [`actions/runner`](https://github.com/actions/runner) | v2.319+ | The runner-server `/_apis/` protocol, end to end. |
 | [Smart-HTTP git](https://git-scm.com/docs/http-protocol) | git 2.40+ | `git clone` / `git push`; used by `actions/checkout`. |
 
+The [project showcase](https://e6qu.github.io/bleephub/) includes a [guided demo](https://e6qu.github.io/bleephub/demo/) and a [Storybook catalog](https://e6qu.github.io/bleephub/storybook/).
+
 ## What it implements
 
 Essentially all of GitHub's server-side surface: the REST and GraphQL APIs, the Actions runner protocol and a real workflow engine (including the merge queue and scheduled workflows), smart-HTTP and SSH git, webhooks, GitHub Apps and OAuth Apps, Packages and the container registry, Pages, code scanning and CodeQL, artifact attestations, deployments and environments, and organization/team administration. Sign-in supports token, OpenID Connect, and SAML 2.0, with SCIM provisioning at organization and enterprise scope. The exact parity boundary — per route and per field — is audited in [`specs/BLEEPHUB_GITHUB_API_PARITY.md`](specs/BLEEPHUB_GITHUB_API_PARITY.md), and [`BUGS.md`](BUGS.md) records the audited non-defects (findings whose premise is wrong).

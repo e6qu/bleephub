@@ -10,7 +10,16 @@ const config: KnipConfig = {
       // Both are launched out-of-band by shell, so nothing imports them and
       // knip cannot reach them from the Playwright config: the receiver by
       // e2e/start-server.sh, the SSO driver by scripts/test-shauth-sso.sh.
-      entry: ["e2e/webhook-receiver.ts", "e2e/shauth-sso.mjs"],
+      entry: [
+        "e2e/webhook-receiver.ts",
+        "e2e/shauth-sso.mjs",
+        "site/showcase.tsx",
+        "site/demo/main.tsx",
+        "site/smoke.mjs",
+        "site/stories/*.stories.tsx",
+        "site/vite.storybook.config.ts",
+        "vite.pages.config.ts",
+      ],
     },
     // @bleephub/ui-core is a component library: the package `exports` map (the
     // src/*/index.ts barrels) IS its public contract, so knip is left to treat

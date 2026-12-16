@@ -12,8 +12,8 @@ set -euo pipefail
 # github/rest-api-description commit that the vendored copy comes from,
 # and the SHA-256 of descriptions/api.github.com/api.github.com.json at
 # that commit.
-PIN_COMMIT="20610305f96526d878f9569d1ce1e009dad264f1"
-PIN_SHA256="f7eb42064fbf6490cc08ab6598773217af2b4d2b5d9055ab1112c763faf3e8f3"
+PIN_COMMIT="76c08e16301ac89683775fa478bd3ce75b15fb96"
+PIN_SHA256="cc54084922b85d95ea2415463f22caf84dc7cd54c7aaa9f515a6a0b3571dfc19"
 
 usage() {
   cat >&2 <<'USAGE'
@@ -69,8 +69,8 @@ URL="https://raw.githubusercontent.com/github/rest-api-description/$PIN_COMMIT/$
 # gh_api_definition_test.go can check a citation instead of trusting a comment.
 # Each is pinned by SHA-256 at PIN_COMMIT.
 EXTRA_DESCRIPTIONS=(
-  "ghec:6cc1df719c204a18f18ae08e81ac96df3376eb4a9fd451c38ea62fbb5d7bcde0"
-  "ghes-3.21:002bada542bb085d388d828785eed5a14af0f1f82e3b7a8ff44d6ba0864b8862"
+  "ghec:1bd2e27828c6b1c20cde1b40813c1a68b2f7cf4e45a568f022a548acbc963703"
+  "ghes-3.21:3f24c715cea216ca7445cd41a1b0a1d010e9b4fb392e62e90f5b8023441c1531"
   "ghes-3.13:c7a706c67b51c7317bd02b17d83972cdfb269cfde6257cc09062d9c38a950bf8"
   "ghes-3.7:15db3fa0759b86138c21a21dafe4f796bf07665c13eca455e5a7b574fe6eb8a0"
   "ghes-2.22:629f829cc1bbcba9785b2bcca4d0cec9119c963a20690fa550513cf209f777e6"
