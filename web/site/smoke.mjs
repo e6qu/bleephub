@@ -44,7 +44,7 @@ try {
   await page.getByRole("button", { name: "Replay step", exact: true }).click();
   await expect(report).toBeVisible();
   await page.getByRole("button", { name: "Inspect a workflow run" }).click();
-  await expect(page.getByRole("button", { name: "test", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /CI #81/ })).toBeVisible();
   await expect(page.getByText("$ go test ./...")).toBeVisible();
   await expect(page.getByRole("status").filter({ hasText: "Step ready" })).toBeVisible();
   await page.getByRole("link", { name: "Back to showcase" }).click();
