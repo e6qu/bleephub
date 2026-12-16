@@ -89,14 +89,15 @@ func TestSecretScanning_OrgAlertFilters(t *testing.T) {
 		t.Fatalf("resolution=used_in_tests = %d alerts, want 1", len(list))
 	}
 
-	// An unknown filter value is accepted (200) and matches nothing, per GitHub.
+	// The current contract rejects invalid state values before filtering.
 	w = pagedJSONRequest(t, s, "GET", base+"?state=does-not-exist", token, nil)
-	if w.Code != http.StatusOK {
-		t.Fatalf("unknown state = %d, want 200", w.Code)
+	if w.Code != http.StatusBadRequest {
+		t.Fatalf("unknown state = %d, want 400", w.Code)
 	}
-	list = mustDecodeJSONList(t, w.Body.Bytes())
-	if len(list) != 0 {
-		t.Fatalf("unknown state = %d alerts, want 0", len(list))
+
+	w = pagedJSONRequest(t, s, "GET", base+"?secret_type=aws_access_key_id&exclude_secret_types=aws_access_key_id", token, nil)
+	if w.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("conflicting type filters = %d, want 422", w.Code)
 	}
 }
 
