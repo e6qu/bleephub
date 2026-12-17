@@ -41,9 +41,13 @@ func decodeAIScanUpdate(w http.ResponseWriter, r *http.Request, repository bool)
 	}
 	for name, raw := range body {
 		value := fields[name]
-		if value == nil || json.Unmarshal(raw, value) != nil ||
+		if value == nil {
+			store.WriteGHValidationError(w, "CodeScanningAIScan", "settings", "invalid")
+			return patch, false
+		}
+		if json.Unmarshal(raw, value) != nil ||
 			(*value != store.CodeScanningAIScanEnabled && *value != store.CodeScanningAIScanDisabled) {
-			writeGHValidationErrorSimple(w, "Expected a supported AI Scan setting with value enabled or disabled")
+			store.WriteGHValidationError(w, "CodeScanningAIScan", name, "invalid")
 			return patch, false
 		}
 	}
