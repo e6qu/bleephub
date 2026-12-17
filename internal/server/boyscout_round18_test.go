@@ -66,8 +66,8 @@ func TestLastOrgOwnerGuard(t *testing.T) {
 
 	resp = s.delete(t, "/api/v3/orgs/guarded/members/admin", defaultToken)
 	resp.Body.Close()
-	if resp.StatusCode != http.StatusForbidden {
-		t.Fatalf("removing the last owner = %d, want 403", resp.StatusCode)
+	if resp.StatusCode != http.StatusConflict {
+		t.Fatalf("removing the last owner = %d, want 409", resp.StatusCode)
 	}
 
 	resp = s.put(t, "/api/v3/orgs/guarded/memberships/admin", defaultToken, map[string]interface{}{"role": "member"})

@@ -38,7 +38,10 @@ type Repo struct {
 
 	DependabotRunner DependabotRunnerSettings `json:"dependabot_runner,omitzero"`
 
-	CodeScanningAIScan        string     `json:"code_scanning_ai_scan,omitempty"`
+	CodeScanningAIScan           string `json:"code_scanning_ai_scan,omitempty"`
+	CodeScanningRepositoryAIScan string `json:"code_scanning_repository_ai_scan,omitempty"`
+	CodeScanningScheduledAIScan  string `json:"code_scanning_scheduled_ai_scan,omitempty"`
+
 	Private                   bool       `json:"private"`
 	Fork                      bool       `json:"fork"`
 	Archived                  bool       `json:"archived"`
@@ -257,6 +260,11 @@ func (st *Store) UpdateRepo(owner, name string, fn func(*Repo)) bool {
 	if current == nil {
 		return false
 	}
+	st.updateRepoLocked(current, fn)
+	return true
+}
+
+func (st *Store) updateRepoLocked(current *Repo, fn func(*Repo)) {
 	// Write under the canonical key even if the caller used different casing.
 	repoKey := current.FullName
 	repo := cloneRepo(current)
@@ -269,7 +277,6 @@ func (st *Store) UpdateRepo(owner, name string, fn func(*Repo)) bool {
 	}
 	st.Repos[repo.ID] = repo
 	st.ReposByName[repoKey] = repo
-	return true
 }
 
 // ForkRepo forks sourceRepo under owner, copying git storage and recording

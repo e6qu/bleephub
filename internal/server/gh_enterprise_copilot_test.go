@@ -2,8 +2,11 @@ package bleephub
 
 import (
 	"net/http"
+	"slices"
 	"testing"
 	"time"
+
+	"github.com/e6qu/bleephub/internal/store"
 )
 
 func TestEnterpriseCopilotCodingAgentPolicy(t *testing.T) {
@@ -68,6 +71,56 @@ func TestEnterpriseCopilotCodingAgentPolicy(t *testing.T) {
 	resp.Body.Close()
 	if resp.StatusCode != http.StatusForbidden {
 		t.Fatalf("non-owner set policy: got %d, want 403", resp.StatusCode)
+	}
+}
+
+func TestEnterpriseCopilotInTheCloudPolicy(t *testing.T) {
+	t.Parallel()
+	s := newIsolatedServer(t)
+	const policy = enterpriseAPI + "/copilot/policies/copilot_in_the_cloud"
+	const organizations = policy + "/organizations"
+	admin := s.store.LookupUserByLogin("admin")
+	writer := s.store.CreateToken(admin.ID, "copilot").Value
+	billing := s.store.CreateToken(admin.ID, "manage_billing:copilot").Value
+	state := map[string]string{"policy_state": "enabled_for_selected_orgs"}
+	expectStatus(t, s.put(t, policy, "", state), http.StatusUnauthorized, "anonymous policy write")
+	expectStatus(t, s.put(t, policy, billing, state), http.StatusForbidden, "billing-only policy write")
+	expectStatus(t, s.put(t, policy, writer, state), http.StatusNoContent, "scoped owner policy write")
+
+	for _, login := range []string{"cloud-explicit", "cloud-matched", "cloud-default", "cloud-disabled"} {
+		s.createOrg(t, login)
+	}
+	const properties = enterpriseAPI + "/org-properties"
+	expectStatus(t, s.put(t, properties+"/schema/department", defaultToken, map[string]any{
+		"value_type": "multi_select", "allowed_values": []string{"security", "engineering"}, "default_value": []string{"security"},
+	}), http.StatusOK, "define the department property")
+	expectStatus(t, s.patch(t, properties+"/values", defaultToken, map[string]any{
+		"organization_logins": []string{"cloud-matched", "cloud-disabled"},
+		"properties":          []store.CustomPropertyValuePayload{{PropertyName: "department", Value: []string{"security", "engineering"}}},
+	}), http.StatusNoContent, "assign explicit department values")
+	disabled := store.CopilotSeatsDisabled
+	if _, err := s.store.CopilotPolicies.SetCopilotOrgPolicy("cloud-disabled", store.CopilotOrgPolicyUpdate{SeatManagementSetting: &disabled}, fixedTestTime); err != nil {
+		t.Fatal(err)
+	}
+	selection := func() []string {
+		s.store.Mu.RLock()
+		defer s.store.Mu.RUnlock()
+		return slices.Clone(s.store.EnterpriseSettings.CopilotCodingAgentOrgs)
+	}
+	filters := []store.CopilotOrgPropertyFilter{{PropertyName: "department", Values: []string{"security"}}}
+	update := map[string]any{"organizations": []string{"cloud-explicit", "cloud-disabled"}, "custom_properties": filters}
+	expectStatus(t, s.post(t, organizations, writer, update), http.StatusUnprocessableEntity, "one ineligible explicit organization")
+	if got := selection(); len(got) != 0 {
+		t.Fatalf("invalid selection partially applied: %v", got)
+	}
+	update["organizations"] = []string{"CLOUD-EXPLICIT"}
+	expectStatus(t, s.post(t, organizations, writer, update), http.StatusNoContent, "explicit login and property matches")
+	if got := selection(); !slices.Equal(got, []string{"cloud-explicit", "cloud-matched"}) {
+		t.Fatalf("unexpected selection: %v", got)
+	}
+	expectStatus(t, s.do(t, http.MethodDelete, organizations, writer, map[string]any{"custom_properties": filters}), http.StatusNoContent, "remove property matches")
+	if got := selection(); !slices.Equal(got, []string{"cloud-explicit"}) {
+		t.Fatalf("unexpected selection after removal: %v", got)
 	}
 }
 

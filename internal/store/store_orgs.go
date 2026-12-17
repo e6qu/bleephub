@@ -655,6 +655,10 @@ func (st *Store) listOrgsByUserLocked(userID int, publicOnly bool) []*Org {
 func (st *Store) CountActiveOrgOwners(orgID int) int {
 	st.Mu.RLock()
 	defer st.Mu.RUnlock()
+	return st.countActiveOrgOwnersLocked(orgID)
+}
+
+func (st *Store) countActiveOrgOwnersLocked(orgID int) int {
 	n := 0
 	for _, m := range st.Memberships {
 		if m.OrgID == orgID && m.State == MembershipStateActive && m.Role == OrgRoleAdmin {
@@ -788,11 +792,26 @@ func (st *Store) GetMembership(orgLogin string, userID int) *Membership {
 func (st *Store) RemoveMembership(orgLogin string, userID int) bool {
 	st.Mu.Lock()
 	defer st.Mu.Unlock()
+	membership, _ := st.removeMembershipLocked(orgLogin, userID, false)
+	return membership != nil
+}
 
+// RemoveMembershipKeepingOwner refuses to remove the last active owner.
+func (st *Store) RemoveMembershipKeepingOwner(orgLogin string, userID int) (membership *Membership, lastOwner bool) {
+	st.Mu.Lock()
+	defer st.Mu.Unlock()
+	return st.removeMembershipLocked(orgLogin, userID, true)
+}
+
+func (st *Store) removeMembershipLocked(orgLogin string, userID int, keepOwner bool) (*Membership, bool) {
 	orgLogin = st.canonicalOrgLoginLocked(orgLogin)
 	key := MembershipKey(orgLogin, userID)
-	if _, ok := st.Memberships[key]; !ok {
-		return false
+	membership := st.Memberships[key]
+	if membership == nil {
+		return nil, false
+	}
+	if keepOwner && membership.State == MembershipStateActive && membership.Role == OrgRoleAdmin && st.countActiveOrgOwnersLocked(membership.OrgID) <= 1 {
+		return nil, true
 	}
 	// One transaction: the membership removal and every team it drops the user
 	// from commit together, so a crash cannot leave the user out of the org yet
@@ -823,7 +842,8 @@ func (st *Store) RemoveMembership(orgLogin string, userID int) bool {
 		panic(&PersistenceFailure{Op: "batch", Bucket: "memberships", Err: err})
 	}
 
-	return true
+	removed := *membership
+	return &removed, false
 }
 
 // ListOrgMembers returns all active members of an org.

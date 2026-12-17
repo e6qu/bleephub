@@ -1,6 +1,8 @@
 package store
 
 import (
+	"errors"
+	"slices"
 	"sort"
 	"strconv"
 	"time"
@@ -873,37 +875,98 @@ func (st *Store) SetEnterpriseCopilotCodingAgentPolicy(policyState string) {
 func (st *Store) AddEnterpriseCopilotCodingAgentOrgs(logins []string) {
 	st.Mu.Lock()
 	defer st.Mu.Unlock()
-	set := map[string]bool{}
-	for _, l := range st.EnterpriseSettings.CopilotCodingAgentOrgs {
-		set[l] = true
-	}
-	for _, l := range logins {
-		set[l] = true
-	}
-	out := make([]string, 0, len(set))
-	for l := range set {
-		out = append(out, l)
-	}
-	sort.Strings(out)
-	st.EnterpriseSettings.CopilotCodingAgentOrgs = out
-	st.PersistEnterpriseSettings()
+	st.updateEnterpriseCopilotOrgsLocked(logins, true)
 }
 
-// RemoveEnterpriseCopilotCodingAgentOrgs disables the Copilot coding agent
-// for the given organization logins.
-func (st *Store) RemoveEnterpriseCopilotCodingAgentOrgs(logins []string) {
+type CopilotOrgPropertyFilter struct {
+	PropertyName string   `json:"property_name"`
+	Values       []string `json:"values"`
+}
+
+var (
+	ErrCopilotPolicyRequiresSelectedOrgs = errors.New("the enterprise policy must be set to enabled_for_selected_orgs")
+	ErrCopilotOrgIneligible              = errors.New("every listed organization must exist and have Copilot enabled")
+)
+
+// SelectEnterpriseCopilotOrgs resolves and applies one selection atomically.
+// Older coding_agent endpoints ignore ineligible logins. Cloud endpoints fail
+// the whole request in that case.
+func (st *Store) SelectEnterpriseCopilotOrgs(logins []string, filters []CopilotOrgPropertyFilter, add, strict bool) error {
 	st.Mu.Lock()
 	defer st.Mu.Unlock()
-	drop := map[string]bool{}
-	for _, l := range logins {
-		drop[l] = true
+	if st.EnterpriseSettings.CopilotCodingAgentPolicy != "enabled_for_selected_orgs" {
+		return ErrCopilotPolicyRequiresSelectedOrgs
 	}
-	kept := st.EnterpriseSettings.CopilotCodingAgentOrgs[:0]
-	for _, l := range st.EnterpriseSettings.CopilotCodingAgentOrgs {
-		if !drop[l] {
-			kept = append(kept, l)
+	eligible := func(org *Org) bool {
+		if org == nil {
+			return false
+		}
+		seatSetting := st.CopilotPolicies.GetCopilotOrgPolicy(org.Login).SeatManagementSetting
+		return seatSetting == CopilotSeatsAssignAll || seatSetting == CopilotSeatsAssignSelected
+	}
+	selected := make([]string, 0, len(logins))
+	for _, login := range logins {
+		org := st.OrgByLoginLocked(login)
+		if eligible(org) {
+			selected = append(selected, org.Login)
+		} else if strict {
+			return ErrCopilotOrgIneligible
 		}
 	}
-	st.EnterpriseSettings.CopilotCodingAgentOrgs = kept
+	if len(filters) != 0 {
+		for login, values := range st.EnterpriseSettings.OrganizationPropertyValues {
+			for _, filter := range filters {
+				if matchesCopilotOrgProperty(values[filter.PropertyName], filter.Values) && eligible(st.OrgsByLogin[login]) {
+					selected = append(selected, login)
+					break
+				}
+			}
+		}
+	}
+	st.updateEnterpriseCopilotOrgsLocked(selected, add)
+	return nil
+}
+
+func matchesCopilotOrgProperty(value any, accepted []string) bool {
+	switch v := value.(type) {
+	case string:
+		return slices.Contains(accepted, v)
+	case []string:
+		for _, item := range v {
+			if slices.Contains(accepted, item) {
+				return true
+			}
+		}
+	case []any:
+		for _, item := range v {
+			if text, ok := item.(string); ok && slices.Contains(accepted, text) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func (st *Store) updateEnterpriseCopilotOrgsLocked(logins []string, add bool) {
+	set := make(map[string]bool, len(st.EnterpriseSettings.CopilotCodingAgentOrgs))
+	for _, login := range st.EnterpriseSettings.CopilotCodingAgentOrgs {
+		set[login] = true
+	}
+	for _, login := range logins {
+		if add {
+			set[login] = true
+		} else {
+			delete(set, login)
+		}
+	}
+	selection := make([]string, 0, len(set))
+	for login := range set {
+		selection = append(selection, login)
+	}
+	sort.Strings(selection)
+	if slices.Equal(selection, st.EnterpriseSettings.CopilotCodingAgentOrgs) {
+		return
+	}
+	st.EnterpriseSettings.CopilotCodingAgentOrgs = selection
 	st.PersistEnterpriseSettings()
 }

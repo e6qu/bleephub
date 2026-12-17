@@ -24,26 +24,30 @@ func (s *Server) registerGHCodeScanningAIScanRoutes() {
 	s.route("PATCH /api/v3/orgs/{org}/code-scanning/ai-scan", s.orgGated(s.handleUpdateOrgCodeScanningAIScan))
 }
 
-// decodeAIScanUpdate reads the update body. The schema allows `pr_scan` and
-// nothing else, and requires at least one member, so an empty object and an
-// unknown member are both refused rather than accepted as a no-op.
-func decodeAIScanUpdate(w http.ResponseWriter, r *http.Request) (string, bool) {
+func decodeAIScanUpdate(w http.ResponseWriter, r *http.Request, repository bool) (store.RepoAIScanSettings, bool) {
+	var patch store.RepoAIScanSettings
 	var body map[string]json.RawMessage
 	if !decodeJSONBody(w, r, &body) {
-		return "", false
+		return patch, false
 	}
-	raw, present := body["pr_scan"]
-	if !present || len(body) != 1 {
+	if len(body) == 0 {
 		store.WriteGHValidationError(w, "CodeScanningAIScan", "pr_scan", "missing_field")
-		return "", false
+		return patch, false
 	}
-	var value string
-	if err := json.Unmarshal(raw, &value); err != nil ||
-		(value != store.CodeScanningAIScanEnabled && value != store.CodeScanningAIScanDisabled) {
-		store.WriteGHValidationError(w, "CodeScanningAIScan", "pr_scan", "invalid")
-		return "", false
+	fields := map[string]*string{"pr_scan": &patch.PullRequest}
+	if repository {
+		fields["repository_scan"] = &patch.Repository
+		fields["scheduled_repository_scan"] = &patch.Scheduled
 	}
-	return value, true
+	for name, raw := range body {
+		value := fields[name]
+		if value == nil || json.Unmarshal(raw, value) != nil ||
+			(*value != store.CodeScanningAIScanEnabled && *value != store.CodeScanningAIScanDisabled) {
+			writeGHValidationErrorSimple(w, "Expected a supported AI Scan setting with value enabled or disabled")
+			return patch, false
+		}
+	}
+	return patch, true
 }
 
 // viewerManagesOrgSecurity reports whether the caller is an owner of the
@@ -90,11 +94,11 @@ func (s *Server) handleUpdateOrgCodeScanningAIScan(w http.ResponseWriter, r *htt
 	if !s.requireOrgSecurityManager(w, r, org) {
 		return
 	}
-	value, ok := decodeAIScanUpdate(w, r)
+	patch, ok := decodeAIScanUpdate(w, r, false)
 	if !ok {
 		return
 	}
-	if !s.store.UpdateOrg(org, func(o *store.Org) { o.CodeScanningAIScan = value }) {
+	if !s.store.UpdateOrg(org, func(o *store.Org) { o.CodeScanningAIScan = patch.PullRequest }) {
 		writeGHError(w, http.StatusNotFound, "Not Found")
 		return
 	}
@@ -106,8 +110,12 @@ func (s *Server) handleGetRepoCodeScanningAIScan(w http.ResponseWriter, r *http.
 	if repo == nil {
 		return
 	}
-	setting, _ := s.store.RepoCodeScanningAIScan(repo)
-	writeJSON(w, http.StatusOK, map[string]interface{}{"pr_scan": setting})
+	settings, ok := s.store.RepoCodeScanningAIScan(repo.ID)
+	if !ok {
+		writeGHError(w, http.StatusNotFound, "Not Found")
+		return
+	}
+	writeJSON(w, http.StatusOK, settings)
 }
 
 func (s *Server) handleUpdateRepoCodeScanningAIScan(w http.ResponseWriter, r *http.Request) {
@@ -115,20 +123,19 @@ func (s *Server) handleUpdateRepoCodeScanningAIScan(w http.ResponseWriter, r *ht
 	if repo == nil {
 		return
 	}
-	value, ok := decodeAIScanUpdate(w, r)
+	patch, ok := decodeAIScanUpdate(w, r, true)
 	if !ok {
 		return
 	}
-	if _, disabledByOrg := s.store.RepoCodeScanningAIScan(repo); disabledByOrg && value == store.CodeScanningAIScanEnabled {
-		writeGHValidationErrorMessage(w, "CodeScanningAIScan", "pr_scan", "invalid",
-			"AI Scan is disabled by the organization and cannot be enabled for this repository.")
-		return
-	}
-	owner, name := splitRepoFull(repo.FullName)
-	if !s.store.UpdateRepo(owner, name, func(stored *store.Repo) { stored.CodeScanningAIScan = value }) {
+	settings, err := s.store.UpdateRepoCodeScanningAIScan(repo.ID, patch)
+	switch err {
+	case nil:
+		writeJSON(w, http.StatusOK, settings)
+	case store.ErrOrgDisallowsPRAIScan:
+		writeGHValidationErrorMessage(w, "CodeScanningAIScan", "pr_scan", "invalid", err.Error())
+	case store.ErrScheduledAIScanRequiresRepositoryScan:
+		writeGHValidationErrorMessage(w, "CodeScanningAIScan", "scheduled_repository_scan", "invalid", err.Error())
+	default:
 		writeGHError(w, http.StatusNotFound, "Not Found")
-		return
 	}
-	setting, _ := s.store.RepoCodeScanningAIScan(repo)
-	writeJSON(w, http.StatusOK, map[string]interface{}{"pr_scan": setting})
 }

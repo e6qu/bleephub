@@ -1614,6 +1614,45 @@
         ]
       },
       {
+        "method": "PUT",
+        "operation_id": "copilot/set-enterprise-copilot-in-the-cloud-policy",
+        "path": "/enterprises/{enterprise}/copilot/policies/copilot_in_the_cloud",
+        "statuses": [
+          "204",
+          "400",
+          "401",
+          "403",
+          "404",
+          "422"
+        ]
+      },
+      {
+        "method": "DELETE",
+        "operation_id": "copilot/remove-organizations-from-enterprise-copilot-in-the-cloud-policy",
+        "path": "/enterprises/{enterprise}/copilot/policies/copilot_in_the_cloud/organizations",
+        "statuses": [
+          "204",
+          "400",
+          "401",
+          "403",
+          "404",
+          "422"
+        ]
+      },
+      {
+        "method": "POST",
+        "operation_id": "copilot/add-organizations-to-enterprise-copilot-in-the-cloud-policy",
+        "path": "/enterprises/{enterprise}/copilot/policies/copilot_in_the_cloud/organizations",
+        "statuses": [
+          "204",
+          "400",
+          "401",
+          "403",
+          "404",
+          "422"
+        ]
+      },
+      {
         "method": "GET",
         "operation_id": "dependabot/list-alerts-for-enterprise",
         "path": "/enterprises/{enterprise}/dependabot/alerts",
@@ -4821,7 +4860,8 @@
         "path": "/orgs/{org}/members/{username}",
         "statuses": [
           "204",
-          "403"
+          "403",
+          "409"
         ]
       },
       {
@@ -4893,7 +4933,8 @@
         "statuses": [
           "204",
           "403",
-          "404"
+          "404",
+          "409"
         ]
       },
       {
@@ -13723,7 +13764,7 @@
           "represented_operations": 1190
         },
         "ghec": {
-          "documented_operations": 1605,
+          "documented_operations": 1608,
           "missing_operations": [
             "DELETE /enterprises/{}/actions/policies/{}",
             "DELETE /enterprises/{}/credential-authorizations",
@@ -13767,7 +13808,7 @@
             "PUT /enterprises/{}/actions/policies/{}",
             "PUT /enterprises/{}/license-compliance/policies/{}"
           ],
-          "represented_operations": 1564
+          "represented_operations": 1567
         },
         "ghes-2.22": {
           "documented_operations": 642,
@@ -14305,10 +14346,16 @@
         "source": "internal/server/gh_enterprise_copilot_v2.go"
       },
       {
-        "line": 13,
+        "line": 0,
         "method": "DELETE",
         "path": "/api/v3/enterprises/{enterprise}/copilot/policies/coding_agent/organizations",
-        "source": "internal/server/gh_enterprise_copilot.go"
+        "source": "runtime route table (programmatic registration)"
+      },
+      {
+        "line": 0,
+        "method": "DELETE",
+        "path": "/api/v3/enterprises/{enterprise}/copilot/policies/copilot_in_the_cloud/organizations",
+        "source": "runtime route table (programmatic registration)"
       },
       {
         "line": 35,
@@ -16327,37 +16374,37 @@
         "source": "internal/server/gh_enterprise_copilot_v2.go"
       },
       {
-        "line": 15,
+        "line": 24,
         "method": "GET",
         "path": "/api/v3/enterprises/{enterprise}/copilot/metrics/reports/enterprise-1-day",
         "source": "internal/server/gh_enterprise_copilot.go"
       },
       {
-        "line": 16,
+        "line": 25,
         "method": "GET",
         "path": "/api/v3/enterprises/{enterprise}/copilot/metrics/reports/enterprise-28-day/latest",
         "source": "internal/server/gh_enterprise_copilot.go"
       },
       {
-        "line": 19,
+        "line": 28,
         "method": "GET",
         "path": "/api/v3/enterprises/{enterprise}/copilot/metrics/reports/repos-1-day",
         "source": "internal/server/gh_enterprise_copilot.go"
       },
       {
-        "line": 17,
+        "line": 26,
         "method": "GET",
         "path": "/api/v3/enterprises/{enterprise}/copilot/metrics/reports/user-teams-1-day",
         "source": "internal/server/gh_enterprise_copilot.go"
       },
       {
-        "line": 18,
+        "line": 27,
         "method": "GET",
         "path": "/api/v3/enterprises/{enterprise}/copilot/metrics/reports/users-1-day",
         "source": "internal/server/gh_enterprise_copilot.go"
       },
       {
-        "line": 20,
+        "line": 29,
         "method": "GET",
         "path": "/api/v3/enterprises/{enterprise}/copilot/metrics/reports/users-28-day/latest",
         "source": "internal/server/gh_enterprise_copilot.go"
@@ -21601,10 +21648,16 @@
         "source": "internal/server/gh_enterprise_copilot_v2.go"
       },
       {
-        "line": 12,
+        "line": 0,
         "method": "POST",
         "path": "/api/v3/enterprises/{enterprise}/copilot/policies/coding_agent/organizations",
-        "source": "internal/server/gh_enterprise_copilot.go"
+        "source": "runtime route table (programmatic registration)"
+      },
+      {
+        "line": 0,
+        "method": "POST",
+        "path": "/api/v3/enterprises/{enterprise}/copilot/policies/copilot_in_the_cloud/organizations",
+        "source": "runtime route table (programmatic registration)"
       },
       {
         "line": 30,
@@ -23101,10 +23154,16 @@
         "source": "runtime route table (programmatic registration)"
       },
       {
-        "line": 11,
+        "line": 0,
         "method": "PUT",
         "path": "/api/v3/enterprises/{enterprise}/copilot/policies/coding_agent",
-        "source": "internal/server/gh_enterprise_copilot.go"
+        "source": "runtime route table (programmatic registration)"
+      },
+      {
+        "line": 0,
+        "method": "PUT",
+        "path": "/api/v3/enterprises/{enterprise}/copilot/policies/copilot_in_the_cloud",
+        "source": "runtime route table (programmatic registration)"
       },
       {
         "line": 14,
@@ -24013,7 +24072,7 @@
         "source": "internal/server/gh_misc_endpoints.go"
       }
     ],
-    "vendored_openapi_sha256": "0b159ecc4315df212d7f805a49dc087d92c3e599c3d7f42e8ed991dc3dfcd39e"
+    "vendored_openapi_sha256": "9da57d560626a51b52c2411b60a384e460cf71e95268ebac2be929e186c36abd"
   },
   "schema_version": 1,
   "sources": {

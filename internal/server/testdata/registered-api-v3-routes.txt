@@ -33,6 +33,7 @@ DELETE /api/v3/enterprises/{enterprise}/copilot/billing/selected_enterprise_team
 DELETE /api/v3/enterprises/{enterprise}/copilot/billing/selected_users
 DELETE /api/v3/enterprises/{enterprise}/copilot/custom-agents/source
 DELETE /api/v3/enterprises/{enterprise}/copilot/policies/coding_agent/organizations
+DELETE /api/v3/enterprises/{enterprise}/copilot/policies/copilot_in_the_cloud/organizations
 DELETE /api/v3/enterprises/{enterprise}/enterprise-roles/teams/{team_slug}
 DELETE /api/v3/enterprises/{enterprise}/enterprise-roles/teams/{team_slug}/{role_id}
 DELETE /api/v3/enterprises/{enterprise}/enterprise-roles/users/{username}
@@ -1249,6 +1250,7 @@ POST /api/v3/enterprises/{enterprise}/code-security/configurations/{configuratio
 POST /api/v3/enterprises/{enterprise}/copilot/billing/selected_enterprise_teams
 POST /api/v3/enterprises/{enterprise}/copilot/billing/selected_users
 POST /api/v3/enterprises/{enterprise}/copilot/policies/coding_agent/organizations
+POST /api/v3/enterprises/{enterprise}/copilot/policies/copilot_in_the_cloud/organizations
 POST /api/v3/enterprises/{enterprise}/credential-authorizations/revoke-all
 POST /api/v3/enterprises/{enterprise}/credential-authorizations/revoke-credential-type
 POST /api/v3/enterprises/{enterprise}/credential-authorizations/{username}/revoke
@@ -1499,6 +1501,7 @@ PUT /api/v3/enterprises/{enterprise}/copilot/content_exclusion
 PUT /api/v3/enterprises/{enterprise}/copilot/custom-agents/source
 PUT /api/v3/enterprises/{enterprise}/copilot/policies/code-review
 PUT /api/v3/enterprises/{enterprise}/copilot/policies/coding_agent
+PUT /api/v3/enterprises/{enterprise}/copilot/policies/copilot_in_the_cloud
 PUT /api/v3/enterprises/{enterprise}/dependabot/repository-access/default-level
 PUT /api/v3/enterprises/{enterprise}/enterprise-roles/teams/{team_slug}/{role_id}
 PUT /api/v3/enterprises/{enterprise}/enterprise-roles/users/{username}/{role_id}
