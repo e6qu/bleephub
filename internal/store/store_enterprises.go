@@ -870,14 +870,6 @@ func (st *Store) SetEnterpriseCopilotCodingAgentPolicy(policyState string) {
 	st.PersistEnterpriseSettings()
 }
 
-// AddEnterpriseCopilotCodingAgentOrgs enables the Copilot coding agent for
-// the given organization logins (idempotent, sorted).
-func (st *Store) AddEnterpriseCopilotCodingAgentOrgs(logins []string) {
-	st.Mu.Lock()
-	defer st.Mu.Unlock()
-	st.updateEnterpriseCopilotOrgsLocked(logins, true)
-}
-
 type CopilotOrgPropertyFilter struct {
 	PropertyName string   `json:"property_name"`
 	Values       []string `json:"values"`
