@@ -85589,7 +85589,7 @@
   ],
   "schema_version": 1,
   "source": "third_party/github-openapi.json.gz",
-  "source_sha256": "9da57d560626a51b52c2411b60a384e460cf71e95268ebac2be929e186c36abd",
+  "source_sha256": "38ae431e14a32527127d351cc6fb57c0f2554953944d25bb5ffda35baaff88a2",
   "summary": {
     "operations": 1307,
     "state_changing": 632,

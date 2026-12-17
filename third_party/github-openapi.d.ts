@@ -53260,6 +53260,83 @@ export interface components {
             repository: components["schemas"]["repository-webhooks"];
             sender: components["schemas"]["simple-user"];
         };
+        /** code_scanning_analysis completed event */
+        "webhook-code-scanning-analysis-completed": {
+            /** @enum {string} */
+            action: "completed";
+            /** @description The completed SARIF upload processing operation. */
+            code_scanning_analysis: {
+                /**
+                 * @description The result of processing the uploaded SARIF file.
+                 * @enum {string}
+                 */
+                conclusion: "success" | "failure";
+                /**
+                 * Format: uuid
+                 * @description The identifier of the uploaded SARIF file. Together with `repository.id`, this value identifies the upload.
+                 * @example 4f8c4b72-21de-4d98-a425-2d825750d4fa
+                 */
+                sarif_id: string;
+                /**
+                 * @description The full Git reference of the code analyzed by the uploaded SARIF file.
+                 * @example refs/heads/main
+                 */
+                ref: string;
+                /**
+                 * @description The SHA of the commit analyzed by the uploaded SARIF file.
+                 * @example 7f3a2e3fd5e1736ddf6f0da15db67c49c35a4921
+                 */
+                commit_sha: string;
+                /** @description The unordered set of distinct tool names in the uploaded SARIF file. If this property is omitted, the tools are unknown. An empty array indicates that the upload authoritatively contained no tools. */
+                tools?: {
+                    /**
+                     * @description The name of a tool represented in the uploaded SARIF file.
+                     * @example CodeQL
+                     */
+                    name: string;
+                }[];
+                /** @description Information about the workflow run that uploaded the SARIF file. This property is omitted for uploads that did not originate from GitHub Actions. */
+                workflow_run?: {
+                    /**
+                     * @description The identifier of the workflow run.
+                     * @example 18004209123
+                     */
+                    id: number;
+                    /**
+                     * @description The attempt number of the workflow run.
+                     * @example 2
+                     */
+                    run_attempt: number;
+                    /**
+                     * @description The identifier of the workflow definition. This can be `null` if the workflow run is no longer available when the event is processed.
+                     * @example 161335
+                     */
+                    workflow_id: number | null;
+                };
+            } & ({
+                /** @enum {string} */
+                conclusion?: "success";
+                /**
+                 * Format: uri
+                 * @description The URL for retrieving code scanning analyses associated with the SARIF upload.
+                 * @example https://api.github.com/repos/octo-org/octo-repo/code-scanning/analyses?sarif_id=4f8c4b72-21de-4d98-a425-2d825750d4fa
+                 */
+                analyses_url: string;
+            } | {
+                /** @enum {string} */
+                conclusion?: "failure";
+                /** @description Information about why processing failed. */
+                failure: {
+                    /** @description Sanitized error messages associated with the failed SARIF processing operation. */
+                    errors?: string[];
+                };
+            });
+            repository?: components["schemas"]["repository-webhooks"];
+            enterprise?: components["schemas"]["enterprise-webhooks"];
+            installation?: components["schemas"]["simple-installation"];
+            organization?: components["schemas"]["organization-simple-webhooks"];
+            sender?: components["schemas"]["simple-user"];
+        };
         /** commit_comment created event */
         "webhook-commit-comment-created": {
             /**
