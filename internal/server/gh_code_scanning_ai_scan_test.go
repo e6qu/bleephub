@@ -77,7 +77,7 @@ func TestAIScanOnAPersonalRepository(t *testing.T) {
 		t.Fatalf("after enabling = %q", got)
 	}
 
-	// The update schema admits `pr_scan` alone, and at least one member.
+	// An update must use supported fields and values.
 	for name, body := range map[string]interface{}{
 		"an empty object":   map[string]string{},
 		"an unknown value":  map[string]string{"pr_scan": "sometimes"},
@@ -94,6 +94,34 @@ func TestAIScanOnAPersonalRepository(t *testing.T) {
 	_, strangerToken := s.newUser(t, "ai-scan-stranger")
 	expectStatus(t, s.get(t, path, strangerToken), http.StatusNotFound, "stranger reads a private repository's setting")
 	expectStatus(t, s.patch(t, path, strangerToken, map[string]string{"pr_scan": "disabled"}), http.StatusNotFound, "stranger changes it")
+}
+
+func TestScheduledRepositoryAIScanRequiresRepositoryScan(t *testing.T) {
+	t.Parallel()
+	s := newIsolatedServer(t)
+	repo := s.store.CreateRepo(s.store.LookupUserByLogin("admin"), "ai-scan-schedule", "", true)
+	path := "/api/v3/repos/" + repo.FullName + "/code-scanning/ai-scan"
+	patch := func(settings map[string]string) *http.Response {
+		return s.patch(t, path, defaultToken, settings)
+	}
+	scheduled := "scheduled_repository_scan"
+	expectStatus(t, patch(map[string]string{scheduled: "enabled", "pr_scan": "enabled"}), http.StatusUnprocessableEntity,
+		"refuse the entire update when full repository scans are disabled")
+	if got := aiScan(t, s.get(t, path, defaultToken)); got != "disabled" {
+		t.Fatalf("refused update changed pull request scans to %q", got)
+	}
+	settings := decodeBody(t, patch(map[string]string{"repository_scan": "enabled", scheduled: "enabled"}), http.StatusOK)
+	if settings["repository_scan"] != "enabled" || settings[scheduled] != "enabled" {
+		t.Fatalf("enabling both settings: %v", settings)
+	}
+	settings = decodeBody(t, patch(map[string]string{"repository_scan": "disabled"}), http.StatusOK)
+	if settings[scheduled] != "disabled" {
+		t.Fatalf("disabling repository scans left the schedule active: %v", settings)
+	}
+	settings = decodeBody(t, patch(map[string]string{"repository_scan": "enabled"}), http.StatusOK)
+	if settings[scheduled] != "disabled" {
+		t.Fatalf("re-enabling repository scans unexpectedly restored the schedule: %v", settings)
+	}
 }
 
 // TestOrganizationAIScanIsForOwnersAndSecurityManagers covers the standings

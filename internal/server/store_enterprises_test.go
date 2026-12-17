@@ -26,6 +26,9 @@ func TestEnterpriseStatePersistenceReload(t *testing.T) {
 	}
 	st1.SeedDefaultUser()
 	admin := st1.UsersByLogin["admin"]
+	if st1.CreateOrg(admin, "reload-org", "Reload Organization", "") == nil {
+		t.Fatal("CreateOrg returned nil")
+	}
 
 	groupID := "62ab9291-fae2-468e-974b-7e45096d5021"
 	team := st1.CreateEnterpriseTeam("Reload Crew", "survives restarts", "selected", &groupID, "notifications_disabled")
@@ -71,7 +74,9 @@ func TestEnterpriseStatePersistenceReload(t *testing.T) {
 		t.Fatal("AddEnterpriseOIDCCustomProperty returned false for a fresh property")
 	}
 	st1.SetEnterpriseCopilotCodingAgentPolicy("enabled_for_selected_orgs")
-	st1.AddEnterpriseCopilotCodingAgentOrgs([]string{"reload-org"})
+	if err := st1.SelectEnterpriseCopilotOrgs([]string{"reload-org"}, nil, true, true); err != nil {
+		t.Fatalf("select organization for Copilot: %v", err)
+	}
 	st1.Mu.Lock()
 	expiry := "2030-01-02T03:04:05Z"
 	customLink := "https://example.test/security"

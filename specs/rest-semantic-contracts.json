@@ -5732,6 +5732,194 @@
         "documented": false,
         "headers": []
       },
+      "method": "PUT",
+      "mutation_obligations": {
+        "failure_atomicity_review": true,
+        "persistence_reload_review": true,
+        "state_changing": true,
+        "webhook_actions_event_review": true
+      },
+      "operation_id": "copilot/set-enterprise-copilot-in-the-cloud-policy",
+      "pagination": {
+        "parameters": [],
+        "required": false
+      },
+      "path": "/enterprises/{enterprise}/copilot/policies/copilot_in_the_cloud",
+      "request": {
+        "body": {
+          "media_types": {
+            "application/json": {
+              "properties": {
+                "policy_state": {
+                  "enum": [
+                    "enabled_for_all_orgs",
+                    "disabled_for_all_orgs",
+                    "configured_by_org_admins",
+                    "enabled_for_selected_orgs"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required_fields": [
+                "policy_state"
+              ],
+              "type": "object"
+            }
+          },
+          "required": true
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "enterprise",
+            "required": true,
+            "type": "string"
+          }
+        ]
+      },
+      "responses": {
+        "documented_statuses": [
+          "204",
+          "400",
+          "401",
+          "403",
+          "404",
+          "422"
+        ],
+        "redirect_statuses": []
+      }
+    },
+    {
+      "authorization": {
+        "alternatives": [],
+        "public": true
+      },
+      "conditional_requests": {
+        "documented": false,
+        "headers": []
+      },
+      "method": "DELETE",
+      "mutation_obligations": {
+        "failure_atomicity_review": true,
+        "persistence_reload_review": true,
+        "state_changing": true,
+        "webhook_actions_event_review": true
+      },
+      "operation_id": "copilot/remove-organizations-from-enterprise-copilot-in-the-cloud-policy",
+      "pagination": {
+        "parameters": [],
+        "required": false
+      },
+      "path": "/enterprises/{enterprise}/copilot/policies/copilot_in_the_cloud/organizations",
+      "request": {
+        "body": {
+          "media_types": {
+            "application/json": {
+              "properties": {
+                "custom_properties": {
+                  "type": "array"
+                },
+                "organizations": {
+                  "type": "array"
+                }
+              },
+              "required_fields": [],
+              "type": "object"
+            }
+          },
+          "required": true
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "enterprise",
+            "required": true,
+            "type": "string"
+          }
+        ]
+      },
+      "responses": {
+        "documented_statuses": [
+          "204",
+          "400",
+          "401",
+          "403",
+          "404",
+          "422"
+        ],
+        "redirect_statuses": []
+      }
+    },
+    {
+      "authorization": {
+        "alternatives": [],
+        "public": true
+      },
+      "conditional_requests": {
+        "documented": false,
+        "headers": []
+      },
+      "method": "POST",
+      "mutation_obligations": {
+        "failure_atomicity_review": true,
+        "persistence_reload_review": true,
+        "state_changing": true,
+        "webhook_actions_event_review": true
+      },
+      "operation_id": "copilot/add-organizations-to-enterprise-copilot-in-the-cloud-policy",
+      "pagination": {
+        "parameters": [],
+        "required": false
+      },
+      "path": "/enterprises/{enterprise}/copilot/policies/copilot_in_the_cloud/organizations",
+      "request": {
+        "body": {
+          "media_types": {
+            "application/json": {
+              "properties": {
+                "custom_properties": {
+                  "type": "array"
+                },
+                "organizations": {
+                  "type": "array"
+                }
+              },
+              "required_fields": [],
+              "type": "object"
+            }
+          },
+          "required": true
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "enterprise",
+            "required": true,
+            "type": "string"
+          }
+        ]
+      },
+      "responses": {
+        "documented_statuses": [
+          "204",
+          "400",
+          "401",
+          "403",
+          "404",
+          "422"
+        ],
+        "redirect_statuses": []
+      }
+    },
+    {
+      "authorization": {
+        "alternatives": [],
+        "public": true
+      },
+      "conditional_requests": {
+        "documented": false,
+        "headers": []
+      },
       "method": "GET",
       "mutation_obligations": {
         "failure_atomicity_review": false,
@@ -26052,7 +26240,8 @@
       "responses": {
         "documented_statuses": [
           "204",
-          "403"
+          "403",
+          "409"
         ],
         "redirect_statuses": []
       }
@@ -26407,7 +26596,8 @@
         "documented_statuses": [
           "204",
           "403",
-          "404"
+          "404",
+          "409"
         ],
         "redirect_statuses": []
       }
@@ -46409,6 +46599,13 @@
                   "type": "string"
                 },
                 "repository_scan": {
+                  "enum": [
+                    "enabled",
+                    "disabled"
+                  ],
+                  "type": "string"
+                },
+                "scheduled_repository_scan": {
                   "enum": [
                     "enabled",
                     "disabled"
@@ -85392,13 +85589,13 @@
   ],
   "schema_version": 1,
   "source": "third_party/github-openapi.json.gz",
-  "source_sha256": "0b159ecc4315df212d7f805a49dc087d92c3e599c3d7f42e8ed991dc3dfcd39e",
+  "source_sha256": "9da57d560626a51b52c2411b60a384e460cf71e95268ebac2be929e186c36abd",
   "summary": {
-    "operations": 1304,
-    "state_changing": 629,
+    "operations": 1307,
+    "state_changing": 632,
     "with_conditional_requests": 0,
     "with_pagination": 291,
-    "with_request_body": 378,
-    "with_required_body": 310
+    "with_request_body": 381,
+    "with_required_body": 313
   }
 }

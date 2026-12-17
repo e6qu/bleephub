@@ -2237,6 +2237,85 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/enterprises/{enterprise}/copilot/policies/copilot_in_the_cloud": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set the Copilot in the cloud policy for an enterprise
+         * @description Sets the Copilot in the cloud policy for an enterprise.
+         *
+         *     Enterprise owners and users with `write_enterprise_ai_controls` can set the policy.
+         *
+         *     OAuth app tokens and personal access tokens (classic) need either the `admin:enterprise` or `copilot`
+         *     scopes to use this endpoint.
+         *     `manage_billing:copilot` alone is insufficient. Fine-grained personal access tokens are not
+         *     supported. Policy changes propagate asynchronously.
+         */
+        put: operations["copilot/set-enterprise-copilot-in-the-cloud-policy"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/enterprises/{enterprise}/copilot/policies/copilot_in_the_cloud/organizations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add organizations to the enterprise Copilot in the cloud policy
+         * @description Enables Copilot in the cloud for the specified organizations within the enterprise.
+         *
+         *     The policy must be set to `enabled_for_selected_orgs`. Specify organization logins, custom-property
+         *     filters, or both. Filters match explicitly stored values, not inherited defaults, and select
+         *     organizations once without synchronizing future changes.
+         *
+         *     Filters select only matching organizations that have Copilot enabled. Every listed organization
+         *     login must belong to the enterprise and have Copilot enabled. If any listed organization is
+         *     ineligible, the request returns `422` and changes no organizations.
+         *     Enterprise owners and users with `write_enterprise_ai_controls` can use this endpoint.
+         *
+         *     OAuth app tokens and personal access tokens (classic) need either the `admin:enterprise` or `copilot`
+         *     scopes to use this endpoint.
+         *     `manage_billing:copilot` alone is insufficient. Fine-grained personal access tokens are not
+         *     supported. Audit log events and user settings cache updates are asynchronous.
+         */
+        post: operations["copilot/add-organizations-to-enterprise-copilot-in-the-cloud-policy"];
+        /**
+         * Remove organizations from the enterprise Copilot in the cloud policy
+         * @description Disables Copilot in the cloud for the specified organizations within the enterprise.
+         *
+         *     The policy must be set to `enabled_for_selected_orgs`. Specify organization logins, custom-property
+         *     filters, or both. Filters match explicitly stored values, not inherited defaults, and select
+         *     organizations once without synchronizing future changes.
+         *
+         *     Filters select only matching organizations that have Copilot enabled. Every listed organization
+         *     login must belong to the enterprise and have Copilot enabled. If any listed organization is
+         *     ineligible, the request returns `422` and changes no organizations.
+         *     Enterprise owners and users with `write_enterprise_ai_controls` can use this endpoint.
+         *
+         *     OAuth app tokens and personal access tokens (classic) need either the `admin:enterprise` or `copilot`
+         *     scopes to use this endpoint.
+         *     `manage_billing:copilot` alone is insufficient. Fine-grained personal access tokens are not
+         *     supported. Audit log events and user settings cache updates are asynchronous.
+         */
+        delete: operations["copilot/remove-organizations-from-enterprise-copilot-in-the-cloud-policy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/enterprises/{enterprise}/dependabot/alerts": {
         parameters: {
             query?: never;
@@ -29109,7 +29188,7 @@ export interface components {
              */
             budget_scope: "enterprise" | "organization" | "repository" | "cost_center" | "multi_user_customer" | "multi_user_cost_center" | "user";
             /**
-             * @description For organization scope, the organization login; for repository scope, the owner/repository name; and for cost_center and multi_user_cost_center scopes, the cost center UUID. Enterprise scope does not include a name.
+             * @description The name of the entity for the budget (enterprise does not require a name).
              * @example octocat/hello-world
              */
             budget_entity_name?: string;
@@ -29256,7 +29335,7 @@ export interface components {
              */
             budget_scope: "enterprise" | "organization" | "repository" | "cost_center" | "multi_user_customer" | "multi_user_cost_center" | "user";
             /**
-             * @description For organization scope, the organization login; for repository scope, the owner/repository name; and for cost_center and multi_user_cost_center scopes, the cost center UUID.
+             * @description The name of the entity to apply the budget to
              * @example octocat/hello-world
              */
             budget_entity_name: string;
@@ -38698,6 +38777,11 @@ export interface components {
              * @enum {string}
              */
             repository_scan?: "enabled" | "disabled";
+            /**
+             * @description Whether the default branch is rescanned with AI Scan on a weekly schedule. Each scan uses AI credits.
+             * @enum {string}
+             */
+            scheduled_repository_scan?: "enabled" | "disabled";
         };
         /** @description AI Scan enablement update for a repository. */
         "code-scanning-ai-scan-enablement-update": {
@@ -38711,6 +38795,11 @@ export interface components {
              * @enum {string}
              */
             repository_scan?: "enabled" | "disabled";
+            /**
+             * @description Whether to enable or disable rescanning the default branch with AI Scan on a weekly schedule. Each scan uses AI credits. To enable scheduled scans, AI Scan for repositories (`repository_scan`) must already be enabled, or be enabled in the same request.
+             * @enum {string}
+             */
+            scheduled_repository_scan?: "enabled" | "disabled";
         };
         /**
          * Pull Requests on Alerts
@@ -116344,6 +116433,104 @@ export interface operations {
             400: components["responses"]["bad_request"];
         };
     };
+    "copilot/set-enterprise-copilot-in-the-cloud-policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The slug version of the enterprise name. */
+                enterprise: components["parameters"]["enterprise"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * @description The enterprise's Copilot in the cloud policy.
+                     * @enum {string}
+                     */
+                    policy_state: "enabled_for_all_orgs" | "disabled_for_all_orgs" | "configured_by_org_admins" | "enabled_for_selected_orgs";
+                };
+            };
+        };
+        responses: {
+            204: components["responses"]["no_content"];
+            400: components["responses"]["bad_request"];
+            401: components["responses"]["requires_authentication"];
+            403: components["responses"]["forbidden"];
+            404: components["responses"]["not_found"];
+            422: components["responses"]["validation_failed_simple"];
+        };
+    };
+    "copilot/add-organizations-to-enterprise-copilot-in-the-cloud-policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The slug version of the enterprise name. */
+                enterprise: components["parameters"]["enterprise"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Organization logins within this enterprise that have Copilot enabled. */
+                    organizations?: string[];
+                    /** @description One-time filters; organizations matching any filter or login are selected. */
+                    custom_properties?: {
+                        /** @description The custom property name. */
+                        property_name: string;
+                        /** @description Match any of these custom property values. */
+                        values: string[];
+                    }[];
+                };
+            };
+        };
+        responses: {
+            204: components["responses"]["no_content"];
+            400: components["responses"]["bad_request"];
+            401: components["responses"]["requires_authentication"];
+            403: components["responses"]["forbidden"];
+            404: components["responses"]["not_found"];
+            422: components["responses"]["validation_failed_simple"];
+        };
+    };
+    "copilot/remove-organizations-from-enterprise-copilot-in-the-cloud-policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The slug version of the enterprise name. */
+                enterprise: components["parameters"]["enterprise"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Organization logins within this enterprise that have Copilot enabled. */
+                    organizations?: string[];
+                    /** @description One-time filters; organizations matching any filter or login are selected. */
+                    custom_properties?: {
+                        /** @description The custom property name. */
+                        property_name: string;
+                        /** @description Match any of these custom property values. */
+                        values: string[];
+                    }[];
+                };
+            };
+        };
+        responses: {
+            204: components["responses"]["no_content"];
+            400: components["responses"]["bad_request"];
+            401: components["responses"]["requires_authentication"];
+            403: components["responses"]["forbidden"];
+            404: components["responses"]["not_found"];
+            422: components["responses"]["validation_failed_simple"];
+        };
+    };
     "dependabot/list-alerts-for-enterprise": {
         parameters: {
             query?: {
@@ -128000,6 +128187,7 @@ export interface operations {
                 content?: never;
             };
             403: components["responses"]["forbidden"];
+            409: components["responses"]["conflict"];
         };
     };
     "codespaces/get-codespaces-for-user-in-org": {
@@ -128222,6 +128410,7 @@ export interface operations {
             };
             403: components["responses"]["forbidden"];
             404: components["responses"]["not_found"];
+            409: components["responses"]["conflict"];
         };
     };
     "migrations/list-for-org": {

@@ -10,7 +10,7 @@ import (
 func (s *Server) registerGHMemberRoutes() {
 	s.route("GET /api/v3/orgs/{org}/members", s.handleListOrgMembers)
 	s.route("GET /api/v3/orgs/{org}/members/{username}", s.handleCheckOrgMember)
-	s.route("DELETE /api/v3/orgs/{org}/members/{username}", s.requirePerm(store.ScopeMembers, store.PermWrite, s.handleRemoveOrgMember))
+	s.route("DELETE /api/v3/orgs/{org}/members/{username}", s.requirePerm(store.ScopeMembers, store.PermWrite, s.handleRemoveOrgMembership))
 	s.route("GET /api/v3/orgs/{org}/public_members", s.handleListPublicOrgMembers)
 	s.route("GET /api/v3/orgs/{org}/public_members/{username}", s.handleCheckPublicOrgMember)
 	s.route("PUT /api/v3/orgs/{org}/public_members/{username}", s.handlePublicizeOrgMembership)
@@ -220,16 +220,12 @@ func (s *Server) handleRemoveOrgMembership(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	m := s.store.GetMembership(orgLogin, target.ID)
+	m, lastOwner := s.store.RemoveMembershipKeepingOwner(org.Login, target.ID)
+	if lastOwner {
+		writeGHError(w, http.StatusConflict, "You cannot remove the last owner of the organization.")
+		return
+	}
 	if m == nil {
-		writeGHError(w, http.StatusNotFound, "Not Found")
-		return
-	}
-	if s.wouldOrphanOrg(org, m) {
-		writeGHError(w, http.StatusForbidden, "You cannot remove the last owner of the organization.")
-		return
-	}
-	if !s.store.RemoveMembership(orgLogin, target.ID) {
 		writeGHError(w, http.StatusNotFound, "Not Found")
 		return
 	}
@@ -268,46 +264,6 @@ func (s *Server) handleCheckOrgMember(w http.ResponseWriter, r *http.Request) {
 		writeGHError(w, http.StatusNotFound, "Not Found")
 		return
 	}
-	w.WriteHeader(http.StatusNoContent)
-}
-
-// handleRemoveOrgMember — DELETE /api/v3/orgs/{org}/members/{username}.
-// Removes the member and their team memberships; 404s for a non-member.
-func (s *Server) handleRemoveOrgMember(w http.ResponseWriter, r *http.Request) {
-	user := ghUserFromContext(r.Context())
-	if user == nil {
-		writeGHError(w, http.StatusUnauthorized, "Bad credentials")
-		return
-	}
-	orgLogin := r.PathValue("org")
-	org := s.store.GetOrg(orgLogin)
-	if org == nil {
-		writeGHError(w, http.StatusNotFound, "Not Found")
-		return
-	}
-	if !s.viewerCanAdminOrg(r.Context(), org.Login) {
-		writeGHError(w, http.StatusForbidden, "Must be an organization owner.")
-		return
-	}
-	target := s.store.LookupUserByLogin(r.PathValue("username"))
-	if target == nil {
-		writeGHError(w, http.StatusNotFound, "Not Found")
-		return
-	}
-	m := s.store.GetMembership(orgLogin, target.ID)
-	if m == nil {
-		writeGHError(w, http.StatusNotFound, "Not Found")
-		return
-	}
-	if s.wouldOrphanOrg(org, m) {
-		writeGHError(w, http.StatusForbidden, "You cannot remove the last owner of the organization.")
-		return
-	}
-	if !s.store.RemoveMembership(orgLogin, target.ID) {
-		writeGHError(w, http.StatusNotFound, "Not Found")
-		return
-	}
-	s.emitOrgMembershipEvent(org, "member_removed", m, target, user)
 	w.WriteHeader(http.StatusNoContent)
 }
 

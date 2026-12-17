@@ -68,7 +68,7 @@ shauth-sso-test: build
 	SHAUTH_SOURCE_DIR="$(SHAUTH_SOURCE_DIR)" bash scripts/test-shauth-sso.sh
 
 # The socket probe uses the Google mirror of the pinned official Alpine image.
-RUNNER_SOCKET_PROBE_IMAGE = mirror.gcr.io/library/alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
+RUNNER_SOCKET_PROBE_IMAGE = mirror.gcr.io/library/alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
 runner-sockerless-test:
 	@test -n "$(SOCKERLESS_ROOT)" || { echo "SOCKERLESS_ROOT must point to a Sockerless checkout"; exit 1; }
 	@test -f "$(SOCKERLESS_ROOT)/go.work" || { echo "SOCKERLESS_ROOT is not a Sockerless checkout"; exit 1; }

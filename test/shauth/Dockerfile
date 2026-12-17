@@ -1,6 +1,6 @@
 # Google's mirror of the exact official image avoids the public ECR quota
 # that shared CI runners exhausted during security qualification.
-FROM mirror.gcr.io/library/golang:1.27.5-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS builder
+FROM mirror.gcr.io/library/golang:1.27.5-alpine@sha256:5f45016684b61f62471a0fb44e9f5db16a4583df2cd2897c8e601123415c124d AS builder
 # Re-enable toolchain auto-download (the golang image pins GOTOOLCHAIN=local) so
 # the image builds with whatever toolchain go.mod requires.
 ENV GOTOOLCHAIN=auto
@@ -23,7 +23,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
 
 # Google's mirror of the exact official image avoids the public ECR quota
 # that shared CI runners exhausted during security qualification.
-FROM mirror.gcr.io/library/alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
+FROM mirror.gcr.io/library/alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
 RUN apk add --no-cache ca-certificates
 COPY --from=builder /bleephub /usr/local/bin/bleephub
 ENTRYPOINT ["bleephub"]

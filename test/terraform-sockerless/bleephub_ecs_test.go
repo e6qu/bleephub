@@ -169,7 +169,7 @@ module "bleephub" {
   availability_zones = ["eu-west-1a", "eu-west-1b"]
   hosted_zone_id = aws_route53_zone.bleephub.zone_id
   domain_name = "bleephub.example.test"
-  container_image = "mirror.gcr.io/library/alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc"
+  container_image = "mirror.gcr.io/library/alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e"
   ssh_ingress_cidr_blocks = ["203.0.113.0/24"]
   admin_token = "test-administrator-token"
   idle_shutdown_enabled = false
