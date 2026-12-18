@@ -98741,20 +98741,20 @@ export interface components {
              * @description What type of scan was completed
              * @enum {string}
              */
-            type: "backfill" | "custom-pattern-backfill" | "pattern-version-backfill";
+            type: "backfill" | "custom-pattern-backfill" | "pattern-version-backfill" | "generic-secrets-backfill";
             /**
              * @description What type of content was scanned
              * @enum {string}
              */
-            source: "git" | "issues" | "pull-requests" | "discussions" | "wiki";
+            source: "git" | "issues" | "pull-requests" | "discussions" | "wiki" | "mixed";
             /**
              * Format: date-time
-             * @description The time that the alert was resolved in ISO 8601 format: `YYYY-MM-DDTHH:MM:SSZ`.
+             * @description The time that the scan started in ISO 8601 format: `YYYY-MM-DDTHH:MM:SSZ`.
              */
             started_at: string;
             /**
              * Format: date-time
-             * @description The time that the alert was resolved in ISO 8601 format: `YYYY-MM-DDTHH:MM:SSZ`.
+             * @description The time that the scan completed in ISO 8601 format: `YYYY-MM-DDTHH:MM:SSZ`.
              */
             completed_at: string;
             /** @description List of patterns that were updated. This will be empty for normal backfill scans or custom pattern updates */
