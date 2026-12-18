@@ -3,6 +3,7 @@ package bleephub
 import (
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/e6qu/bleephub/internal/store"
@@ -74,6 +75,16 @@ func TestLastOrgOwnerGuard(t *testing.T) {
 	resp.Body.Close()
 	if resp.StatusCode != http.StatusForbidden {
 		t.Fatalf("demoting the last owner = %d, want 403", resp.StatusCode)
+	}
+
+	req := httptest.NewRequest(http.MethodPut, "/api/v3/orgs/guarded/memberships/admin", strings.NewReader(`{"role":"member"}`))
+	req.Header.Set("Authorization", "Bearer "+defaultToken)
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("X-GitHub-Api-Version", "2026-03-10")
+	rec := httptest.NewRecorder()
+	s.requestHandler().ServeHTTP(rec, req)
+	if rec.Code != http.StatusConflict {
+		t.Fatalf("demoting the last owner with API version 2026-03-10 = %d, want 409: %s", rec.Code, rec.Body.String())
 	}
 }
 

@@ -4960,6 +4960,7 @@
         "statuses": [
           "200",
           "403",
+          "409",
           "422"
         ]
       },
@@ -24078,7 +24079,7 @@
         "source": "internal/server/gh_misc_endpoints.go"
       }
     ],
-    "vendored_openapi_sha256": "ee3020a1fe48e988351a13ac5e60fff94bd6432ef50132f587f94e18fd6ba3b8"
+    "vendored_openapi_sha256": "be5bae85bab3f9b4b17e153f01ff27c4cab27cc5d1701dc3f6d406ab87b40f30"
   },
   "schema_version": 1,
   "sources": {

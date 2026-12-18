@@ -62,8 +62,7 @@ func openAlertCount(alerts []*CodeScanningAlert) (total, open int) {
 // number, so the count doubled on each identical re-run.
 func TestSARIFReuploadDedupsFixesAndReopens(t *testing.T) {
 	st := NewStore()
-	st.SeedDefaultUser()
-	repository := st.CreateRepo(st.LookupUserByLogin("admin"), "app", "", false)
+	repository := st.CreateRepo(newEnterpriseTestUser(st, "octo"), "app", "", false)
 	if repository == nil {
 		t.Fatal("create repository")
 	}

@@ -1,8 +1,10 @@
 package bleephub
 
 import (
+	"math"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -55,6 +57,18 @@ func TestEnterpriseBillingBudgetAndCostCenterJourney(t *testing.T) {
 		t.Fatalf("create budget = %d %#v", rec.Code, created)
 	}
 	budgetID := created["budget"].(map[string]interface{})["id"].(string)
+	rec = enterpriseActionsRequest(t, s, http.MethodGet, base+"/budgets/"+budgetID, nil)
+	if got := decodeRecorderObject(t, rec); rec.Code != http.StatusOK || got["budget_entity_id"] != centerID {
+		t.Fatalf("get cost-center budget = %d %#v, want center ID %s", rec.Code, got, centerID)
+	}
+	rec = enterpriseActionsRequest(t, s, http.MethodGet, base+"/budgets?scope=cost_center", nil)
+	if got := decodeRecorderObject(t, rec); rec.Code != http.StatusOK || got["budgets"].([]interface{})[0].(map[string]interface{})["budget_entity_id"] != centerID {
+		t.Fatalf("list cost-center budgets = %d %#v, want center ID %s", rec.Code, got, centerID)
+	}
+	rec = enterpriseActionsRequest(t, s, http.MethodGet, base+"/budgets?page="+strconv.Itoa(math.MaxInt), nil)
+	if got := decodeRecorderObject(t, rec); rec.Code != http.StatusOK || len(got["budgets"].([]interface{})) != 0 || got["has_next_page"] != false {
+		t.Fatalf("list budgets beyond the last page = %d %#v", rec.Code, got)
+	}
 	rec = enterpriseActionsRequest(t, s, http.MethodPatch, base+"/budgets/"+budgetID,
 		map[string]interface{}{"budget_amount": 400})
 	updated := decodeRecorderObject(t, rec)

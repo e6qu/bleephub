@@ -656,15 +656,6 @@ func (st *Store) listOrgsByUserLocked(userID int, publicOnly bool) []*Org {
 	return orgs
 }
 
-// CountActiveOrgOwners returns how many active owners (admin role) the org has.
-// Used to refuse removing or demoting the last owner, which would orphan the
-// organization (GitHub rejects both).
-func (st *Store) CountActiveOrgOwners(orgID int) int {
-	st.Mu.RLock()
-	defer st.Mu.RUnlock()
-	return st.countActiveOrgOwnersLocked(orgID)
-}
-
 func (st *Store) countActiveOrgOwnersLocked(orgID int) int {
 	n := 0
 	for _, m := range st.Memberships {
@@ -686,10 +677,34 @@ func (st *Store) SetMembership(orgLogin string, userID int, role OrgRole, state 
 	if org == nil {
 		return nil
 	}
-	orgLogin = org.Login
+	return st.setMembershipLocked(org, userID, role, state)
+}
 
-	orgLogin = st.canonicalOrgLoginLocked(orgLogin)
-	key := MembershipKey(orgLogin, userID)
+// SetMembershipRoleKeepingOwner preserves the state of an existing membership
+// and checks the last-owner invariant under the same lock as the role change.
+func (st *Store) SetMembershipRoleKeepingOwner(orgLogin string, userID int, role OrgRole, initialState MembershipState) (membership *Membership, created, lastOwner bool) {
+	st.Mu.Lock()
+	defer st.Mu.Unlock()
+
+	org := st.OrgByLoginLocked(orgLogin)
+	if org == nil {
+		return nil, false, false
+	}
+	existing := st.Memberships[MembershipKey(org.Login, userID)]
+	state := initialState
+	if existing != nil {
+		if role != OrgRoleAdmin && existing.Role == OrgRoleAdmin && existing.State == MembershipStateActive &&
+			st.countActiveOrgOwnersLocked(org.ID) <= 1 {
+			return nil, false, true
+		}
+		state = existing.State
+	}
+	result := *st.setMembershipLocked(org, userID, role, state)
+	return &result, existing == nil, false
+}
+
+func (st *Store) setMembershipLocked(org *Org, userID int, role OrgRole, state MembershipState) *Membership {
+	key := MembershipKey(org.Login, userID)
 	m := st.Memberships[key]
 	if m == nil {
 		m = &Membership{OrgID: org.ID, UserID: userID}
@@ -703,7 +718,7 @@ func (st *Store) SetMembership(orgLogin string, userID int, role OrgRole, state 
 	// Activating a membership completes any pending org invitation: the invitee
 	// joins the invited teams and the invitation row is consumed.
 	if state == MembershipStateActive {
-		st.consumeOrgInvitationsForUserLocked(orgLogin, userID)
+		st.consumeOrgInvitationsForUserLocked(org.Login, userID)
 	}
 	return m
 }

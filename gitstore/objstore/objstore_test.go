@@ -58,7 +58,7 @@ func TestS3CopyUsesServerSideMultipartForLargeObjects(t *testing.T) {
 		case r.Method == http.MethodPost && query.Has("uploads"):
 			_, _ = io.WriteString(w, `<InitiateMultipartUploadResult><UploadId>copy</UploadId></InitiateMultipartUploadResult>`)
 		case r.Method == http.MethodPost && query.Get("uploadId") == "copy":
-			_, _ = io.WriteString(w, `<CompleteMultipartUploadResult><ETag>"destination"</ETag></CompleteMultipartUploadResult>`)
+			_, _ = io.WriteString(w, `<CompleteMultipartUploadResult><Bucket>bucket</Bucket><Key>destination</Key><ETag>"destination"</ETag></CompleteMultipartUploadResult>`)
 		default:
 			t.Errorf("unexpected S3 request %s %s", r.Method, r.URL)
 			w.WriteHeader(http.StatusBadRequest)
