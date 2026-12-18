@@ -1,8 +1,19 @@
 import { act, renderHook } from "@testing-library/react";
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { useTheme } from "../hooks/useTheme.js";
 
+beforeEach(() => {
+  vi.spyOn(window, "matchMedia").mockImplementation((media) => Object.assign(new EventTarget(), {
+    media,
+    matches: false,
+    onchange: null,
+    addListener: () => {},
+    removeListener: () => {},
+  }));
+});
+
 afterEach(() => {
+  vi.restoreAllMocks();
   window.localStorage.clear();
   document.documentElement.classList.remove("dark");
   document.documentElement.style.colorScheme = "";
@@ -47,7 +58,6 @@ describe("useTheme", () => {
     });
     expect(result.current.theme).toBe("system");
     expect(window.localStorage.getItem("bleephub:theme")).toBe(null);
-    // matchMedia in tests matches nothing, so system resolves to the default.
     expect(result.current.resolvedTheme).toBe("dark");
   });
 
