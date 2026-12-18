@@ -384,7 +384,7 @@ func (st *Store) CreateTemporaryFork(repoID int, ghsaID string) *Repo {
 	name := baseName
 	fullName := owner.Login + "/" + name
 	for i := 2; ; i++ {
-		if st.RepoByNameLocked(fullName) == nil {
+		if st.RepoByNameLocked(fullName) == nil && !st.repoNameReservedLocked(fullName) {
 			break
 		}
 		name = fmt.Sprintf("%s-%d", baseName, i)

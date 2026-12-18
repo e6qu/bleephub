@@ -455,7 +455,9 @@ func (s *Server) emitWebhookEvent(repoKey, eventType, action string, payload int
 				}
 			}
 		}
-		s.triggerWorkflowsForWebhookEvent(repoKey, eventType, action, m)
+		if eventType != "code_scanning_analysis" {
+			s.triggerWorkflowsForWebhookEvent(repoKey, eventType, action, m)
+		}
 	}
 
 	payloadBytes, err := json.Marshal(payload)

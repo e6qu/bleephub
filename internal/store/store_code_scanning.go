@@ -1,13 +1,17 @@
 package store
 
 import (
+	"bufio"
 	"bytes"
+	"compress/gzip"
 	"context"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -16,7 +20,12 @@ import (
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/object"
 	"github.com/go-git/go-git/v5/plumbing/storer"
+	"github.com/google/uuid"
 )
+
+const maxDecodedSARIFBytes = 32 << 20
+
+var ErrSARIFTooLarge = errors.New("decoded SARIF exceeds the upload limit")
 
 // CodeScanningState is a code-scanning alert's lifecycle state; the three
 // constants are the only values GitHub emits.
@@ -116,6 +125,7 @@ type SARIFUpload struct {
 	Status    string    `json:"status"`
 	Errors    []string  `json:"errors"`
 	CreatedAt time.Time `json:"created_at"`
+	Tools     []string  `json:"-"`
 }
 
 // CreateCodeScanningAlert seeds an alert through the operator surface.
@@ -345,30 +355,48 @@ func (st *Store) GetCodeScanningAnalysis(repoKey string, id int) *CodeScanningAn
 	st.Mu.RLock()
 	defer st.Mu.RUnlock()
 	a := st.CodeScanningAnalyses[id]
-	if a != nil && a.RepoKey != repoKey {
+	if a == nil || a.RepoKey != repoKey {
 		return nil
 	}
-	return a
+	result := *a
+	return &result
 }
 
-// ListCodeScanningAnalyses returns a repo's analyses, optionally filtered by ref
-// and tool_name.
-func (st *Store) ListCodeScanningAnalyses(repoKey, ref, toolName string) []*CodeScanningAnalysis {
+type CodeScanningAnalysisFilter struct {
+	Ref, PullRequestRef, ToolName, ToolGUID, SARIFID string
+	Ascending                                        bool
+}
+
+func (st *Store) ListCodeScanningAnalyses(repoKey string, filter CodeScanningAnalysisFilter) []*CodeScanningAnalysis {
 	st.Mu.RLock()
 	defer st.Mu.RUnlock()
 
 	byRepo := st.CodeScanningAnalysesByRepo[repoKey]
 	out := make([]*CodeScanningAnalysis, 0, len(byRepo))
 	for _, a := range byRepo {
-		if ref != "" && a.Ref != ref {
+		if filter.Ref != "" && a.Ref != filter.Ref {
 			continue
 		}
-		if toolName != "" && a.ToolName != toolName {
+		if filter.PullRequestRef != "" && a.Ref != filter.PullRequestRef+"merge" && a.Ref != filter.PullRequestRef+"head" {
+			continue
+		}
+		if filter.ToolName != "" && a.ToolName != filter.ToolName ||
+			filter.ToolGUID != "" && a.ToolGUID != filter.ToolGUID ||
+			filter.SARIFID != "" && a.SARIFUploadID != filter.SARIFID {
 			continue
 		}
 		out = append(out, a)
 	}
-	sort.SliceStable(out, func(i, j int) bool { return out[i].ID > out[j].ID })
+	sort.Slice(out, func(i, j int) bool {
+		left, right := out[i], out[j]
+		if !filter.Ascending {
+			left, right = right, left
+		}
+		if left.CreatedAt.Equal(right.CreatedAt) {
+			return left.ID < right.ID
+		}
+		return left.CreatedAt.Before(right.CreatedAt)
+	})
 	return snapshotSlice(out)
 }
 
@@ -393,9 +421,6 @@ func (st *Store) DeleteCodeScanningAnalysis(repoKey string, id int) bool {
 // alerts, and returns the (always "complete") upload record. Every analysis,
 // alert, and the upload row commit in one transaction (STORE-001/002).
 func (st *Store) CreateSARIFUpload(repoKey string, payload map[string]interface{}) (*SARIFUpload, error) {
-	st.Mu.Lock()
-	defer st.Mu.Unlock()
-
 	commitSHA, _ := payload["commit_sha"].(string)
 	ref, _ := payload["ref"].(string)
 	toolNameOverride, _ := payload["tool_name"].(string)
@@ -408,21 +433,19 @@ func (st *Store) CreateSARIFUpload(repoKey string, payload map[string]interface{
 	}
 
 	sarifRaw, _ := payload["sarif"].(string)
-	var sarif map[string]interface{}
-	if sarifRaw != "" {
-		decoded, err := base64.StdEncoding.DecodeString(sarifRaw)
-		if err != nil {
-			return nil, fmt.Errorf("sarif is not valid base64: %w", err)
-		}
-		if err := json.Unmarshal(decoded, &sarif); err != nil {
-			return nil, fmt.Errorf("sarif is not valid JSON: %w", err)
-		}
-	} else {
+	if sarifRaw == "" {
 		return nil, fmt.Errorf("sarif is required")
 	}
+	runs, err := decodeSARIFRuns(sarifRaw)
+	if err != nil {
+		return nil, err
+	}
+
+	st.Mu.Lock()
+	defer st.Mu.Unlock()
 
 	now := st.CurrentTime()
-	uploadID := fmt.Sprintf("%s-%d", strings.ReplaceAll(repoKey, "/", "-"), now.UnixNano())
+	uploadID := uuid.NewString()
 	upload := &SARIFUpload{
 		ID:        uploadID,
 		RepoKey:   repoKey,
@@ -435,10 +458,12 @@ func (st *Store) CreateSARIFUpload(repoKey string, payload map[string]interface{
 	}
 
 	batch := NewPersistBatch(st.Persist)
-	runs, _ := sarif["runs"].([]interface{})
-	for _, rawRun := range runs {
-		run, _ := rawRun.(map[string]interface{})
+	tools := make([]string, 0, len(runs))
+	for _, run := range runs {
 		toolName := extractSARIFToolName(run, toolNameOverride)
+		if toolName != "" && !slices.Contains(tools, toolName) {
+			tools = append(tools, toolName)
+		}
 		toolGUID := extractSARIFToolGUID(run)
 		results, _ := run["results"].([]interface{})
 		analysisKey := fmt.Sprintf("%s:%s", toolName, ref)
@@ -453,7 +478,40 @@ func (st *Store) CreateSARIFUpload(repoKey string, payload map[string]interface{
 	if err := batch.Commit(); err != nil {
 		panic(&PersistenceFailure{Op: "batch", Bucket: "sarif_uploads", Key: uploadID, Err: err})
 	}
-	return upload, nil
+	result := *upload
+	result.Tools = tools
+	return &result, nil
+}
+
+func decodeSARIFRuns(encoded string) ([]map[string]interface{}, error) {
+	stream := bufio.NewReader(base64.NewDecoder(base64.StdEncoding, strings.NewReader(encoded)))
+	var reader io.Reader = stream
+	// GitHub sends gzip. Existing clients also send uncompressed JSON.
+	if magic, _ := stream.Peek(2); len(magic) == 2 && magic[0] == 0x1f && magic[1] == 0x8b {
+		compressed, err := gzip.NewReader(stream)
+		if err != nil {
+			return nil, fmt.Errorf("open compressed SARIF: %w", err)
+		}
+		defer func() { _ = compressed.Close() }()
+		reader = compressed
+	}
+	data, err := io.ReadAll(io.LimitReader(reader, maxDecodedSARIFBytes+1))
+	if err != nil {
+		return nil, fmt.Errorf("read SARIF: %w", err)
+	}
+	if len(data) > maxDecodedSARIFBytes {
+		return nil, ErrSARIFTooLarge
+	}
+	var document struct {
+		Runs []map[string]interface{} `json:"runs"`
+	}
+	if err := json.Unmarshal(data, &document); err != nil {
+		return nil, fmt.Errorf("parse SARIF: %w", err)
+	}
+	if document.Runs == nil || slices.ContainsFunc(document.Runs, func(run map[string]interface{}) bool { return run == nil }) {
+		return nil, errors.New("sarif must contain an array of run objects")
+	}
+	return document.Runs, nil
 }
 
 func extractSARIFToolName(run map[string]interface{}, fallback string) string {
@@ -957,7 +1015,9 @@ func (st *Store) GetSARIFUpload(repoKey, id string) *SARIFUpload {
 	if up == nil || up.RepoKey != repoKey {
 		return nil
 	}
-	return up
+	copy := *up
+	copy.Errors = slices.Clone(up.Errors)
+	return &copy
 }
 
 func (st *Store) persistCodeScanningAlert(a *CodeScanningAlert) {

@@ -1,6 +1,8 @@
 package bleephub
 
 import (
+	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -66,7 +68,7 @@ func TestRenameRepoObjectCopyDoesNotHoldStoreLock(t *testing.T) {
 	st.Mu.Lock()
 	_, oldStillThere := st.ReposByName["admin/rename-lock"]
 	live, newThere := st.ReposByName["admin/renamed"]
-	reserved := st.PendingRepoCreations["admin/renamed"]
+	reserved := st.PendingRepoCreations["admin/renamed"] != 0
 	st.Mu.Unlock()
 	if oldStillThere {
 		t.Fatal("old name still registered after rename")
@@ -87,6 +89,59 @@ func TestRenameRepoObjectCopyDoesNotHoldStoreLock(t *testing.T) {
 	}
 	if raw, _ := st.Persist.Get(store.PendingRenamesBucket, store.PendingRepoRenameKey("admin/renamed")); len(raw) != 0 {
 		t.Fatal("rename intent was not cleared")
+	}
+}
+
+func TestObjectStoreRenameReservesPrefixThroughCleanup(t *testing.T) {
+	for _, copied := range []bool{true, false} {
+		name := "aborted"
+		staleName := "target"
+		if copied {
+			name = "published"
+			staleName = "source"
+		}
+		t.Run(name, func(t *testing.T) {
+			st := store.NewStore()
+			st.SeedDefaultUser()
+			admin := st.UsersByLogin["admin"]
+			if st.CreateRepo(admin, "source", "", false) == nil {
+				t.Fatal("create source")
+			}
+			st.RepoPrefixCopy = func(_, _ string) error {
+				if !copied {
+					return errors.New("copy failed")
+				}
+				return nil
+			}
+			purging := make(chan string, 1)
+			finish := make(chan struct{})
+			st.RepoPrefixDelete = func(prefix string) error {
+				purging <- prefix
+				<-finish
+				return nil
+			}
+			done := make(chan bool, 1)
+			go func() { done <- st.RenameRepo("admin", "source", "target") }()
+			var prefix string
+			select {
+			case prefix = <-purging:
+			case <-time.After(5 * time.Second):
+				close(finish)
+				t.Fatal("rename never reached cleanup")
+			}
+			premature := st.CreateRepo(admin, staleName, "", false)
+			prematureCase := st.CreateRepo(admin, strings.ToUpper(staleName), "", false)
+			close(finish)
+			if success := <-done; success != copied {
+				t.Fatalf("rename success = %v, want %v", success, copied)
+			}
+			if prefix != "admin/"+staleName || premature != nil || prematureCase != nil {
+				t.Fatalf("cleanup of %s did not reserve both spellings of %s", prefix, staleName)
+			}
+			if st.CreateRepo(admin, staleName, "", false) == nil {
+				t.Fatal("name not released after cleanup")
+			}
+		})
 	}
 }
 

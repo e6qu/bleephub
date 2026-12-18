@@ -125,7 +125,7 @@ func TestCancellingTheBaseContextStopsStoreCalls(t *testing.T) {
 }
 
 // TestARepositoryIsCopiedRenamedAndDeletedWhole covers the repository lifecycle
-// an application drives: a fork or rename copies every key, the source survives
+// an application drives: a copy or rename carries all live keys, the source survives
 // a copy and not a rename, and a handle opened afterwards sees what is there now
 // rather than what its predecessor remembered.
 func TestARepositoryIsCopiedRenamedAndDeletedWhole(t *testing.T) {
@@ -164,6 +164,7 @@ func TestARepositoryIsCopiedRenamedAndDeletedWhole(t *testing.T) {
 		t.Fatal("premise: the source's references were not folded into a snapshot")
 	}
 	sourceKeys := len(fake.KeysWithPrefix("prefix/octocat/source/"))
+	fake.Put("prefix/octocat/source/objects/pack/unpublished.pack", []byte("unpublished"))
 
 	holds := func(name string) error {
 		stor, err := store.Repository(name)
@@ -213,6 +214,12 @@ func TestARepositoryIsCopiedRenamedAndDeletedWhole(t *testing.T) {
 	}
 	if err := holds("octocat/renamed"); err != nil {
 		t.Fatalf("after the rename: %v", err)
+	}
+	if err := store.RenameRepository("octocat/renamed", "octocat/renamed"); err != nil {
+		t.Fatalf("rename to existing name: %v", err)
+	}
+	if err := holds("octocat/renamed"); err != nil {
+		t.Fatalf("renaming to the same name lost data: %v", err)
 	}
 	if keys := fake.KeysWithPrefix("prefix/octocat/copy/"); len(keys) != 0 {
 		t.Fatalf("the rename left %v behind", keys)

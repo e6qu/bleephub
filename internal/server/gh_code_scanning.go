@@ -4,10 +4,12 @@ import (
 	"archive/zip"
 	"encoding/base64"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"io"
 	"mime"
 	"net/http"
+	"net/url"
 	"os"
 	"strconv"
 	"strings"
@@ -200,10 +202,26 @@ func (s *Server) handleListCodeScanningAnalyses(w http.ResponseWriter, r *http.R
 	}
 
 	q := r.URL.Query()
-	ref := q.Get("ref")
-	toolName := q.Get("tool_name")
+	filter := store.CodeScanningAnalysisFilter{
+		Ref:       q.Get("ref"),
+		ToolName:  q.Get("tool_name"),
+		ToolGUID:  q.Get("tool_guid"),
+		SARIFID:   q.Get("sarif_id"),
+		Ascending: q.Get("direction") == "asc",
+	}
+	if filter.Ref != "" && !strings.HasPrefix(filter.Ref, "refs/") {
+		filter.Ref = "refs/heads/" + filter.Ref
+	}
+	if pr := q.Get("pr"); pr != "" {
+		number, err := strconv.Atoi(pr)
+		if err != nil || number <= 0 {
+			writeJSON(w, http.StatusOK, []interface{}{})
+			return
+		}
+		filter.PullRequestRef = fmt.Sprintf("refs/pull/%d/", number)
+	}
 
-	analyses := s.store.ListCodeScanningAnalyses(repo.FullName, ref, toolName)
+	analyses := s.store.ListCodeScanningAnalyses(repo.FullName, filter)
 	page := paginateAndLink(w, r, analyses)
 	baseURL := s.baseURL(r)
 	out := make([]map[string]interface{}, len(page))
@@ -275,7 +293,7 @@ func (s *Server) handleDeleteCodeScanningAnalysis(w http.ResponseWriter, r *http
 	// that final analysis (with ?confirm_delete). Both null when the set is empty.
 	base := s.baseURL(r)
 	var nextAnalysisURL, confirmDeleteURL interface{} // nil marshals to null
-	if remaining := s.store.ListCodeScanningAnalyses(repo.FullName, a.Ref, a.ToolName); len(remaining) > 0 {
+	if remaining := s.store.ListCodeScanningAnalyses(repo.FullName, store.CodeScanningAnalysisFilter{Ref: a.Ref, ToolName: a.ToolName}); len(remaining) > 0 {
 		u := fmt.Sprintf("%s/api/v3/repos/%s/code-scanning/analyses/%d", base, repo.FullName, remaining[len(remaining)-1].ID)
 		confirmDeleteURL = u + "?confirm_delete"
 		if len(remaining) > 1 {
@@ -320,11 +338,32 @@ func (s *Server) handleCreateSARIFUpload(w http.ResponseWriter, r *http.Request)
 	}
 
 	upload, err := s.store.CreateSARIFUpload(repo.FullName, req)
+	if errors.Is(err, store.ErrSARIFTooLarge) {
+		writeGHError(w, http.StatusRequestEntityTooLarge, err.Error())
+		return
+	}
 	if err != nil {
 		store.WriteGHValidationError(w, "SARIFUpload", "sarif", "invalid")
 		return
 	}
 	baseURL := s.baseURL(r)
+	tools := make([]map[string]string, 0, len(upload.Tools))
+	for _, name := range upload.Tools {
+		tools = append(tools, map[string]string{"name": name})
+	}
+	s.emitWebhookEvent(repo.FullName, "code_scanning_analysis", "completed", map[string]interface{}{
+		"action":     "completed",
+		"repository": repoPayload(repo, baseURL),
+		"sender":     senderPayload(user, baseURL),
+		"code_scanning_analysis": map[string]interface{}{
+			"conclusion":   "success",
+			"sarif_id":     upload.ID,
+			"ref":          ref,
+			"commit_sha":   commitSHA,
+			"analyses_url": codeScanningSARIFAnalysesURL(baseURL, repo.FullName, upload.ID),
+			"tools":        tools,
+		},
+	})
 	writeJSON(w, http.StatusAccepted, map[string]interface{}{
 		"id":  upload.ID,
 		"url": fmt.Sprintf("%s/api/v3/repos/%s/code-scanning/sarifs/%s", baseURL, repo.FullName, upload.ID),
@@ -398,13 +437,17 @@ func (s *Server) handleGetSARIFUpload(w http.ResponseWriter, r *http.Request) {
 	baseURL := s.baseURL(r)
 	var analysesURL interface{} = nil
 	if upload.Status == "complete" {
-		analysesURL = fmt.Sprintf("%s/api/v3/repos/%s/code-scanning/analyses", baseURL, repo.FullName)
+		analysesURL = codeScanningSARIFAnalysesURL(baseURL, repo.FullName, upload.ID)
 	}
 	writeJSON(w, http.StatusOK, map[string]interface{}{
 		"processing_status": upload.Status,
 		"analyses_url":      analysesURL,
 		"errors":            upload.Errors,
 	})
+}
+
+func codeScanningSARIFAnalysesURL(base, repo, sarifID string) string {
+	return fmt.Sprintf("%s/api/v3/repos/%s/code-scanning/analyses?sarif_id=%s", base, repo, url.QueryEscape(sarifID))
 }
 
 func (s *Server) handleGetCodeScanningDefaultSetup(w http.ResponseWriter, r *http.Request) {
