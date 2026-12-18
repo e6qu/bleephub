@@ -304,6 +304,15 @@ func (st *Store) DeleteOrg(login string) bool {
 // repositories. Repos are part of the cascade: an org row that goes away while
 // its repos remain makes every later start reject them as an unknown owner.
 func (st *Store) DeleteOrgWithError(login string) (bool, error) {
+	release, err := st.BeginRepoOwnerMutation(login)
+	if err != nil {
+		return false, err
+	}
+	defer release()
+	return st.deleteOrgWithError(login)
+}
+
+func (st *Store) deleteOrgWithError(login string) (bool, error) {
 	// Canonicalize up front so the intent recorded by deleteOrgMetadata and the
 	// one cleared below use the same key.
 	if org := st.GetOrg(login); org != nil {
@@ -511,13 +520,11 @@ func (st *Store) DeleteUserOwnedResourcesLocked(u *User) ([]PendingDeletion, Pen
 	}
 	sort.Strings(userIntent.ObjectKeys)
 	sort.Strings(userIntent.LocalFiles)
+	batch := NewPersistBatch(st.Persist)
 	if len(userIntent.ObjectKeys) > 0 || len(userIntent.LocalFiles) > 0 {
-		if err := st.Persist.Put(PendingDeletionsBucket, PendingUserDeletionKey(u.Login), userIntent); err != nil {
-			return nil, PendingDeletion{}, fmt.Errorf("delete user %s: record deletion intent: %w", u.Login, err)
-		}
+		batch.Put(PendingDeletionsBucket, PendingUserDeletionKey(u.Login), userIntent)
 	}
 
-	batch := NewPersistBatch(st.Persist)
 	for _, pkgID := range userPackageIDs {
 		delete(st.Packages, pkgID)
 		batch.Delete("packages", strconv.Itoa(pkgID))

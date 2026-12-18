@@ -1,6 +1,8 @@
 name: Publish Bleephub container
 
 on:
+  pull_request:
+    paths: ['.github/workflows/publish-container.yml']
   push:
     branches: [main]
     # A release is the same pipeline entered from a tag rather than a second
@@ -91,19 +93,13 @@ jobs:
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
         with:
           driver-opts: image=mirror.gcr.io/moby/buildkit:buildx-stable-1@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c
-      - name: Log in to GitHub Container Registry
-        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Build and publish native architecture image
+      - name: Build native architecture image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           file: Dockerfile.release
           platforms: ${{ matrix.arch.platform }}
-          push: true
+          load: true
           # Amazon Elastic Container Service on AWS Fargate resolves a native
           # image manifest from its architecture tag. Buildx provenance would
           # publish that tag as an OCI index whose child manifest is not
@@ -128,6 +124,30 @@ jobs:
             BLEEPHUB_PUBLISHED_AT=${{ needs.metadata.outputs.published_at }}
           cache-from: type=gha,scope=bleephub-${{ matrix.arch.suffix }}
           cache-to: type=gha,scope=bleephub-${{ matrix.arch.suffix }},mode=max
+      - name: Gate publication on the built image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        env:
+          TRIVY_IMAGE_SRC: docker
+        with:
+          version: v0.70.0
+          image-ref: ${{ env.IMAGE }}:${{ needs.metadata.outputs.tag }}-${{ matrix.arch.suffix }}
+          format: table
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+      - name: Log in to GitHub Container Registry
+        if: github.event_name == 'push'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish the scanned image
+        if: github.event_name == 'push'
+        env:
+          TAG: ${{ needs.metadata.outputs.tag }}-${{ matrix.arch.suffix }}
+        run: docker push "$IMAGE:$TAG"
 
   # The runner image builds in its own job: building and exporting both images
   # in one job did not fit a 15-minute ceiling once their layers were cold.
@@ -135,7 +155,7 @@ jobs:
     name: Bleephub runner images (${{ matrix.arch.suffix }})
     needs: metadata
     runs-on: ${{ matrix.arch.runner }}
-    timeout-minutes: 15
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -155,24 +175,18 @@ jobs:
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
         with:
           driver-opts: image=mirror.gcr.io/moby/buildkit:buildx-stable-1@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c
-      - name: Log in to GitHub Container Registry
-        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
       - name: Read the Ubuntu archive state
         id: ubuntu
         run: |
           state="$(./scripts/ubuntu-archive-state.sh)"
           printf 'state=%s\n' "$state" >> "$GITHUB_OUTPUT"
-      - name: Build and publish native architecture runner image
+      - name: Build native architecture runner image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           file: Dockerfile.runner
           platforms: ${{ matrix.arch.platform }}
-          push: true
+          load: true
           provenance: false
           tags: ${{ env.RUNNER_IMAGE }}:${{ needs.metadata.outputs.tag }}-${{ matrix.arch.suffix }}
           labels: |
@@ -185,9 +199,34 @@ jobs:
             UBUNTU_ARCHIVE_STATE=${{ steps.ubuntu.outputs.state }}
           cache-from: type=gha,scope=bleephub-runner-${{ matrix.arch.suffix }}
           cache-to: type=gha,scope=bleephub-runner-${{ matrix.arch.suffix }},mode=max
+      - name: Gate publication on the built runner image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        env:
+          TRIVY_IMAGE_SRC: docker
+        with:
+          version: v0.70.0
+          image-ref: ${{ env.RUNNER_IMAGE }}:${{ needs.metadata.outputs.tag }}-${{ matrix.arch.suffix }}
+          format: table
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+      - name: Log in to GitHub Container Registry
+        if: github.event_name == 'push'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish the scanned runner image
+        if: github.event_name == 'push'
+        env:
+          TAG: ${{ needs.metadata.outputs.tag }}-${{ matrix.arch.suffix }}
+        run: docker push "$RUNNER_IMAGE:$TAG"
 
   manifest:
     name: Bleephub multi-architecture manifests
+    if: github.event_name == 'push'
     needs: [metadata, build, build-runner]
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -301,13 +340,11 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      # Reported into code scanning rather than failing the publish. A
-      # published image cannot be unpublished by turning a job red, and a
-      # gate that blocks every release the moment a base-image advisory lands
-      # gets bypassed rather than fixed. The pull-request build is where a
-      # scan can still change the outcome, and it runs there too.
+      # Report all high and critical findings in the published manifest. The
+      # per-architecture gates already checked for fixable findings before push.
       - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
+          version: v0.70.0
           image-ref: ${{ env.IMAGE }}:${{ needs.metadata.outputs.tag }}
           format: sarif
           output: trivy-bleephub.sarif
@@ -319,6 +356,7 @@ jobs:
 
   startup-bundle:
     name: Bleephub startup bundle
+    if: github.event_name == 'push'
     needs: metadata
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -362,6 +400,7 @@ jobs:
 
   wake-bundle:
     name: Bleephub wake-listener bundle
+    if: github.event_name == 'push'
     needs: metadata
     runs-on: ubuntu-latest
     timeout-minutes: 10

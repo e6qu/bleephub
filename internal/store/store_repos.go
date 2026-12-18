@@ -121,6 +121,13 @@ func (st *Store) repoNameReservedLocked(fullName string) bool {
 }
 
 func (st *Store) createRepo(fullName, name, description string, private bool, ownerID int, ownerType string, owner *User) *Repo {
+	ownerLogin, _, _ := strings.Cut(fullName, "/")
+	release, err := st.BeginRepoOwnerMutation(ownerLogin)
+	if err != nil {
+		st.Logger.Warn().Err(err).Str("repo", fullName).Msg("reserve repository owner for creation")
+		return nil
+	}
+	defer release()
 	st.Mu.Lock()
 	if st.RepoByNameLocked(fullName) != nil || st.repoNameReservedLocked(fullName) {
 		st.Mu.Unlock()
@@ -298,6 +305,12 @@ func (st *Store) updateRepoLocked(current *Repo, fn func(*Repo)) {
 // ForkRepo forks sourceRepo under owner, copying git storage and recording
 // parent/source linkage. Returns nil if the source is gone or the name is taken.
 func (st *Store) ForkRepo(owner *User, sourceRepo *Repo, name string) *Repo {
+	release, err := st.BeginRepoOwnerMutation(owner.Login)
+	if err != nil {
+		st.Logger.Warn().Err(err).Str("owner", owner.Login).Msg("reserve repository owner for fork")
+		return nil
+	}
+	defer release()
 	st.Mu.Lock()
 	fullName := owner.Login + "/" + name
 	if st.RepoByNameLocked(fullName) != nil || st.repoNameReservedLocked(fullName) {
@@ -701,8 +714,14 @@ func snapshotEnterpriseCodeSecurityConfigs(in []*EnterpriseCodeSecurityConfigura
 // object-prefix copy is slow, so it runs outside the lock behind a target
 // reservation and a crash-recoverable intent (STORE-013).
 func (st *Store) RenameRepo(owner, name, newName string) bool {
+	release, err := st.BeginRepoOwnerMutation(owner)
+	if err != nil {
+		st.Logger.Warn().Err(err).Str("owner", owner).Msg("reserve repository owner for rename")
+		return false
+	}
+	defer release()
 	if st.renameNeedsSlowMove() {
-		return st.renameRepoS3(owner, name, newName)
+		return st.moveObjectStoreRepo(owner, name, "", newName)
 	}
 	return st.renameRepoUnderLock(owner, name, newName)
 }
@@ -739,7 +758,7 @@ func (st *Store) renameRepoUnderLock(owner, name, newName string) bool {
 	if stor != nil && repoGitStorageIsPathBound() {
 		reopened, err := gitbackend.OpenOrInitGitStorage(context.Background(), newFull)
 		if err != nil {
-			st.Logger.Error().Str("from", oldFull).Str("to", newFull).Err(err).Msg("rename repo: reopen git storage failed")
+			st.Logger.Error().Str("from", oldFull).Str("to", newFull).Err(errors.Join(err, moveRepoGitStorage(newFull, oldFull))).Msg("rename repo: reopen git storage failed")
 			return false
 		}
 		stor = reopened
@@ -772,12 +791,12 @@ func (st *Store) renameRepoUnderLock(owner, name, newName string) bool {
 	return true
 }
 
-// renameRepoS3 renames when the object-prefix copy is too slow to hold the
+// moveObjectStoreRepo moves a repo when its object-prefix copy is too slow to hold the
 // lock. Under the lock it reserves the target and records an intent; outside it
 // copies the object graph (both prefixes coexist, so old-name readers keep
 // working); under the lock it swaps the metadata; outside it purges the old
 // prefix. A crash at any point is finished by finishInterruptedRenames.
-func (st *Store) renameRepoS3(owner, name, newName string) bool {
+func (st *Store) moveObjectStoreRepo(owner, name, newOwner, newName string) bool {
 	st.Mu.Lock()
 	// Resolve the source case-insensitively; the target must not collide with a
 	// live repo under folding, except itself (a case-only rename must work).
@@ -788,6 +807,16 @@ func (st *Store) renameRepoS3(owner, name, newName string) bool {
 	}
 	oldFull := repo.FullName
 	canonicalOwner, _, _ := strings.Cut(oldFull, "/")
+	var destinationUser *User
+	var destinationOrg *Org
+	if newOwner != "" {
+		canonicalOwner, destinationUser, destinationOrg = st.repoTransferOwnerLocked(newOwner)
+		if canonicalOwner == "" {
+			st.Mu.Unlock()
+			return false
+		}
+		newName = repo.Name
+	}
 	newFull := canonicalOwner + "/" + newName
 	if oldFull == newFull {
 		st.Mu.Unlock()
@@ -799,6 +828,7 @@ func (st *Store) renameRepoS3(owner, name, newName string) bool {
 		return false
 	}
 	repoID := repo.ID
+	reopenStorage := st.GitStorages[oldFull] != nil && repoGitStorageIsPathBound()
 	st.reserveRepoNameLocked(oldFull)
 	st.reserveRepoNameLocked(newFull)
 	intent := PendingRename{From: oldFull, To: newFull, Stale: newFull, StartedAt: st.CurrentTime()}
@@ -818,6 +848,16 @@ func (st *Store) renameRepoS3(owner, name, newName string) bool {
 		st.Logger.Error().Str("from", oldFull).Str("to", newFull).Err(err).Msg("rename repo: copy object prefix failed")
 		return false
 	}
+	var reopened gitStorage.Storer
+	if reopenStorage {
+		var err error
+		reopened, err = gitbackend.OpenExistingGitStorage(context.Background(), newFull)
+		if err != nil {
+			st.finishRenameReservation(intent)
+			st.Logger.Error().Str("from", oldFull).Str("to", newFull).Err(err).Msg("rename repo: reopen git storage failed")
+			return false
+		}
+	}
 
 	// A concurrent delete may have removed the source during the copy.
 	st.Mu.Lock()
@@ -827,21 +867,28 @@ func (st *Store) renameRepoS3(owner, name, newName string) bool {
 		st.finishRenameReservation(intent)
 		return false
 	}
-	stor := st.GitStorages[oldFull]
-	if stor != nil && repoGitStorageIsPathBound() {
-		reopened, err := gitbackend.OpenOrInitGitStorage(context.Background(), newFull)
-		if err != nil {
+	var newOwnerUser *User
+	var newOwnerOrg *Org
+	if newOwner != "" {
+		var currentOwner string
+		currentOwner, newOwnerUser, newOwnerOrg = st.repoTransferOwnerLocked(newOwner)
+		if currentOwner != canonicalOwner ||
+			destinationUser != nil && (newOwnerUser == nil || destinationUser.ID != newOwnerUser.ID) ||
+			destinationOrg != nil && (newOwnerOrg == nil || destinationOrg.ID != newOwnerOrg.ID) {
 			st.Mu.Unlock()
 			st.finishRenameReservation(intent)
-			st.Logger.Error().Str("from", oldFull).Str("to", newFull).Err(err).Msg("rename repo: reopen git storage failed")
 			return false
 		}
+	}
+	stor := st.GitStorages[oldFull]
+	if reopened != nil {
 		stor = reopened
 	}
 
 	live.Name = newName
 	live.FullName = newFull
 	live.UpdatedAt = st.CurrentTime()
+	setRepoTransferOwner(live, newOwnerUser, newOwnerOrg)
 	st.ReposByName[newFull] = live
 	st.IndexRepoNameLocked(newFull)
 	delete(st.ReposByName, oldFull)
@@ -887,6 +934,15 @@ func (st *Store) finishRenameReservation(intent PendingRename) {
 // atomically; the bytes go afterwards outside the lock, guarded by a recorded
 // deletion intent that a later start can finish.
 func (st *Store) DeleteRepo(owner, name string) (bool, error) {
+	release, err := st.BeginRepoOwnerMutation(owner)
+	if err != nil {
+		return false, err
+	}
+	defer release()
+	return st.deleteRepo(owner, name)
+}
+
+func (st *Store) deleteRepo(owner, name string) (bool, error) {
 	existed, intent, err := st.deleteRepoMetadata(owner, name)
 	if err != nil || !existed {
 		return existed, err
@@ -1497,7 +1553,10 @@ func moveRepoGitStorage(oldFull, newFull string) error {
 	if err := moveOneGitStoragePrefix(oldFull, newFull); err != nil {
 		return err
 	}
-	return moveOneGitStoragePrefix(WikiStorageName(oldFull), WikiStorageName(newFull))
+	if err := moveOneGitStoragePrefix(WikiStorageName(oldFull), WikiStorageName(newFull)); err != nil {
+		return errors.Join(err, moveOneGitStoragePrefix(newFull, oldFull))
+	}
+	return nil
 }
 
 func moveOneGitStoragePrefix(oldFull, newFull string) error {
@@ -2934,6 +2993,18 @@ func (st *Store) ListRepoSubscriptionsForUser(userID int) []*Repo {
 // TransferRepo transfers a repo to a new owner account, returning true on
 // success.
 func (st *Store) TransferRepo(owner, name, newOwner string) bool {
+	if newOwner == "" {
+		return false
+	}
+	release, err := st.BeginRepoOwnerMutation(owner, newOwner)
+	if err != nil {
+		st.Logger.Warn().Err(err).Str("owner", owner).Str("target", newOwner).Msg("reserve repository owners for transfer")
+		return false
+	}
+	defer release()
+	if st.renameNeedsSlowMove() {
+		return st.moveObjectStoreRepo(owner, name, newOwner, "")
+	}
 	st.Mu.Lock()
 	defer st.Mu.Unlock()
 
@@ -2945,19 +3016,9 @@ func (st *Store) TransferRepo(owner, name, newOwner string) bool {
 	}
 	oldFull := repo.FullName
 
-	newOwnerUser := st.UserByLoginLocked(newOwner)
-	var newOwnerOrg *Org
-	if newOwnerUser == nil {
-		newOwnerOrg = st.OrgByLoginLocked(newOwner)
-	}
-	if newOwnerUser == nil && newOwnerOrg == nil {
+	canonicalNewOwner, newOwnerUser, newOwnerOrg := st.repoTransferOwnerLocked(newOwner)
+	if canonicalNewOwner == "" {
 		return false
-	}
-	var canonicalNewOwner string
-	if newOwnerUser != nil {
-		canonicalNewOwner = newOwnerUser.Login
-	} else {
-		canonicalNewOwner = newOwnerOrg.Login
 	}
 	newFull := canonicalNewOwner + "/" + repo.Name
 	if oldFull == newFull {
@@ -2976,7 +3037,7 @@ func (st *Store) TransferRepo(owner, name, newOwner string) bool {
 	if stor != nil && repoGitStorageIsPathBound() {
 		reopened, err := gitbackend.OpenOrInitGitStorage(context.Background(), newFull)
 		if err != nil {
-			st.Logger.Error().Str("from", oldFull).Str("to", newFull).Err(err).Msg("transfer repo: reopen git storage failed")
+			st.Logger.Error().Str("from", oldFull).Str("to", newFull).Err(errors.Join(err, moveRepoGitStorage(newFull, oldFull))).Msg("transfer repo: reopen git storage failed")
 			return false
 		}
 		stor = reopened
@@ -2984,15 +3045,7 @@ func (st *Store) TransferRepo(owner, name, newOwner string) bool {
 
 	repo.FullName = newFull
 	repo.UpdatedAt = st.CurrentTime()
-	if newOwnerOrg != nil {
-		repo.OwnerType = "Organization"
-		repo.OwnerID = newOwnerOrg.ID
-		repo.Owner = nil
-	} else if newOwnerUser != nil {
-		repo.OwnerType = "User"
-		repo.OwnerID = newOwnerUser.ID
-		repo.Owner = newOwnerUser
-	}
+	setRepoTransferOwner(repo, newOwnerUser, newOwnerOrg)
 
 	st.ReposByName[newFull] = repo
 	st.IndexRepoNameLocked(newFull)
@@ -3015,6 +3068,24 @@ func (st *Store) TransferRepo(owner, name, newOwner string) bool {
 		panic(&PersistenceFailure{Op: "batch", Bucket: "repos", Err: err})
 	}
 	return true
+}
+
+func (st *Store) repoTransferOwnerLocked(login string) (string, *User, *Org) {
+	if user := st.UserByLoginLocked(login); user != nil {
+		return user.Login, user, nil
+	}
+	if org := st.OrgByLoginLocked(login); org != nil {
+		return org.Login, nil, org
+	}
+	return "", nil, nil
+}
+
+func setRepoTransferOwner(repo *Repo, user *User, org *Org) {
+	if user != nil {
+		repo.OwnerType, repo.OwnerID, repo.Owner = "User", user.ID, user
+	} else if org != nil {
+		repo.OwnerType, repo.OwnerID, repo.Owner = "Organization", org.ID, nil
+	}
 }
 
 // moveRepoKeyLocked re-keys every in-memory map keyed by repo full name from

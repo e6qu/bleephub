@@ -207,6 +207,13 @@ func (s *Server) handleAdminDeleteUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	username := r.PathValue("username")
+	release, err := s.store.BeginRepoOwnerMutation(username)
+	if err != nil {
+		s.logger.Error().Err(err).Str("login", username).Msg("reserve account namespace for deletion")
+		writeGHError(w, http.StatusServiceUnavailable, "User resources could not be removed")
+		return
+	}
+	defer release()
 	s.store.Mu.Lock()
 	u := s.store.UserByLoginLocked(username)
 	if u == nil {

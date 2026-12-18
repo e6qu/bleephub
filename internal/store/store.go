@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -1397,7 +1398,7 @@ func (st *Store) setPersistence(p *Persistence, observeRevision bool) error {
 		return nil
 	}
 	st.wirePersistence(p)
-	if err := st.loadFromPersistence(); err != nil {
+	if err := st.loadFromPersistence(observeRevision && p.OwnedExclusively()); err != nil {
 		return err
 	}
 	if observeRevision {
@@ -1466,7 +1467,7 @@ func (st *Store) openRepoStoragesConcurrently(fullNames []string) error {
 	return nil
 }
 
-func (st *Store) loadFromPersistence() error {
+func (st *Store) loadFromPersistence(recoverRepositoryBytes bool) error {
 	if st.Persist == nil {
 		return nil
 	}
@@ -4274,11 +4275,10 @@ func (st *Store) loadFromPersistence() error {
 	if err := st.applyDurableIDCounters(); err != nil {
 		return err
 	}
-	if err := st.finishInterruptedDeletions(); err != nil {
-		return err
-	}
-	if err := st.finishInterruptedRenames(); err != nil {
-		return err
+	if recoverRepositoryBytes {
+		if err := st.recoverRepoOwners(); err != nil {
+			return err
+		}
 	}
 	revision, err := st.Persist.StateRevision()
 	if err != nil {
@@ -4338,6 +4338,17 @@ type PendingRename struct {
 
 func PendingRepoRenameKey(to string) string { return "repo:" + to }
 
+func (st *Store) recoverRepoOwners(owners ...string) error {
+	scope := make(map[string]bool, len(owners))
+	for _, owner := range owners {
+		scope[FoldName(owner)] = true
+	}
+	if err := st.finishInterruptedDeletions(scope); err != nil {
+		return err
+	}
+	return st.finishInterruptedRenames(scope)
+}
+
 func (st *Store) listPendingDeletions() (map[string]PendingDeletion, error) {
 	rows, err := st.Persist.List(PendingDeletionsBucket)
 	if err != nil {
@@ -4357,7 +4368,7 @@ func (st *Store) listPendingDeletions() (map[string]PendingDeletion, error) {
 // finishInterruptedDeletions completes every cascade a previous process left
 // unfinished, running after load without the store lock so it reuses the request
 // delete paths.
-func (st *Store) finishInterruptedDeletions() error {
+func (st *Store) finishInterruptedDeletions(owners map[string]bool) error {
 	pending, err := st.listPendingDeletions()
 	if err != nil {
 		return err
@@ -4369,6 +4380,10 @@ func (st *Store) finishInterruptedDeletions() error {
 	sort.Strings(keys)
 	for _, key := range keys {
 		record := pending[key]
+		owner, _, _ := strings.Cut(record.Name, "/")
+		if len(owners) != 0 && !owners[FoldName(owner)] {
+			continue
+		}
 		switch record.Kind {
 		case "repo":
 			owner, name, ok := SplitRepoFullName(record.Name)
@@ -4387,7 +4402,7 @@ func (st *Store) finishInterruptedDeletions() error {
 				}
 				continue
 			}
-			existed, err := st.DeleteRepo(owner, name)
+			existed, err := st.deleteRepo(owner, name)
 			if err != nil {
 				return fmt.Errorf("resume repository delete %s: %w", record.Name, err)
 			}
@@ -4398,15 +4413,36 @@ func (st *Store) finishInterruptedDeletions() error {
 				return fmt.Errorf("resume repository delete %s: %w", record.Name, err)
 			}
 		case "org":
-			existed, err := st.DeleteOrgWithError(record.Name)
+			existed, err := st.deleteOrgWithError(record.Name)
 			if err != nil {
 				return fmt.Errorf("resume organization delete %s: %w", record.Name, err)
 			}
 			if existed {
 				continue
 			}
+			if err := st.CleanupDeletedRepo(record); err != nil {
+				return fmt.Errorf("resume organization delete %s: %w", record.Name, err)
+			}
 			if err := st.Persist.Delete(PendingDeletionsBucket, key); err != nil {
 				return fmt.Errorf("resume organization delete %s: clear intent: %w", record.Name, err)
+			}
+		case "user":
+			// A legacy user intent can precede its package metadata commit.
+			// Keep any bytes still referenced by live package rows.
+			st.Mu.RLock()
+			livePaths := make(map[string]bool)
+			for _, file := range st.PackageFiles {
+				livePaths[file.StoragePath] = true
+			}
+			st.Mu.RUnlock()
+			keep := func(path string) bool { return livePaths[path] }
+			record.ObjectKeys = slices.DeleteFunc(record.ObjectKeys, keep)
+			record.LocalFiles = slices.DeleteFunc(record.LocalFiles, keep)
+			if err := st.CleanupDeletedRepo(record); err != nil {
+				return fmt.Errorf("resume user delete %s: %w", record.Name, err)
+			}
+			if err := st.Persist.Delete(PendingDeletionsBucket, key); err != nil {
+				return fmt.Errorf("resume user delete %s: clear intent: %w", record.Name, err)
 			}
 		default:
 			return fmt.Errorf("%s row %s has unknown kind %q", PendingDeletionsBucket, key, record.Kind)
@@ -4418,7 +4454,7 @@ func (st *Store) finishInterruptedDeletions() error {
 // finishInterruptedRenames purges the object-store prefix a crashed rename left
 // behind (STORE-013): the stale old prefix if the metadata already moved,
 // otherwise the partial new-prefix copy. Either way the intent is cleared.
-func (st *Store) finishInterruptedRenames() error {
+func (st *Store) finishInterruptedRenames(owners map[string]bool) error {
 	rows, err := st.Persist.List(PendingRenamesBucket)
 	if err != nil {
 		return fmt.Errorf("load %s: %w", PendingRenamesBucket, err)
@@ -4432,6 +4468,15 @@ func (st *Store) finishInterruptedRenames() error {
 		var rec PendingRename
 		if err := LoadJSON(rows[key], &rec); err != nil {
 			return fmt.Errorf("decode %s row %s: %w", PendingRenamesBucket, key, err)
+		}
+		fromOwner, _, _ := strings.Cut(rec.From, "/")
+		toOwner, _, _ := strings.Cut(rec.To, "/")
+		ownedFrom, ownedTo := owners[FoldName(fromOwner)], owners[FoldName(toOwner)]
+		if len(owners) != 0 && !ownedFrom && !ownedTo {
+			continue
+		}
+		if len(owners) != 0 && (!ownedFrom || !ownedTo) {
+			return fmt.Errorf("resume repository move %s -> %s: %w", rec.From, rec.To, errRepoOwnerBusy)
 		}
 		st.Mu.RLock()
 		stale := rec.Stale
@@ -4455,6 +4500,10 @@ func (st *Store) finishInterruptedRenames() error {
 		if err := st.Persist.Delete(PendingRenamesBucket, key); err != nil {
 			return fmt.Errorf("resume repository rename %s -> %s: clear intent: %w", rec.From, rec.To, err)
 		}
+		st.Mu.Lock()
+		st.releaseRepoNameLocked(rec.From)
+		st.releaseRepoNameLocked(rec.To)
+		st.Mu.Unlock()
 	}
 	return nil
 }
