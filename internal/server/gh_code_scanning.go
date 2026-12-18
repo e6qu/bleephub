@@ -337,7 +337,11 @@ func (s *Server) handleCreateSARIFUpload(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	upload, err := s.store.CreateSARIFUpload(repo.FullName, req)
+	upload, err := s.store.CreateSARIFUpload(repo, req)
+	if errors.Is(err, store.ErrSARIFRepositoryMoved) {
+		writeGHError(w, http.StatusNotFound, "Not Found")
+		return
+	}
 	if errors.Is(err, store.ErrSARIFTooLarge) {
 		writeGHError(w, http.StatusRequestEntityTooLarge, err.Error())
 		return

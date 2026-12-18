@@ -4448,7 +4448,7 @@ func (st *Store) finishInterruptedRenames() error {
 			return fmt.Errorf("resume repository rename %s -> %s: invalid stale prefix %q", rec.From, rec.To, stale)
 		}
 		if !live {
-			if err := st.deleteRepoPrefixBytes(stale); err != nil {
+			if err := st.cleanupRenameBytes(rec, stale); err != nil {
 				return fmt.Errorf("resume repository rename %s -> %s: purge %s: %w", rec.From, rec.To, stale, err)
 			}
 		}

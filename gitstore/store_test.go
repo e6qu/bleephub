@@ -323,6 +323,69 @@ func TestCopyingARepositoryCopiesItsObjectsAtOnce(t *testing.T) {
 	}
 }
 
+func TestPreparedRenameFencesOldHandlesOnEveryReplica(t *testing.T) {
+	fake := newFakeS3(t)
+	store := fake.store("prefix")
+	source, err := store.Repository("octocat/source")
+	if err != nil {
+		t.Fatal(err)
+	}
+	initial := plumbing.NewSymbolicReference(plumbing.HEAD, testBranch)
+	if err := source.SetReference(initial); err != nil {
+		t.Fatal(err)
+	}
+	peer, err := fake.store("prefix").ExistingRepository("octocat/source")
+	if err != nil {
+		t.Fatal(err)
+	}
+	next := plumbing.NewSymbolicReference(plumbing.HEAD, "refs/heads/changed")
+	for _, cancel := range []bool{true, false} {
+		if err := store.PrepareRename("octocat/source", "octocat/target"); err != nil {
+			t.Fatal(err)
+		}
+		if err := peer.SetReference(next); !errors.Is(err, ErrRepositoryRenaming) {
+			t.Fatalf("peer write during copy = %v, want rename error", err)
+		}
+		if ref, err := peer.Reference(plumbing.HEAD); err != nil || ref.Target() != initial.Target() {
+			t.Fatalf("fenced source HEAD = %v, %v", ref, err)
+		}
+		if cancel {
+			if err := store.CancelRename("octocat/source", "octocat/target"); err != nil {
+				t.Fatal(err)
+			}
+			if err := peer.SetReference(initial); err != nil {
+				t.Fatalf("peer write after cancelled move: %v", err)
+			}
+			if err := store.DeleteRepository("octocat/target"); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	target, err := store.ExistingRepository("octocat/target")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := target.SetReference(next); err != nil {
+		t.Fatalf("write to destination: %v", err)
+	}
+	if err := store.DeleteRepository("octocat/source"); err != nil {
+		t.Fatal(err)
+	}
+	replacement, err := store.Repository("octocat/source")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := replacement.SetReference(initial); err != nil {
+		t.Fatal(err)
+	}
+	if err := peer.SetReference(next); !errors.Is(err, ErrNoManifest) {
+		t.Fatalf("peer write to a replacement repository = %v, want missing manifest", err)
+	}
+	if ref, err := replacement.Reference(plumbing.HEAD); err != nil || ref.Target() != initial.Target() {
+		t.Fatalf("replacement HEAD = %v, %v", ref, err)
+	}
+}
+
 // TestAListingFollowsEveryPage proves the engine reads a listing to its end:
 // the one a compaction takes of objects/, which must see every upload in the
 // pack directory for the sweep to find the orphans among them. The fake pages at

@@ -3,6 +3,7 @@ package gitstore
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
 	"errors"
 	"fmt"
 	"io"
@@ -181,7 +182,7 @@ func (s *Store) forget(fullNames ...string) {
 	}
 }
 
-// CopyRepository copies every object of oldFull to newFull, leaving the source
+// CopyRepository copies the live repository at oldFull to newFull, leaving the source
 // intact. A rename of a live repository runs it outside the application's store
 // lock so both names coexist and readers at the old one keep working; the caller
 // deletes the old repository after swapping its metadata.
@@ -242,12 +243,12 @@ func (s *Store) CopyRepository(oldFull, newFull string) error {
 	if err := copies.Wait(); err != nil {
 		return err
 	}
-	if len(source.Retired) != 0 {
-		source.Retired = nil
-		held, err = source.encode()
-		if err != nil {
-			return err
-		}
+	source.Retired = nil
+	source.RenameTarget = ""
+	source.Generation = rand.Text()
+	held, err = source.encode()
+	if err != nil {
+		return err
 	}
 	if _, err := s.shared.put(ctx, storeWriteTimeout, newPrefix+manifestName, bytes.NewReader(held), int64(len(held)), objstore.Always); err != nil {
 		return err
@@ -258,11 +259,11 @@ func (s *Store) CopyRepository(oldFull, newFull string) error {
 
 // RenameRepository moves a repository (copy, then delete). It is the single-shot
 // form for a move fast enough to make under the application's store lock; a
-// live repository is moved with CopyRepository and DeleteRepository around the
+// live repository is moved with PrepareRename and DeleteRepository around the
 // metadata swap.
 func (s *Store) RenameRepository(oldFull, newFull string) error {
-	if err := s.CopyRepository(oldFull, newFull); err != nil {
-		return err
+	if err := s.PrepareRename(oldFull, newFull); err != nil {
+		return errors.Join(err, s.CancelRename(oldFull, newFull))
 	}
 	if oldFull == newFull {
 		return nil
@@ -307,6 +308,7 @@ const (
 	storeReadTimeout   = 30 * time.Second
 	storeHeadTimeout   = 15 * time.Second
 	storeWriteTimeout  = 60 * time.Second
+	storeCopyTimeout   = 10 * time.Minute
 	storeListTimeout   = 60 * time.Second
 	storeDeleteTimeout = 60 * time.Second
 	storeExtentTimeout = 120 * time.Second
@@ -445,7 +447,7 @@ func (s *storeShared) list(parent context.Context, prefix string, visit func(obj
 }
 
 func (s *storeShared) copyObject(parent context.Context, sourceKey, destinationKey string) error {
-	return s.call(parent, storeWriteTimeout, func(ctx context.Context) error {
+	return s.call(parent, storeCopyTimeout, func(ctx context.Context) error {
 		return s.bucket.Copy(ctx, sourceKey, destinationKey)
 	})
 }

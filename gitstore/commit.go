@@ -52,6 +52,8 @@ const (
 // commitAttempts times running. Nothing was changed.
 var ErrCommitContended = errors.New("gitstore: the repository's manifest is too contended to commit to")
 
+var ErrRepositoryRenaming = errors.New("gitstore: repository is being renamed")
+
 // mutation edits a draft of the manifest, or refuses by returning an error and
 // leaving the draft for the committer to discard. It may be run several times,
 // once for each manifest the commit is attempted on, and must depend on nothing
@@ -139,6 +141,20 @@ func (c *committer) swap(group []*commitRequest) {
 				return
 			}
 		}
+		if err := c.manifests.checkWritable(held); err != nil {
+			// A cancelled rename may have cleared a cached fence.
+			if errors.Is(err, ErrRepositoryRenaming) && !vouched {
+				if held, err = c.manifests.read(held); err != nil {
+					finish(group, nil, err)
+					return
+				}
+				c.manifests.current.Store(held)
+				vouched = true
+				continue
+			}
+			finish(group, nil, err)
+			return
+		}
 		working := newDraft(held.manifest, held.base, shared.now())
 		var accepted, refused []*commitRequest
 		for _, request := range group {
@@ -217,6 +233,9 @@ func (c *committer) write(ctx context.Context, held *repoState, working *draft) 
 	next := working.manifest
 	next.Format = manifestFormat
 	next.Sequence = held.manifest.Sequence + 1
+	if !held.exists() {
+		next.Generation = rand.Text()
+	}
 	encoded, err := next.encode()
 	if err != nil {
 		return nil, err

@@ -62,7 +62,12 @@ func openAlertCount(alerts []*CodeScanningAlert) (total, open int) {
 // number, so the count doubled on each identical re-run.
 func TestSARIFReuploadDedupsFixesAndReopens(t *testing.T) {
 	st := NewStore()
-	repo := "octo/app"
+	st.SeedDefaultUser()
+	repository := st.CreateRepo(st.LookupUserByLogin("admin"), "app", "", false)
+	if repository == nil {
+		t.Fatal("create repository")
+	}
+	repo := repository.FullName
 	ref := "refs/heads/main"
 
 	two := []map[string]interface{}{
@@ -70,7 +75,7 @@ func TestSARIFReuploadDedupsFixesAndReopens(t *testing.T) {
 		sarifResult("js/sqli", "db.js", 20),
 	}
 
-	if _, err := st.CreateSARIFUpload(repo, sarifPayload(t, "sha1", ref, two)); err != nil {
+	if _, err := st.CreateSARIFUpload(repository, sarifPayload(t, "sha1", ref, two)); err != nil {
 		t.Fatalf("first upload: %v", err)
 	}
 	total, open := openAlertCount(st.ListCodeScanningAlerts(repo, "", "", "", "", "", ""))
@@ -79,7 +84,7 @@ func TestSARIFReuploadDedupsFixesAndReopens(t *testing.T) {
 	}
 
 	// Re-upload the identical analysis: no duplicates.
-	if _, err := st.CreateSARIFUpload(repo, sarifPayload(t, "sha2", ref, two)); err != nil {
+	if _, err := st.CreateSARIFUpload(repository, sarifPayload(t, "sha2", ref, two)); err != nil {
 		t.Fatalf("re-upload: %v", err)
 	}
 	total, open = openAlertCount(st.ListCodeScanningAlerts(repo, "", "", "", "", "", ""))
@@ -89,7 +94,7 @@ func TestSARIFReuploadDedupsFixesAndReopens(t *testing.T) {
 
 	// Upload with the sqli finding removed: it must be marked fixed, xss stays open.
 	one := []map[string]interface{}{sarifResult("js/xss", "app.js", 10)}
-	if _, err := st.CreateSARIFUpload(repo, sarifPayload(t, "sha3", ref, one)); err != nil {
+	if _, err := st.CreateSARIFUpload(repository, sarifPayload(t, "sha3", ref, one)); err != nil {
 		t.Fatalf("reduced upload: %v", err)
 	}
 	alerts := st.ListCodeScanningAlerts(repo, "", "", "", "", "", "")
@@ -103,7 +108,7 @@ func TestSARIFReuploadDedupsFixesAndReopens(t *testing.T) {
 	}
 
 	// The finding recurs: the fixed alert reopens (no new number).
-	if _, err := st.CreateSARIFUpload(repo, sarifPayload(t, "sha4", ref, two)); err != nil {
+	if _, err := st.CreateSARIFUpload(repository, sarifPayload(t, "sha4", ref, two)); err != nil {
 		t.Fatalf("recurrence upload: %v", err)
 	}
 	total, open = openAlertCount(st.ListCodeScanningAlerts(repo, "", "", "", "", "", ""))

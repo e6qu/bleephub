@@ -26,6 +26,7 @@ import (
 const maxDecodedSARIFBytes = 32 << 20
 
 var ErrSARIFTooLarge = errors.New("decoded SARIF exceeds the upload limit")
+var ErrSARIFRepositoryMoved = errors.New("repository was deleted or moved during SARIF upload")
 
 // CodeScanningState is a code-scanning alert's lifecycle state; the three
 // constants are the only values GitHub emits.
@@ -420,7 +421,7 @@ func (st *Store) DeleteCodeScanningAnalysis(repoKey string, id int) bool {
 // CreateSARIFUpload parses a base64-encoded SARIF payload, creates analyses and
 // alerts, and returns the (always "complete") upload record. Every analysis,
 // alert, and the upload row commit in one transaction (STORE-001/002).
-func (st *Store) CreateSARIFUpload(repoKey string, payload map[string]interface{}) (*SARIFUpload, error) {
+func (st *Store) CreateSARIFUpload(repo *Repo, payload map[string]interface{}) (*SARIFUpload, error) {
 	commitSHA, _ := payload["commit_sha"].(string)
 	ref, _ := payload["ref"].(string)
 	toolNameOverride, _ := payload["tool_name"].(string)
@@ -444,6 +445,10 @@ func (st *Store) CreateSARIFUpload(repoKey string, payload map[string]interface{
 	st.Mu.Lock()
 	defer st.Mu.Unlock()
 
+	repoKey := repo.FullName
+	if live := st.Repos[repo.ID]; live == nil || live.FullName != repoKey {
+		return nil, ErrSARIFRepositoryMoved
+	}
 	now := st.CurrentTime()
 	uploadID := uuid.NewString()
 	upload := &SARIFUpload{

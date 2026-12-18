@@ -869,7 +869,7 @@ func (st *Store) renameRepoS3(owner, name, newName string) bool {
 // finishRenameReservation keeps the unused name reserved until the intent and
 // its bytes are gone. Failed cleanup remains durable for startup recovery.
 func (st *Store) finishRenameReservation(intent PendingRename) {
-	err := st.deleteRepoPrefixBytes(intent.Stale)
+	err := st.cleanupRenameBytes(intent, intent.Stale)
 	if err == nil {
 		err = st.Persist.Delete(PendingRenamesBucket, PendingRepoRenameKey(intent.To))
 	}
@@ -1605,7 +1605,25 @@ func (st *Store) deleteRepoPrefixBytes(fullName string) error {
 	return deleteRepoGitStorageS3(fullName)
 }
 
-// copyRepoGitStorageS3 copies an S3 object prefix without deleting the source.
+func (st *Store) cleanupRenameBytes(intent PendingRename, stale string) error {
+	if stale == intent.To && st.RepoPrefixCopy == nil && gitbackend.GitStorageIsObjectStore() {
+		objectStore, err := gitbackend.GetStore(context.Background())
+		if err != nil {
+			return err
+		}
+		if objectStore != nil {
+			if err := objectStore.CancelRename(intent.From, intent.To); err != nil {
+				return err
+			}
+			if err := objectStore.CancelRename(WikiStorageName(intent.From), WikiStorageName(intent.To)); err != nil {
+				return err
+			}
+		}
+	}
+	return st.deleteRepoPrefixBytes(stale)
+}
+
+// copyRepoGitStorageS3 fences and copies the source repository and wiki.
 func copyRepoGitStorageS3(oldFull, newFull string) error {
 	if err := gitstore.ValidateRepoStorageFullName(oldFull); err != nil {
 		return err
@@ -1620,8 +1638,11 @@ func copyRepoGitStorageS3(oldFull, newFull string) error {
 	if objectStore == nil {
 		return nil
 	}
-	if err := objectStore.CopyRepository(oldFull, newFull); err != nil {
+	if err := objectStore.PrepareRename(oldFull, newFull); err != nil {
 		return fmt.Errorf("copy S3 object prefix: %w", err)
+	}
+	if err := objectStore.PrepareRename(WikiStorageName(oldFull), WikiStorageName(newFull)); err != nil && !errors.Is(err, gitstore.ErrNoManifest) {
+		return fmt.Errorf("copy S3 wiki prefix: %w", err)
 	}
 	return nil
 }
@@ -1640,6 +1661,9 @@ func deleteRepoGitStorageS3(fullName string) error {
 	}
 	if err := objectStore.DeleteRepository(fullName); err != nil {
 		return fmt.Errorf("purge S3 object prefix: %w", err)
+	}
+	if err := objectStore.DeleteRepository(WikiStorageName(fullName)); err != nil {
+		return fmt.Errorf("purge S3 wiki prefix: %w", err)
 	}
 	return nil
 }

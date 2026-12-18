@@ -235,9 +235,17 @@ func (b *s3Bucket) list(ctx context.Context, prefix string, recursive bool, visi
 }
 
 func (b *s3Bucket) Copy(ctx context.Context, sourceKey, destinationKey string) error {
-	_, err := b.client.CopyObject(ctx,
-		minio.CopyDestOptions{Bucket: b.bucket, Object: destinationKey},
-		minio.CopySrcOptions{Bucket: b.bucket, Object: sourceKey})
+	source := minio.CopySrcOptions{Bucket: b.bucket, Object: sourceKey}
+	destination := minio.CopyDestOptions{Bucket: b.bucket, Object: destinationKey}
+	_, err := b.client.CopyObject(ctx, destination, source)
+	switch minio.ToErrorResponse(err).Code {
+	case "InvalidRequest", "EntityTooLarge":
+		// CopyObject has a size ceiling. Compose copies ranges server-side and
+		// keeps small copies on the single-request path.
+		destination.PartSize = 1 << 30
+		destination.NumThreads = 2
+		_, err = b.client.ComposeObject(ctx, destination, source)
+	}
 	if err != nil {
 		return b.translate("copy", sourceKey, err)
 	}
