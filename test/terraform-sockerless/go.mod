@@ -5,7 +5,7 @@ go 1.25.12
 require (
 	github.com/aws/aws-sdk-go-v2 v1.51.0
 	github.com/aws/aws-sdk-go-v2/credentials v1.22.1
-	github.com/aws/aws-sdk-go-v2/service/ecs v1.108.1
+	github.com/aws/aws-sdk-go-v2/service/ecs v1.109.0
 )
 
 require (

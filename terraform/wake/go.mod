@@ -8,8 +8,8 @@ require (
 	github.com/aws/aws-sdk-go-v2/config v1.34.1
 	github.com/aws/aws-sdk-go-v2/service/apigatewayv2 v1.48.1
 	github.com/aws/aws-sdk-go-v2/service/cloudwatch v1.79.1
-	github.com/aws/aws-sdk-go-v2/service/ecs v1.108.1
-	github.com/aws/aws-sdk-go-v2/service/lambda v1.121.1
+	github.com/aws/aws-sdk-go-v2/service/ecs v1.109.0
+	github.com/aws/aws-sdk-go-v2/service/lambda v1.122.0
 	github.com/aws/aws-sdk-go-v2/service/scheduler v1.29.1
 	github.com/aws/aws-sdk-go-v2/service/secretsmanager v1.53.1
 )
