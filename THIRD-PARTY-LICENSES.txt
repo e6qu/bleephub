@@ -47,68 +47,68 @@ github.com/aws/aws-lambda-go v1.55.1
     LICENSE-LAMBDACODE: text 11
     LICENSE-SUMMARY: text 12
 
-github.com/aws/aws-sdk-go-v2 v1.47.3
+github.com/aws/aws-sdk-go-v2 v1.51.0
     LICENSE.txt: text 10
     NOTICE.txt: text 13
 
-github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream v1.7.20
+github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream v1.8.0
     LICENSE.txt: text 10
 
-github.com/aws/aws-sdk-go-v2/config v1.33.5
+github.com/aws/aws-sdk-go-v2/config v1.34.1
     LICENSE.txt: text 10
 
-github.com/aws/aws-sdk-go-v2/credentials v1.20.5
+github.com/aws/aws-sdk-go-v2/credentials v1.22.1
     LICENSE.txt: text 10
 
-github.com/aws/aws-sdk-go-v2/feature/ec2/imds v1.20.0
+github.com/aws/aws-sdk-go-v2/feature/ec2/imds v1.20.15
     LICENSE.txt: text 10
 
-github.com/aws/aws-sdk-go-v2/internal/configsources v1.5.6
+github.com/aws/aws-sdk-go-v2/internal/configsources v1.5.18
     LICENSE.txt: text 10
 
-github.com/aws/aws-sdk-go-v2/internal/endpoints/v2 v2.8.6
+github.com/aws/aws-sdk-go-v2/internal/endpoints/v2 v2.8.18
     LICENSE.txt: text 10
 
-github.com/aws/aws-sdk-go-v2/internal/v4a v1.5.3
+github.com/aws/aws-sdk-go-v2/internal/v4a v1.5.18
     LICENSE.txt: text 10
 
-github.com/aws/aws-sdk-go-v2/service/apigatewayv2 v1.46.1
+github.com/aws/aws-sdk-go-v2/service/apigatewayv2 v1.48.1
     LICENSE.txt: text 10
 
-github.com/aws/aws-sdk-go-v2/service/cloudwatch v1.72.0
+github.com/aws/aws-sdk-go-v2/service/cloudwatch v1.79.1
     LICENSE.txt: text 10
 
-github.com/aws/aws-sdk-go-v2/service/ecs v1.99.0
+github.com/aws/aws-sdk-go-v2/service/ecs v1.108.1
     LICENSE.txt: text 10
 
-github.com/aws/aws-sdk-go-v2/service/internal/accept-encoding v1.13.19
+github.com/aws/aws-sdk-go-v2/service/internal/accept-encoding v1.13.30
     LICENSE.txt: text 10
 
-github.com/aws/aws-sdk-go-v2/service/internal/presigned-url v1.14.3
+github.com/aws/aws-sdk-go-v2/service/internal/presigned-url v1.14.18
     LICENSE.txt: text 10
 
-github.com/aws/aws-sdk-go-v2/service/lambda v1.109.0
+github.com/aws/aws-sdk-go-v2/service/lambda v1.121.1
     LICENSE.txt: text 10
 
-github.com/aws/aws-sdk-go-v2/service/scheduler v1.25.4
+github.com/aws/aws-sdk-go-v2/service/scheduler v1.29.1
     LICENSE.txt: text 10
 
-github.com/aws/aws-sdk-go-v2/service/secretsmanager v1.50.4
+github.com/aws/aws-sdk-go-v2/service/secretsmanager v1.53.1
     LICENSE.txt: text 10
 
-github.com/aws/aws-sdk-go-v2/service/signin v1.10.0
+github.com/aws/aws-sdk-go-v2/service/signin v1.16.1
     LICENSE.txt: text 10
 
-github.com/aws/aws-sdk-go-v2/service/sso v1.38.0
+github.com/aws/aws-sdk-go-v2/service/sso v1.41.1
     LICENSE.txt: text 10
 
-github.com/aws/aws-sdk-go-v2/service/ssooidc v1.43.0
+github.com/aws/aws-sdk-go-v2/service/ssooidc v1.46.1
     LICENSE.txt: text 10
 
-github.com/aws/aws-sdk-go-v2/service/sts v1.51.0
+github.com/aws/aws-sdk-go-v2/service/sts v1.57.1
     LICENSE.txt: text 10
 
-github.com/aws/smithy-go v1.28.5
+github.com/aws/smithy-go v1.31.0
     LICENSE: text 14
     NOTICE: text 15
 
@@ -154,7 +154,7 @@ github.com/go-git/gcfg v1.5.1-0.20230307220236-3a3c6141e376
 github.com/go-git/go-billy/v5 v5.9.2
     LICENSE: text 30
 
-github.com/go-git/go-git/v5 v5.19.4
+github.com/go-git/go-git/v5 v5.19.5
     LICENSE: text 31
 
 github.com/go-jose/go-jose/v4 v4.1.9
@@ -464,7 +464,7 @@ hast-util-to-jsx-runtime 2.3.6 (MIT)
 hast-util-whitespace 3.0.0 (MIT)
     licence: text 85
 
-highlight.js 11.12.0 (BSD-3-Clause)
+highlight.js 11.13.0 (BSD-3-Clause)
     licence: text 91
 
 html-url-attributes 3.0.1 (MIT)
@@ -605,7 +605,7 @@ react-dom 19.3.1 (MIT)
 react-markdown 10.1.0 (MIT)
     licence: text 100
 
-react-router 8.5.4 (MIT)
+react-router 8.5.5 (MIT)
     licence: text 101
 
 react 19.3.1 (MIT)

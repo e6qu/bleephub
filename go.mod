@@ -9,7 +9,7 @@ require (
 	github.com/e6qu/bleephub/gcsclient v0.0.0
 	github.com/e6qu/bleephub/gitstore v0.0.0
 	github.com/go-git/go-billy/v5 v5.9.2
-	github.com/go-git/go-git/v5 v5.19.4
+	github.com/go-git/go-git/v5 v5.19.5
 	github.com/go-jose/go-jose/v4 v4.1.9
 	github.com/google/uuid v1.6.0
 	github.com/graphql-go/graphql v0.8.1
