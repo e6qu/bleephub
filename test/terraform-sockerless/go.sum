@@ -6,7 +6,7 @@ github.com/aws/aws-sdk-go-v2/internal/configsources v1.5.18 h1:VdmjiBQw5Z24o47SU
 github.com/aws/aws-sdk-go-v2/internal/configsources v1.5.18/go.mod h1:QKTWY/Jc2aKbQNGM1hfedGsIKuY07Gjuid0QatCRjOw=
 github.com/aws/aws-sdk-go-v2/internal/endpoints/v2 v2.8.18 h1:L2IWjWujCWZViuktoieVECY9b1U4nMNBYzyDXeqPPfM=
 github.com/aws/aws-sdk-go-v2/internal/endpoints/v2 v2.8.18/go.mod h1:M1YiJY9APHQWNsbfZ5P19+VU1pLgOUQUaMavXhYDauk=
-github.com/aws/aws-sdk-go-v2/service/ecs v1.108.1 h1:oRXnTyrzYByWNeI+4KBw+B3yyBus2l6GugTBnFINzTM=
-github.com/aws/aws-sdk-go-v2/service/ecs v1.108.1/go.mod h1:3IPFRRcIAAEtzGRz9gyByl65hIp6dBUzRUvFWdtHv5w=
+github.com/aws/aws-sdk-go-v2/service/ecs v1.109.0 h1:YMWvLtkO55LsMTVWKFGjedugtNcdQV70UpMXT08ZwtU=
+github.com/aws/aws-sdk-go-v2/service/ecs v1.109.0/go.mod h1:3IPFRRcIAAEtzGRz9gyByl65hIp6dBUzRUvFWdtHv5w=
 github.com/aws/smithy-go v1.31.0 h1:3UFIb1khhlIxojO6NfH6E8OpPISTXNKYv2aYAGxOW6A=
 github.com/aws/smithy-go v1.31.0/go.mod h1:YE2RhdIuDbA5E5bTdciG9KrW3+TiEONeUWCqxX9i1Fc=
