@@ -1,6 +1,7 @@
 package bleephub
 
 import (
+	"fmt"
 	"math"
 	"net/http"
 	"net/http/httptest"
@@ -131,6 +132,56 @@ func TestEnterpriseBillingCostCenterReassignmentAndMultiUserStates(t *testing.T)
 	states := decodeRecorderObject(t, rec)
 	if rec.Code != http.StatusOK || states["total_count"] != float64(1) {
 		t.Fatalf("user states = %d %#v", rec.Code, states)
+	}
+	rec = enterpriseActionsRequest(t, s, http.MethodGet,
+		base+"/budgets/"+budgetID+"/user-states?user=admin&page="+strconv.Itoa(math.MaxInt)+"&per_page=1000", nil)
+	states = decodeRecorderObject(t, rec)
+	if rec.Code != http.StatusOK || len(states["user_states"].([]interface{})) != 0 || states["has_next_page"] != false {
+		t.Fatalf("user states beyond the last page = %d %#v", rec.Code, states)
+	}
+	for _, tc := range []struct {
+		center string
+		count  int
+	}{{first, 0}, {second, 1}} {
+		rec := enterpriseActionsRequest(t, s, http.MethodPost, base+"/budgets", map[string]interface{}{
+			"budget_amount": 1000, "prevent_further_usage": true, "budget_scope": "multi_user_cost_center",
+			"budget_entity_name": tc.center, "budget_type": "BundlePricing", "budget_product_sku": "ai_credits",
+			"budget_alerting": map[string]interface{}{"will_alert": false, "alert_recipients": []string{}},
+		})
+		if rec.Code != http.StatusOK {
+			t.Fatalf("create multi-user cost-center budget = %d %q", rec.Code, rec.Body)
+		}
+		id := decodeRecorderObject(t, rec)["budget"].(map[string]interface{})["id"].(string)
+		rec = enterpriseActionsRequest(t, s, http.MethodGet, base+"/budgets/"+id+"/user-states", nil)
+		if data := decodeRecorderObject(t, rec); rec.Code != http.StatusOK || data["total_count"] != float64(tc.count) {
+			t.Errorf("cost center %s user states = %d %#v, want %d members", tc.center, rec.Code, data, tc.count)
+		}
+	}
+}
+
+func TestEnterpriseBudgetPaginationHonorsDocumentedPageSize(t *testing.T) {
+	s := newTestServer()
+	s.registerGHEnterpriseBillingRoutes()
+	for i := range 105 {
+		id := fmt.Sprintf("%03d", i)
+		s.store.EnterpriseSettings.EnterpriseBudgets[id] = &store.OrgBudget{ID: id}
+	}
+	base := "/api/v3/enterprises/bleephub/settings/billing/budgets"
+	for _, tc := range []struct {
+		query string
+		count int
+		more  bool
+	}{
+		{"", 10, true},
+		{"?per_page=40", 40, true},
+		{"?per_page=1000", 100, true},
+		{"?per_page=100&page=2", 5, false},
+	} {
+		rec := enterpriseActionsRequest(t, s, http.MethodGet, base+tc.query, nil)
+		data := decodeRecorderObject(t, rec)
+		if rec.Code != http.StatusOK || len(data["budgets"].([]interface{})) != tc.count || data["has_next_page"] != tc.more {
+			t.Errorf("budgets%s = %d, count %d, next %v", tc.query, rec.Code, len(data["budgets"].([]interface{})), data["has_next_page"])
+		}
 	}
 }
 

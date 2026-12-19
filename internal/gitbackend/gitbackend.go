@@ -190,7 +190,22 @@ func GitStorageIsObjectStore() bool {
 // environment selects — object store, then local directory, then memory — and
 // makes it a git repository if it is not one already.
 func OpenOrInitGitStorage(ctx context.Context, fullName string) (gitStorage.Storer, error) {
-	stor, err := openGitStorage(ctx, fullName)
+	if err := gitstore.ValidateRepoStorageFullName(fullName); err != nil {
+		return nil, err
+	}
+	objectStore, err := GetStore(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if objectStore != nil {
+		return objectStore.OpenOrInitRepository(fullName)
+	}
+	var stor gitStorage.Storer
+	if gitDir := GitDataDir(); gitDir != "" {
+		stor, err = gitstore.OpenDir(gitDir, fullName)
+	} else {
+		stor, err = gitstore.OpenMemory(fullName)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -229,23 +244,6 @@ func OpenExistingGitStorage(ctx context.Context, fullName string) (gitStorage.St
 		return stor, err
 	}
 	return OpenOrInitGitStorage(ctx, fullName)
-}
-
-func openGitStorage(ctx context.Context, fullName string) (gitStorage.Storer, error) {
-	if err := gitstore.ValidateRepoStorageFullName(fullName); err != nil {
-		return nil, err
-	}
-	objectStore, err := GetStore(ctx)
-	if err != nil {
-		return nil, err
-	}
-	if objectStore != nil {
-		return objectStore.Repository(fullName)
-	}
-	if gitDir := GitDataDir(); gitDir != "" {
-		return gitstore.OpenDir(gitDir, fullName)
-	}
-	return gitstore.OpenMemory(fullName)
 }
 
 // OptionsFromEnv maps the BLEEPHUB_* storage tunables onto the library's

@@ -386,6 +386,83 @@ func TestPreparedRenameFencesOldHandlesOnEveryReplica(t *testing.T) {
 	}
 }
 
+func TestOpenRepositoryAfterPeerReusesName(t *testing.T) {
+	fake := newFakeS3(t)
+	fake.clock = newTestClock()
+	writer, reader := fake.store("prefix"), fake.store("prefix")
+	first, err := writer.OpenOrInitRepository(testRepo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := first.SetReference(plumbing.NewHashReference(testBranch, hashOf(1))); err != nil {
+		t.Fatal(err)
+	}
+	stale, err := reader.ExistingRepository(testRepo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := writer.DeleteRepository(testRepo); err != nil {
+		t.Fatal(err)
+	}
+	recreated, err := writer.OpenOrInitRepository(testRepo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := recreated.SetReference(plumbing.NewHashReference(testBranch, hashOf(2))); err != nil {
+		t.Fatal(err)
+	}
+
+	// An explicit open must see the replacement even when the previous
+	// generation was checked inside the freshness window.
+	opened, err := reader.ExistingRepository(testRepo)
+	if err != nil || opened == stale {
+		t.Fatalf("open after reuse: same handle = %t, error = %v", opened == stale, err)
+	}
+	if ref, err := opened.Reference(testBranch); err != nil || ref.Hash() != hashOf(2) {
+		t.Fatalf("replacement branch = %v, %v", ref, err)
+	}
+	fake.clock.Advance(2 * reader.shared.opts.IndexFreshness)
+	if _, err := stale.Reference(testBranch); !errors.Is(err, ErrNoManifest) {
+		t.Fatalf("previous handle read a replacement ref: %v", err)
+	}
+	if err := stale.SetReference(plumbing.NewHashReference(testBranch, hashOf(3))); !errors.Is(err, ErrNoManifest) {
+		t.Fatalf("previous handle could write a replacement ref: %v", err)
+	}
+	if err := opened.SetReference(plumbing.NewHashReference(testBranch, hashOf(4))); err != nil {
+		t.Fatalf("new handle is not writable: %v", err)
+	}
+	if err := writer.DeleteRepository(testRepo); err != nil {
+		t.Fatal(err)
+	}
+	reinitialized, err := reader.OpenOrInitRepository(testRepo)
+	if err != nil || reinitialized == opened {
+		t.Fatalf("initialize after peer deletion: same handle = %t, error = %v", reinitialized == opened, err)
+	}
+	if _, err := reinitialized.Reference(testBranch); !errors.Is(err, plumbing.ErrReferenceNotFound) {
+		t.Fatalf("reinitialized repository inherited the old branch: %v", err)
+	}
+}
+
+func TestDeleteRepositoryUsesBoundedBatches(t *testing.T) {
+	fake := newFakeS3(t)
+	store := fake.store("prefix")
+	prefix := "prefix/" + testRepo + "/"
+	for i := range 2030 {
+		fake.Put(prefix+"objects/pack/"+hashOf(i).String(), []byte("x"))
+	}
+	fake.Put("prefix/octocat/other/config", []byte("keep"))
+	before := fake.Snapshot()
+	if err := store.DeleteRepository(testRepo); err != nil {
+		t.Fatal(err)
+	}
+	if keys := fake.KeysWithPrefix("prefix/"); len(keys) != 1 || keys[0] != "prefix/octocat/other/config" {
+		t.Fatalf("unexpected remaining keys: %d", len(keys))
+	}
+	if spent := fake.Snapshot().Sub(before); spent.List < 4 || spent.Delete != 4 {
+		t.Fatalf("expected bounded batches with a fresh listing for each deletion: %s", spent)
+	}
+}
+
 // TestAListingFollowsEveryPage proves the engine reads a listing to its end:
 // the one a compaction takes of objects/, which must see every upload in the
 // pack directory for the sweep to find the orphans among them. The fake pages at

@@ -74,6 +74,7 @@ type Server struct {
 	observedOrigin        observedOriginBox
 	pagesJekyllExecutable string
 	identity              identityConfig
+	appFederation         *appFederation
 	identityStateKey      []byte // random per-process HMAC key for OAuth state cookies
 	logDownloadKey        []byte // random per-process HMAC key for one-minute log download links
 	build                 BuildInfo
@@ -385,6 +386,10 @@ func NewServer(addr string, logger zerolog.Logger, options ...ServerOption) *Ser
 	}
 	if err := validateShauthExternalURL(s.identity, s.externalURL); err != nil {
 		logger.Fatal().Err(err).Msg("invalid Bleephub external identity configuration")
+	}
+	s.appFederation, err = loadAppFederation(s.lifetime, os.Getenv("BLEEPHUB_APP_FEDERATION"), s.externalURL, s.currentTime)
+	if err != nil {
+		logger.Fatal().Err(err).Msg("invalid Bleephub app federation configuration")
 	}
 	s.store.ObjectByteStore = byteStore
 	s.store.Releases.ByteStore = byteStore

@@ -5,9 +5,62 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
+
+func TestDownloadEnterpriseServerLicense(t *testing.T) {
+	s := newTestServer()
+	s.registerGHEnterpriseLicensingRoutes()
+	admin := s.store.LookupUserByLogin("admin")
+	token := s.store.CreateToken(admin.ID, "manage_billing:enterprise").Value
+	otherToken := s.store.CreateToken(admin.ID, "repo").Value
+	const endpoint = "/api/v3/enterprises/bleephub/server-licenses/download"
+	request := func(path, token, version string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(http.MethodGet, path, nil)
+		if token != "" {
+			req.Header.Set("Authorization", "Bearer "+token)
+		}
+		req.Header.Set("X-GitHub-Api-Version", version)
+		req.Header.Set("If-None-Match", "*")
+		rec := httptest.NewRecorder()
+		s.requestHandler().ServeHTTP(rec, req)
+		if got := rec.Header().Get("Cache-Control"); got != "private, no-store" || rec.Header().Get("ETag") != "" || rec.Header().Get("Last-Modified") != "" {
+			t.Errorf("unexpected cache headers: %v", rec.Header())
+		}
+		return rec
+	}
+	t.Setenv("BLEEPHUB_GHES_LICENSE_FILE", "")
+	if rec := request(endpoint, token, "2026-03-10"); rec.Code != http.StatusNotFound {
+		t.Fatalf("unconfigured license = %d %q", rec.Code, rec.Body)
+	}
+	file := filepath.Join(t.TempDir(), "github-enterprise-abc123.ghl")
+	license := []byte{0x00, 0x7f, 0xff, 0x0a}
+	if err := os.WriteFile(file, license, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("BLEEPHUB_GHES_LICENSE_FILE", file)
+	for _, tc := range []struct {
+		token, version string
+		status         int
+	}{
+		{"", "2026-03-10", http.StatusUnauthorized},
+		{otherToken, "2026-03-10", http.StatusForbidden},
+		{token, "2020-01-01", http.StatusGone},
+	} {
+		if rec := request(endpoint, tc.token, tc.version); rec.Code != tc.status {
+			t.Errorf("download status = %d, want %d", rec.Code, tc.status)
+		}
+	}
+	rec := request(endpoint+"?callback=ignored", token, "2026-03-10")
+	if rec.Code != http.StatusOK || !bytes.Equal(rec.Body.Bytes(), license) ||
+		rec.Header().Get("Content-Type") != "application/octet-stream" ||
+		rec.Header().Get("Content-Disposition") != "attachment; filename=github-enterprise-abc123.ghl" {
+		t.Fatalf("license download = %d %v %x", rec.Code, rec.Header(), rec.Body.Bytes())
+	}
+}
 
 func enterpriseBearerRequest(
 	t *testing.T,

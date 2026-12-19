@@ -488,6 +488,7 @@ var describedOutsideDotcom = map[string]string{
 	"GET /enterprises/{}/secret-scanning/alerts":                                       "ghec",
 	"GET /enterprises/{}/secret-scanning/custom-patterns":                              "ghec",
 	"GET /enterprises/{}/secret-scanning/pattern-configurations":                       "ghec",
+	"GET /enterprises/{}/server-licenses/download":                                     "ghec",
 	"PATCH /enterprises/{}/announcement":                                               "ghec",
 	"PATCH /enterprises/{}/apps/organizations/{}/installations/{}/repositories":        "ghec",
 	"PATCH /enterprises/{}/apps/organizations/{}/installations/{}/repositories/add":    "ghec",

@@ -2428,11 +2428,20 @@
           "media_types": {},
           "required": false
         },
-        "parameters": []
+        "parameters": [
+          {
+            "in": "query",
+            "name": "client_id",
+            "required": false,
+            "type": "string"
+          }
+        ]
       },
       "responses": {
         "documented_statuses": [
-          "200"
+          "200",
+          "401",
+          "503"
         ],
         "redirect_statuses": []
       }
@@ -2989,6 +2998,12 @@
             "name": "installation_id",
             "required": true,
             "type": "integer"
+          },
+          {
+            "in": "query",
+            "name": "client_id",
+            "required": false,
+            "type": "string"
           }
         ]
       },
@@ -2998,7 +3013,8 @@
           "401",
           "403",
           "404",
-          "422"
+          "422",
+          "503"
         ],
         "redirect_statuses": []
       }
@@ -24852,12 +24868,20 @@
             "name": "org",
             "required": true,
             "type": "string"
+          },
+          {
+            "in": "query",
+            "name": "client_id",
+            "required": false,
+            "type": "string"
           }
         ]
       },
       "responses": {
         "documented_statuses": [
-          "200"
+          "200",
+          "401",
+          "503"
         ],
         "redirect_statuses": []
       }
@@ -57277,6 +57301,12 @@
             "name": "repo",
             "required": true,
             "type": "string"
+          },
+          {
+            "in": "query",
+            "name": "client_id",
+            "required": false,
+            "type": "string"
           }
         ]
       },
@@ -57284,7 +57314,9 @@
         "documented_statuses": [
           "200",
           "301",
-          "404"
+          "401",
+          "404",
+          "503"
         ],
         "redirect_statuses": [
           "301"
@@ -83253,12 +83285,20 @@
             "name": "username",
             "required": true,
             "type": "string"
+          },
+          {
+            "in": "query",
+            "name": "client_id",
+            "required": false,
+            "type": "string"
           }
         ]
       },
       "responses": {
         "documented_statuses": [
-          "200"
+          "200",
+          "401",
+          "503"
         ],
         "redirect_statuses": []
       }
@@ -85590,7 +85630,7 @@
   ],
   "schema_version": 1,
   "source": "third_party/github-openapi.json.gz",
-  "source_sha256": "be5bae85bab3f9b4b17e153f01ff27c4cab27cc5d1701dc3f6d406ab87b40f30",
+  "source_sha256": "92e4ed2443a9ae172be0a3d855debd5844121cc387f127a00a63cad17690c5fd",
   "summary": {
     "operations": 1307,
     "state_changing": 632,

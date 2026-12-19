@@ -155,6 +155,8 @@ BLEEPHUB_ADMIN_TOKEN=<token> ./bleephub-server --addr :80 --log-level info
 - `BLEEPHUB_EXTERNAL_URL` — the origin Bleephub is reached on, used for absolute URLs in API responses and webhook payloads (trailing slash trimmed). Unset derives URLs per request.
 - `BLEEPHUB_ADMIN_HOST` — when set, `GET /` on that hostname serves the dashboard instead of the API root.
 - `BLEEPHUB_ENTERPRISE_SLUG` — the slug the enterprise endpoints answer on (default `bleephub`).
+- `BLEEPHUB_GHES_LICENSE_FILE` points to a mounted GitHub-issued `.ghl` file. Authorized enterprise owners can download its original bytes through the enterprise license API.
+- `BLEEPHUB_APP_FEDERATION` accepts a JSON object keyed by GitHub App client ID. Each value lists policies with `repository_id` (string), `workflow_ref` (the full workflow path and branch), and `events` (an array of event names). Bleephub verifies OIDC tokens from GitHub Actions for the configured HTTPS `BLEEPHUB_EXTERNAL_URL` plus `/login/oauth`.
 - `BLEEPHUB_MAX_WORKFLOWS` — concurrency cap (default 10).
 - `OTEL_EXPORTER_OTLP_ENDPOINT` — when set, emits OTLP traces/metrics/logs (off by default).
 - `BPH_TLS_CERT` + `BPH_TLS_KEY` — serve over TLS (see the `gh` section above).

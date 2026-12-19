@@ -342,6 +342,7 @@ var fuzzRoutePatterns = []string{
 	"GET /api/v3/enterprises/{enterprise}/secret-scanning/alerts",
 	"GET /api/v3/enterprises/{enterprise}/secret-scanning/custom-patterns",
 	"GET /api/v3/enterprises/{enterprise}/secret-scanning/pattern-configurations",
+	"GET /api/v3/enterprises/{enterprise}/server-licenses/download",
 	"GET /api/v3/enterprises/{enterprise}/copilot/metrics/reports/enterprise-1-day",
 	"GET /api/v3/enterprises/{enterprise}/copilot/metrics/reports/enterprise-28-day/latest",
 	"GET /api/v3/enterprises/{enterprise}/copilot/metrics/reports/user-teams-1-day",

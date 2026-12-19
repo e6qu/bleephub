@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -793,12 +794,11 @@ func (s *Server) handleGetRepo(w http.ResponseWriter, r *http.Request) {
 		writeGHError(w, http.StatusNotFound, "Not Found")
 		return
 	}
-	user := ghUserFromContext(r.Context())
 	if repo.Private && !s.viewerCanReadRepo(r.Context(), repo) {
 		writeGHError(w, http.StatusNotFound, "Not Found")
 		return
 	}
-	writeJSON(w, http.StatusOK, fullRepoJSONForViewer(repo, s.store, s.baseURL(r), user))
+	writeJSON(w, http.StatusOK, s.visibleFullRepoJSON(r, repo))
 }
 
 // changesVisibility reports whether an update body asks for a different visibility
@@ -1175,13 +1175,22 @@ func (s *Server) handleListOrgRepos(w http.ResponseWriter, r *http.Request) {
 	opts := repoListOptionsFromQuery(r)
 	opts.Affiliation = ""  // not applicable
 	opts.NoPaginate = true // REST handlers use paginateAndLink for Link headers
-	repos := s.filterReposForFineGrainedPAT(r, s.store.ListReposForOrg(org.Login, opts))
+	ctx := r.Context()
+	repos := slices.DeleteFunc(s.store.ListReposForOrg(org.Login, opts), func(repo *store.Repo) bool {
+		return !s.viewerCanReadRepo(ctx, repo)
+	})
 	repos = paginateAndLink(w, r, repos)
 	result := make([]map[string]interface{}, 0, len(repos))
 	base := s.baseURL(r)
-	viewer := ghUserFromContext(r.Context())
+	viewer := ghUserFromContext(ctx)
+	orgManager := s.viewerManagesOrgSecurity(r, org.Login)
+	orgGrant := s.credentialGrantsAccount(ctx, store.OrganizationAccount, org.Login, store.ScopeOrgAdministration, store.PermRead)
 	for _, repo := range repos {
-		result = append(result, store.RepoToJSONForViewer(repo, s.store, base, viewer))
+		row := store.RepoToJSONForViewer(repo, s.store, base, viewer)
+		if s.viewerCanReadRepoSecurity(ctx, repo, orgManager) || orgGrant && s.scopedCredentialSelectsRepo(ctx, repo) {
+			row["security_and_analysis"] = repoSecurityAndAnalysisJSON(repo)
+		}
+		result = append(result, row)
 	}
 	writeJSON(w, http.StatusOK, result)
 }
@@ -1232,6 +1241,12 @@ func fullRepoJSON(repo *store.Repo, st *store.Store, baseURL string) map[string]
 }
 
 func fullRepoJSONForViewer(repo *store.Repo, st *store.Store, baseURL string, viewer *store.User) map[string]interface{} {
+	out := fullRepoJSONWithoutSecurity(repo, st, baseURL, viewer)
+	out["security_and_analysis"] = repoSecurityAndAnalysisJSON(repo)
+	return out
+}
+
+func fullRepoJSONWithoutSecurity(repo *store.Repo, st *store.Store, baseURL string, viewer *store.User) map[string]interface{} {
 	out := store.RepoToJSONForViewer(repo, st, baseURL, viewer)
 	out["network_count"] = out["forks_count"]
 	out["subscribers_count"] = len(st.ListRepoSubscribers(repo.ID))
@@ -1246,16 +1261,6 @@ func fullRepoJSONForViewer(repo *store.Repo, st *store.Store, baseURL string, vi
 	out["web_commit_signoff_required"] = repo.WebCommitSignoffRequired
 	out["is_template"] = repo.IsTemplate
 	out["use_squash_pr_title_as_default"] = repo.UseSquashPRTitleAsDefault
-	// security_and_analysis is on full-repository but not the plain `repository`
-	// schema, so render it here, not in store.RepoToJSON. dependabot_security_updates
-	// mirrors the automated-security-fixes toggle, as on GitHub.
-	out["security_and_analysis"] = map[string]interface{}{
-		"advanced_security":                     securityStatusJSON(repo.AdvancedSecurityEnabled),
-		"dependabot_security_updates":           securityStatusJSON(repo.AutomatedSecurityFixesEnabled),
-		"secret_scanning":                       securityStatusJSON(repo.SecretScanningEnabled),
-		"secret_scanning_push_protection":       securityStatusJSON(repo.SecretScanningPushProtectionEnabled),
-		"secret_scanning_non_provider_patterns": securityStatusJSON(repo.SecretScanningNonProviderPatternsEnabled),
-	}
 	if repo.SquashMergeCommitTitle != "" {
 		out["squash_merge_commit_title"] = repo.SquashMergeCommitTitle
 	}
@@ -1283,6 +1288,49 @@ func fullRepoJSONForViewer(repo *store.Repo, st *store.Store, baseURL string, vi
 		}
 	}
 	return out
+}
+
+func (s *Server) visibleFullRepoJSON(r *http.Request, repo *store.Repo) map[string]interface{} {
+	ctx := r.Context()
+	out := fullRepoJSONWithoutSecurity(repo, s.store, s.baseURL(r), ghUserFromContext(ctx))
+	owner, _, _ := strings.Cut(repo.FullName, "/")
+	orgManager := repo.OwnerType == "Organization" && s.viewerManagesOrgSecurity(r, owner)
+	if s.viewerCanReadRepoSecurity(ctx, repo, orgManager) {
+		out["security_and_analysis"] = repoSecurityAndAnalysisJSON(repo)
+	}
+	return out
+}
+
+func (s *Server) viewerCanReadRepoSecurity(ctx context.Context, repo *store.Repo, orgManager bool) bool {
+	if !s.credentialGrantsRepo(ctx, repo, store.ScopeAdministration, store.PermRead) {
+		return false
+	}
+	return orgManager || s.principalHoldsRepoCapability(ctx, repo, store.PermAdmin)
+}
+
+// Organization administration covers only repositories selected by the
+// scoped credential, even when other public repositories appear in the list.
+func (s *Server) scopedCredentialSelectsRepo(ctx context.Context, repo *store.Repo) bool {
+	if token := ghInstallationTokenFromContext(ctx); token != nil {
+		return s.installationReachesRepo(token, repo)
+	}
+	if token := ghUserToServerTokenFromContext(ctx); token != nil && token.AppID > 0 {
+		return s.userToServerReachesRepo(token, repo, store.ScopeMetadata, store.PermRead)
+	}
+	if token := ghPersonalAccessTokenFromContext(ctx); token != nil && token.FineGrained {
+		return fineGrainedPATSelectsRepo(token, repo)
+	}
+	return false
+}
+
+func repoSecurityAndAnalysisJSON(repo *store.Repo) map[string]interface{} {
+	return map[string]interface{}{
+		"advanced_security":                     securityStatusJSON(repo.AdvancedSecurityEnabled),
+		"dependabot_security_updates":           securityStatusJSON(repo.AutomatedSecurityFixesEnabled),
+		"secret_scanning":                       securityStatusJSON(repo.SecretScanningEnabled),
+		"secret_scanning_push_protection":       securityStatusJSON(repo.SecretScanningPushProtectionEnabled),
+		"secret_scanning_non_provider_patterns": securityStatusJSON(repo.SecretScanningNonProviderPatternsEnabled),
+	}
 }
 
 // securityStatusJSON renders one security_and_analysis toggle as {"status": ...}.
@@ -1476,7 +1524,6 @@ func (s *Server) handleListUserStarredRepos(w http.ResponseWriter, r *http.Reque
 	}
 	names := s.store.ListStarredRepos(u.ID)
 	out := make([]map[string]interface{}, 0, len(names))
-	viewer := ghUserFromContext(r.Context())
 	for _, fullName := range names {
 		parts := strings.SplitN(fullName, "/", 2)
 		if len(parts) != 2 {
@@ -1486,7 +1533,7 @@ func (s *Server) handleListUserStarredRepos(w http.ResponseWriter, r *http.Reque
 			if !s.viewerCanReadRepo(r.Context(), repo) {
 				continue
 			}
-			out = append(out, fullRepoJSONForViewer(repo, s.store, s.baseURL(r), viewer))
+			out = append(out, s.visibleFullRepoJSON(r, repo))
 		}
 	}
 	writeJSON(w, http.StatusOK, paginateAndLink(w, r, out))

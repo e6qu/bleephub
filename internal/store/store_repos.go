@@ -914,14 +914,14 @@ func (st *Store) moveObjectStoreRepo(owner, name, newOwner, newName string) bool
 }
 
 // finishRenameReservation keeps the unused name reserved until the intent and
-// its bytes are gone. Failed cleanup remains durable for startup recovery.
+// its bytes are gone. Failed cleanup remains durable for recovery.
 func (st *Store) finishRenameReservation(intent PendingRename) {
 	err := st.cleanupRenameBytes(intent, intent.Stale)
 	if err == nil {
 		err = st.Persist.Delete(PendingRenamesBucket, PendingRepoRenameKey(intent.To))
 	}
 	if err != nil {
-		st.Logger.Warn().Str("repo", intent.Stale).Err(err).Msg("rename repo: cleanup will be retried on startup")
+		st.Logger.Warn().Str("repo", intent.Stale).Err(err).Msg("rename repo: cleanup will be retried")
 		return
 	}
 	st.Mu.Lock()
@@ -1585,24 +1585,14 @@ func moveOneGitStoragePrefix(oldFull, newFull string) error {
 			return fmt.Errorf("move git directory %s -> %s: %w", oldDir, newDir, err)
 		}
 	}
-	if !gitbackend.GitStorageIsObjectStore() {
-		return nil
-	}
-	objectStore, err := gitbackend.GetStore(context.Background())
-	if err != nil {
-		return fmt.Errorf("resolve S3 git storage: %w", err)
-	}
-	if objectStore == nil {
-		return nil
-	}
-	if err := objectStore.RenameRepository(oldFull, newFull); err != nil {
-		return fmt.Errorf("move S3 object prefix: %w", err)
-	}
 	return nil
 }
 
 // deleteRepoGitStorage purges a repository's git bytes and its wiki's.
 func deleteRepoGitStorage(fullName string) error {
+	if gitbackend.GitStorageIsObjectStore() {
+		return deleteRepoGitStorageS3(fullName)
+	}
 	if err := deleteOneGitStoragePrefix(fullName); err != nil {
 		return err
 	}
@@ -1622,19 +1612,6 @@ func deleteOneGitStoragePrefix(fullName string) error {
 			return fmt.Errorf("remove filesystem git directory %s: %w", repoDir, err)
 		}
 	}
-	if !gitbackend.GitStorageIsObjectStore() {
-		return nil
-	}
-	objectStore, err := gitbackend.GetStore(context.Background())
-	if err != nil {
-		return fmt.Errorf("resolve S3 git storage: %w", err)
-	}
-	if objectStore == nil {
-		return nil
-	}
-	if err := objectStore.DeleteRepository(fullName); err != nil {
-		return fmt.Errorf("purge S3 object prefix: %w", err)
-	}
 	return nil
 }
 
@@ -1645,7 +1622,7 @@ func (st *Store) renameNeedsSlowMove() bool {
 	if st.RepoPrefixCopy != nil {
 		return true
 	}
-	return gitbackend.GitStorageIsObjectStore() && gitbackend.GitDataDir() == ""
+	return gitbackend.GitStorageIsObjectStore()
 }
 
 // copyRepoPrefixBytes/deleteRepoPrefixBytes run the slow object-store prefix

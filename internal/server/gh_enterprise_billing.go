@@ -58,11 +58,11 @@ var enterpriseBudgetTypes = map[string]bool{
 
 func (s *Server) enterpriseBudgets() []*store.OrgBudget {
 	s.store.Mu.RLock()
-	defer s.store.Mu.RUnlock()
 	out := make([]*store.OrgBudget, 0, len(s.store.EnterpriseSettings.EnterpriseBudgets))
 	for _, budget := range s.store.EnterpriseSettings.EnterpriseBudgets {
 		out = append(out, store.CloneBudget(budget))
 	}
+	s.store.Mu.RUnlock()
 	sort.Slice(out, func(i, j int) bool {
 		if !out[i].CreatedAt.Equal(out[j].CreatedAt) {
 			return out[i].CreatedAt.Before(out[j].CreatedAt)
@@ -70,26 +70,6 @@ func (s *Server) enterpriseBudgets() []*store.OrgBudget {
 		return out[i].ID < out[j].ID
 	})
 	return out
-}
-
-func enterpriseBudgetPage(r *http.Request, budgets []*store.OrgBudget) ([]*store.OrgBudget, int, bool) {
-	page, perPage := 1, 10
-	if parsed, err := strconv.Atoi(r.URL.Query().Get("page")); err == nil && parsed > 0 {
-		page = parsed
-	}
-	if parsed, err := strconv.Atoi(r.URL.Query().Get("per_page")); err == nil && parsed > 0 && parsed <= 10 {
-		perPage = parsed
-	}
-	total := len(budgets)
-	if page-1 > total/perPage {
-		return budgets[total:], total, false
-	}
-	start := (page - 1) * perPage
-	end := start + perPage
-	if end > total {
-		end = total
-	}
-	return budgets[start:end], total, end < total
 }
 
 func (s *Server) handleListEnterpriseBudgets(w http.ResponseWriter, r *http.Request) {
@@ -107,13 +87,14 @@ func (s *Server) handleListEnterpriseBudgets(w http.ResponseWriter, r *http.Requ
 		}
 		budgets = filtered
 	}
-	page, total, more := enterpriseBudgetPage(r, budgets)
-	rows := make([]map[string]interface{}, len(page))
-	for i, budget := range page {
+	total := len(budgets)
+	start, end := parsePaginationWithDefault(r, 10).bounds(total)
+	rows := make([]map[string]interface{}, end-start)
+	for i, budget := range budgets[start:end] {
 		rows[i] = enterpriseBudgetJSON(budget)
 	}
 	writeJSON(w, http.StatusOK, map[string]interface{}{
-		"budgets": rows, "has_next_page": more, "total_count": total,
+		"budgets": rows, "has_next_page": end < total, "total_count": total,
 	})
 }
 
@@ -179,8 +160,9 @@ func (s *Server) validateEnterpriseBudget(w http.ResponseWriter, budget *store.O
 	case "cost_center", "multi_user_cost_center":
 		s.store.Mu.RLock()
 		center := s.store.EnterpriseSettings.EnterpriseCostCenters[budget.BudgetEntityName]
+		active := center != nil && center.State == "active"
 		s.store.Mu.RUnlock()
-		if center == nil || center.State != "active" {
+		if !active {
 			store.WriteGHValidationError(w, "Budget", "budget_entity_name", "invalid")
 			return false
 		}
@@ -347,9 +329,14 @@ func (s *Server) handleEnterpriseBudgetUserStates(w http.ResponseWriter, r *http
 		return
 	}
 	filter := strings.ToLower(r.URL.Query().Get("user"))
+	var eligible map[string]bool
+	if budget.BudgetScope == "multi_user_cost_center" {
+		eligible = s.enterpriseCostCenterUsers(budget.BudgetEntityName)
+	}
 	rows := make([]map[string]interface{}, 0)
 	for _, user := range s.store.ListUsers() {
-		if user.Type == "Bot" || filter != "" && strings.ToLower(user.Login) != filter {
+		login := strings.ToLower(user.Login)
+		if user.Type == "Bot" || filter != "" && login != filter || eligible != nil && !eligible[login] {
 			continue
 		}
 		// AI usage is unmetered: every member sits at the zero-percent threshold.
@@ -367,17 +354,33 @@ func (s *Server) handleEnterpriseBudgetUserStates(w http.ResponseWriter, r *http
 		}
 	}
 	total := len(rows)
-	rows = paginateAndLink(w, r, rows)
-	page, perPage := 1, 30
-	if parsed, err := strconv.Atoi(r.URL.Query().Get("page")); err == nil && parsed > 0 {
-		page = parsed
-	}
-	if parsed, err := strconv.Atoi(r.URL.Query().Get("per_page")); err == nil && parsed > 0 && parsed <= 100 {
-		perPage = parsed
-	}
+	page := parsePagination(r)
+	start, end := page.bounds(total)
+	page.writeLink(w, r, total)
 	writeJSON(w, http.StatusOK, map[string]interface{}{
-		"user_states": rows, "has_next_page": page*perPage < total, "total_count": total,
+		"user_states": rows[start:end], "has_next_page": end < total, "total_count": total,
 	})
+}
+
+func (s *Server) enterpriseCostCenterUsers(id string) map[string]bool {
+	users := make(map[string]bool)
+	center := s.enterpriseCostCenter(id)
+	if center == nil || center.State != "active" {
+		return users
+	}
+	for _, resource := range center.Resources {
+		switch resource.Type {
+		case "User":
+			users[strings.ToLower(resource.Name)] = true
+		case "Team":
+			if team := s.store.GetEnterpriseTeam(resource.Name); team != nil {
+				for _, user := range s.store.ListEnterpriseTeamMembers(team) {
+					users[strings.ToLower(user.Login)] = true
+				}
+			}
+		}
+	}
+	return users
 }
 
 func cloneCostCenter(center *store.EnterpriseCostCenter) *store.EnterpriseCostCenter {

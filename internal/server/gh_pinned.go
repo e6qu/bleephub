@@ -23,7 +23,6 @@ func (s *Server) pinnedReposJSON(r *http.Request, u *store.User) []map[string]in
 // pinnedRepoListJSON renders an ordered full-name list as repo JSON rows the
 // viewer can read, preserving order.
 func (s *Server) pinnedRepoListJSON(r *http.Request, names []string) []map[string]interface{} {
-	viewer := ghUserFromContext(r.Context())
 	out := make([]map[string]interface{}, 0, len(names))
 	for _, fullName := range names {
 		parts := strings.SplitN(fullName, "/", 2)
@@ -34,7 +33,7 @@ func (s *Server) pinnedRepoListJSON(r *http.Request, names []string) []map[strin
 		if repo == nil || !s.viewerCanReadRepo(r.Context(), repo) {
 			continue
 		}
-		out = append(out, fullRepoJSONForViewer(repo, s.store, s.baseURL(r), viewer))
+		out = append(out, s.visibleFullRepoJSON(r, repo))
 	}
 	return out
 }

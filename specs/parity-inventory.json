@@ -387,7 +387,7 @@
       },
       {
         "event": "watch",
-        "line": 1418,
+        "line": 1466,
         "producer": "emitWebhookEvent",
         "source": "internal/server/gh_repos_rest.go"
       },
@@ -599,7 +599,7 @@
         "id": "PAR-012",
         "location": "scripts/check-github-openapi-drift.sh, third_party/github-openapi.VERSION",
         "severity": "B",
-        "status": "partial \u2014 PR #685 registers all 49 operations against the refreshed snapshot and persists the new settings, artifacts, enrollment and manual task requests. Automatic execution of agent automations and Copilot review remains open. The GraphQL snapshot and coverage report are current. Existing REST changes now include issue planning status transitions, restricted issue-field input, done notification filtering, anonymous registries, moderation roles and code security configuration validation. Rule-suite requests can include captured check metadata, and template generation validates and applies custom properties. The full response-shape and CI gates must pass. The December REST refresh adds versioned automation tags and custom-pattern dry runs. Pull requests expose archival status and events through GraphQL. The December 15 REST refresh adds commit-scoped, versioned pull request artifacts. Agentic autofix validates callers and alerts and returns service unavailable while no agent executor is configured. Copilot review execution, automation event dispatch, Agent Merge execution, and signed GHES license delivery remain open.",
+        "status": "partial \u2014 PR #685 registers all 49 operations against the refreshed snapshot and persists the new settings, artifacts, enrollment and manual task requests. Automatic execution of agent automations and Copilot review remains open. The GraphQL snapshot and coverage report are current. Existing REST changes now include issue planning status transitions, restricted issue-field input, done notification filtering, anonymous registries, moderation roles and code security configuration validation. Rule-suite requests can include captured check metadata, and template generation validates and applies custom properties. The full response-shape and CI gates must pass. The December REST refresh adds versioned automation tags and custom-pattern dry runs. Pull requests expose archival status and events through GraphQL. The December 15 REST refresh adds commit-scoped, versioned pull request artifacts. Agentic autofix validates callers and alerts and returns service unavailable while no agent executor is configured. The GHES license endpoint serves an operator-mounted, GitHub-issued file without changing its bytes. Installation-token downloads require a trusted country determination. Copilot review execution, automation event dispatch, and Agent Merge execution remain open.",
         "status_kind": "partial"
       }
     ],
@@ -1056,7 +1056,9 @@
         "operation_id": "apps/get-authenticated",
         "path": "/app",
         "statuses": [
-          "200"
+          "200",
+          "401",
+          "503"
         ]
       },
       {
@@ -1160,7 +1162,8 @@
           "401",
           "403",
           "404",
-          "422"
+          "422",
+          "503"
         ]
       },
       {
@@ -4667,7 +4670,9 @@
         "operation_id": "apps/get-org-installation",
         "path": "/orgs/{org}/installation",
         "statuses": [
-          "200"
+          "200",
+          "401",
+          "503"
         ]
       },
       {
@@ -9350,7 +9355,9 @@
         "statuses": [
           "200",
           "301",
-          "404"
+          "401",
+          "404",
+          "503"
         ]
       },
       {
@@ -13414,7 +13421,9 @@
         "operation_id": "apps/get-user-installation",
         "path": "/users/{username}/installation",
         "statuses": [
-          "200"
+          "200",
+          "401",
+          "503"
         ]
       },
       {
@@ -13790,7 +13799,6 @@
             "GET /enterprises/{}/secret-scanning/custom-patterns/dry-runs/{}",
             "GET /enterprises/{}/secret-scanning/public-monitoring-alerts",
             "GET /enterprises/{}/secret-scanning/public-monitoring-alerts/{}",
-            "GET /enterprises/{}/server-licenses/download",
             "GET /enterprises/{}/settings/billing/cost-centers/memberships",
             "GET /enterprises/{}/teams/{}/copilot/model-policies",
             "GET /orgs/{}/copilot/feature-policies",
@@ -13815,7 +13823,7 @@
             "PUT /enterprises/{}/actions/policies/{}",
             "PUT /enterprises/{}/license-compliance/policies/{}"
           ],
-          "represented_operations": 1567
+          "represented_operations": 1568
         },
         "ghes-2.22": {
           "documented_operations": 642,
@@ -14455,7 +14463,7 @@
         "source": "internal/server/gh_enterprise_teams.go"
       },
       {
-        "line": 21,
+        "line": 29,
         "method": "DELETE",
         "path": "/api/v3/enterprises/{enterprise}/visual-studio-subscriptions/{visual_studio_subscription_id}",
         "source": "internal/server/gh_enterprise_licensing.go"
@@ -14989,7 +14997,7 @@
         "source": "internal/server/gh_projects_classic.go"
       },
       {
-        "line": 24,
+        "line": 25,
         "method": "DELETE",
         "path": "/api/v3/repos/{owner}/{repo}",
         "source": "internal/server/gh_repos_rest.go"
@@ -15079,7 +15087,7 @@
         "source": "internal/server/gh_repos_autolinks.go"
       },
       {
-        "line": 67,
+        "line": 68,
         "method": "DELETE",
         "path": "/api/v3/repos/{owner}/{repo}/automated-security-fixes",
         "source": "internal/server/gh_repos_rest.go"
@@ -15169,7 +15177,7 @@
         "source": "internal/server/gh_codespaces.go"
       },
       {
-        "line": 44,
+        "line": 45,
         "method": "DELETE",
         "path": "/api/v3/repos/{owner}/{repo}/collaborators/{username}",
         "source": "internal/server/gh_repos_rest.go"
@@ -15265,7 +15273,7 @@
         "source": "internal/server/gh_import.go"
       },
       {
-        "line": 73,
+        "line": 74,
         "method": "DELETE",
         "path": "/api/v3/repos/{owner}/{repo}/interaction-limits",
         "source": "internal/server/gh_repos_rest.go"
@@ -15331,7 +15339,7 @@
         "source": "internal/server/gh_labels_rest.go"
       },
       {
-        "line": 56,
+        "line": 57,
         "method": "DELETE",
         "path": "/api/v3/repos/{owner}/{repo}/keys/{key_id}",
         "source": "internal/server/gh_repos_rest.go"
@@ -15367,7 +15375,7 @@
         "source": "internal/server/gh_ghes_pre_receive.go"
       },
       {
-        "line": 69,
+        "line": 70,
         "method": "DELETE",
         "path": "/api/v3/repos/{owner}/{repo}/private-vulnerability-reporting",
         "source": "internal/server/gh_repos_rest.go"
@@ -15439,13 +15447,13 @@
         "source": "runtime route table (programmatic registration)"
       },
       {
-        "line": 61,
+        "line": 62,
         "method": "DELETE",
         "path": "/api/v3/repos/{owner}/{repo}/subscription",
         "source": "internal/server/gh_repos_rest.go"
       },
       {
-        "line": 71,
+        "line": 72,
         "method": "DELETE",
         "path": "/api/v3/repos/{owner}/{repo}/vulnerability-alerts",
         "source": "internal/server/gh_repos_rest.go"
@@ -15613,7 +15621,7 @@
         "source": "internal/server/gh_misc_endpoints.go"
       },
       {
-        "line": 38,
+        "line": 39,
         "method": "DELETE",
         "path": "/api/v3/user/starred/{owner}/{repo}",
         "source": "internal/server/gh_repos_rest.go"
@@ -15973,7 +15981,7 @@
         "source": "internal/server/gh_meta_extras.go"
       },
       {
-        "line": 16,
+        "line": 23,
         "method": "GET",
         "path": "/api/v3/enterprise-installation/{enterprise_or_org}/server-statistics",
         "source": "internal/server/gh_enterprise_licensing.go"
@@ -16351,7 +16359,7 @@
         "source": "internal/server/gh_enterprise_admin.go"
       },
       {
-        "line": 17,
+        "line": 24,
         "method": "GET",
         "path": "/api/v3/enterprises/{enterprise}/consumed-licenses",
         "source": "internal/server/gh_enterprise_licensing.go"
@@ -16471,19 +16479,19 @@
         "source": "internal/server/gh_enterprise_roles.go"
       },
       {
-        "line": 28,
+        "line": 36,
         "method": "GET",
         "path": "/api/v3/enterprises/{enterprise}/innersource-vulnerabilities/sync/status/{job_id}",
         "source": "internal/server/gh_enterprise_licensing.go"
       },
       {
-        "line": 22,
+        "line": 30,
         "method": "GET",
         "path": "/api/v3/enterprises/{enterprise}/installation",
         "source": "internal/server/gh_enterprise_licensing.go"
       },
       {
-        "line": 18,
+        "line": 25,
         "method": "GET",
         "path": "/api/v3/enterprises/{enterprise}/license-sync-status",
         "source": "internal/server/gh_enterprise_licensing.go"
@@ -16583,6 +16591,12 @@
         "method": "GET",
         "path": "/api/v3/enterprises/{enterprise}/secret-scanning/pattern-configurations",
         "source": "internal/server/gh_enterprise_security.go"
+      },
+      {
+        "line": 26,
+        "method": "GET",
+        "path": "/api/v3/enterprises/{enterprise}/server-licenses/download",
+        "source": "internal/server/gh_enterprise_licensing.go"
       },
       {
         "line": 33,
@@ -16693,7 +16707,7 @@
         "source": "internal/server/gh_enterprise_teams.go"
       },
       {
-        "line": 19,
+        "line": 27,
         "method": "GET",
         "path": "/api/v3/enterprises/{enterprise}/visual-studio-subscriptions",
         "source": "internal/server/gh_enterprise_licensing.go"
@@ -18019,7 +18033,7 @@
         "source": "internal/server/gh_members_rest.go"
       },
       {
-        "line": 26,
+        "line": 27,
         "method": "GET",
         "path": "/api/v3/orgs/{org}/repos",
         "source": "internal/server/gh_repos_rest.go"
@@ -18235,7 +18249,7 @@
         "source": "internal/server/gh_rest.go"
       },
       {
-        "line": 22,
+        "line": 23,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}",
         "source": "internal/server/gh_repos_rest.go"
@@ -18625,7 +18639,7 @@
         "source": "internal/server/gh_repos_autolinks.go"
       },
       {
-        "line": 62,
+        "line": 63,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/automated-security-fixes",
         "source": "internal/server/gh_repos_rest.go"
@@ -18907,7 +18921,7 @@
         "source": "internal/server/gh_codespaces.go"
       },
       {
-        "line": 41,
+        "line": 42,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/collaborators",
         "source": "internal/server/gh_repos_rest.go"
@@ -18919,7 +18933,7 @@
         "source": "internal/server/gh_repos_reads.go"
       },
       {
-        "line": 42,
+        "line": 43,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/collaborators/{username}/permission",
         "source": "internal/server/gh_repos_rest.go"
@@ -19003,7 +19017,7 @@
         "source": "internal/server/gh_repos_reads.go"
       },
       {
-        "line": 30,
+        "line": 31,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/compare/{range...}",
         "source": "internal/server/gh_repos_rest.go"
@@ -19237,7 +19251,7 @@
         "source": "internal/server/gh_repos_reads.go"
       },
       {
-        "line": 33,
+        "line": 34,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/forks",
         "source": "internal/server/gh_repos_rest.go"
@@ -19351,7 +19365,7 @@
         "source": "internal/server/gh_apps_rest.go"
       },
       {
-        "line": 65,
+        "line": 66,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/interaction-limits",
         "source": "internal/server/gh_repos_rest.go"
@@ -19435,13 +19449,13 @@
         "source": "internal/server/gh_labels_rest.go"
       },
       {
-        "line": 53,
+        "line": 54,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/keys",
         "source": "internal/server/gh_repos_rest.go"
       },
       {
-        "line": 55,
+        "line": 56,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/keys/{key_id}",
         "source": "internal/server/gh_repos_rest.go"
@@ -19459,7 +19473,7 @@
         "source": "internal/server/gh_labels_rest.go"
       },
       {
-        "line": 29,
+        "line": 30,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/languages",
         "source": "internal/server/gh_repos_rest.go"
@@ -19549,7 +19563,7 @@
         "source": "internal/server/gh_ghes_pre_receive.go"
       },
       {
-        "line": 63,
+        "line": 64,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/private-vulnerability-reporting",
         "source": "internal/server/gh_repos_rest.go"
@@ -19819,19 +19833,19 @@
         "source": "internal/server/gh_pull_extensions.go"
       },
       {
-        "line": 34,
+        "line": 35,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/stargazers",
         "source": "internal/server/gh_repos_rest.go"
       },
       {
-        "line": 35,
+        "line": 36,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/stargazers/count",
         "source": "internal/server/gh_repos_rest.go"
       },
       {
-        "line": 36,
+        "line": 37,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/stargazers/history",
         "source": "internal/server/gh_repos_rest.go"
@@ -19897,7 +19911,7 @@
         "source": "internal/server/gh_repos_reads.go"
       },
       {
-        "line": 27,
+        "line": 28,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/topics",
         "source": "internal/server/gh_repos_rest.go"
@@ -19927,7 +19941,7 @@
         "source": "internal/server/gh_repos_reads.go"
       },
       {
-        "line": 64,
+        "line": 65,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/vulnerability-alerts",
         "source": "internal/server/gh_repos_rest.go"
@@ -20335,7 +20349,7 @@
         "source": "internal/server/gh_user_surface.go"
       },
       {
-        "line": 21,
+        "line": 22,
         "method": "GET",
         "path": "/api/v3/user/repos",
         "source": "internal/server/gh_repos_rest.go"
@@ -20365,7 +20379,7 @@
         "source": "internal/server/gh_user_surface.go"
       },
       {
-        "line": 39,
+        "line": 40,
         "method": "GET",
         "path": "/api/v3/user/starred",
         "source": "internal/server/gh_repos_rest.go"
@@ -20599,7 +20613,7 @@
         "source": "internal/server/gh_misc_endpoints.go"
       },
       {
-        "line": 25,
+        "line": 26,
         "method": "GET",
         "path": "/api/v3/users/{username}/repos",
         "source": "internal/server/gh_repos_rest.go"
@@ -20641,7 +20655,7 @@
         "source": "internal/server/gh_misc_endpoints.go"
       },
       {
-        "line": 40,
+        "line": 41,
         "method": "GET",
         "path": "/api/v3/users/{username}/starred",
         "source": "internal/server/gh_repos_rest.go"
@@ -21091,7 +21105,7 @@
         "source": "internal/server/gh_projects_classic.go"
       },
       {
-        "line": 23,
+        "line": 24,
         "method": "PATCH",
         "path": "/api/v3/repos/{owner}/{repo}",
         "source": "internal/server/gh_repos_rest.go"
@@ -21691,7 +21705,7 @@
         "source": "internal/server/gh_enterprise_admin.go"
       },
       {
-        "line": 27,
+        "line": 35,
         "method": "POST",
         "path": "/api/v3/enterprises/{enterprise}/innersource-vulnerabilities/sync",
         "source": "internal/server/gh_enterprise_licensing.go"
@@ -22309,7 +22323,7 @@
         "source": "internal/server/gh_branch_protection.go"
       },
       {
-        "line": 59,
+        "line": 60,
         "method": "POST",
         "path": "/api/v3/repos/{owner}/{repo}/branches/{branch}/rename",
         "source": "internal/server/gh_repos_rest.go"
@@ -22447,7 +22461,7 @@
         "source": "internal/server/variables.go"
       },
       {
-        "line": 32,
+        "line": 33,
         "method": "POST",
         "path": "/api/v3/repos/{owner}/{repo}/forks",
         "source": "internal/server/gh_repos_rest.go"
@@ -22585,7 +22599,7 @@
         "source": "internal/server/gh_labels_rest.go"
       },
       {
-        "line": 54,
+        "line": 55,
         "method": "POST",
         "path": "/api/v3/repos/{owner}/{repo}/keys",
         "source": "internal/server/gh_repos_rest.go"
@@ -22597,13 +22611,13 @@
         "source": "internal/server/gh_labels_rest.go"
       },
       {
-        "line": 58,
+        "line": 59,
         "method": "POST",
         "path": "/api/v3/repos/{owner}/{repo}/merge-upstream",
         "source": "internal/server/gh_repos_rest.go"
       },
       {
-        "line": 31,
+        "line": 32,
         "method": "POST",
         "path": "/api/v3/repos/{owner}/{repo}/merges",
         "source": "internal/server/gh_repos_rest.go"
@@ -22807,7 +22821,7 @@
         "source": "internal/server/gh_statuses_rest.go"
       },
       {
-        "line": 57,
+        "line": 58,
         "method": "POST",
         "path": "/api/v3/repos/{owner}/{repo}/transfer",
         "source": "internal/server/gh_repos_rest.go"
@@ -22915,7 +22929,7 @@
         "source": "internal/server/gh_packages.go"
       },
       {
-        "line": 20,
+        "line": 21,
         "method": "POST",
         "path": "/api/v3/user/repos",
         "source": "internal/server/gh_repos_rest.go"
@@ -23227,7 +23241,7 @@
         "source": "internal/server/gh_enterprise_teams.go"
       },
       {
-        "line": 20,
+        "line": 28,
         "method": "PUT",
         "path": "/api/v3/enterprises/{enterprise}/visual-studio-subscriptions/{visual_studio_subscription_id}",
         "source": "internal/server/gh_enterprise_licensing.go"
@@ -23737,7 +23751,7 @@
         "source": "internal/server/gh_agents_secrets.go"
       },
       {
-        "line": 66,
+        "line": 67,
         "method": "PUT",
         "path": "/api/v3/repos/{owner}/{repo}/automated-security-fixes",
         "source": "internal/server/gh_repos_rest.go"
@@ -23779,7 +23793,7 @@
         "source": "internal/server/gh_codespaces.go"
       },
       {
-        "line": 43,
+        "line": 44,
         "method": "PUT",
         "path": "/api/v3/repos/{owner}/{repo}/collaborators/{username}",
         "source": "internal/server/gh_repos_rest.go"
@@ -23833,7 +23847,7 @@
         "source": "internal/server/gh_import.go"
       },
       {
-        "line": 72,
+        "line": 73,
         "method": "PUT",
         "path": "/api/v3/repos/{owner}/{repo}/interaction-limits",
         "source": "internal/server/gh_repos_rest.go"
@@ -23887,7 +23901,7 @@
         "source": "internal/server/gh_misc_endpoints.go"
       },
       {
-        "line": 68,
+        "line": 69,
         "method": "PUT",
         "path": "/api/v3/repos/{owner}/{repo}/private-vulnerability-reporting",
         "source": "internal/server/gh_repos_rest.go"
@@ -23935,19 +23949,19 @@
         "source": "internal/server/gh_rulesets.go"
       },
       {
-        "line": 60,
+        "line": 61,
         "method": "PUT",
         "path": "/api/v3/repos/{owner}/{repo}/subscription",
         "source": "internal/server/gh_repos_rest.go"
       },
       {
-        "line": 28,
+        "line": 29,
         "method": "PUT",
         "path": "/api/v3/repos/{owner}/{repo}/topics",
         "source": "internal/server/gh_repos_rest.go"
       },
       {
-        "line": 70,
+        "line": 71,
         "method": "PUT",
         "path": "/api/v3/repos/{owner}/{repo}/vulnerability-alerts",
         "source": "internal/server/gh_repos_rest.go"
@@ -24043,7 +24057,7 @@
         "source": "internal/server/gh_user_issue_catalog.go"
       },
       {
-        "line": 37,
+        "line": 38,
         "method": "PUT",
         "path": "/api/v3/user/starred/{owner}/{repo}",
         "source": "internal/server/gh_repos_rest.go"
@@ -24079,7 +24093,7 @@
         "source": "internal/server/gh_misc_endpoints.go"
       }
     ],
-    "vendored_openapi_sha256": "be5bae85bab3f9b4b17e153f01ff27c4cab27cc5d1701dc3f6d406ab87b40f30"
+    "vendored_openapi_sha256": "92e4ed2443a9ae172be0a3d855debd5844121cc387f127a00a63cad17690c5fd"
   },
   "schema_version": 1,
   "sources": {

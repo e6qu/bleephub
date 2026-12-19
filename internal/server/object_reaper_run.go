@@ -9,10 +9,7 @@ import (
 )
 
 func (s *Server) startRepositoryRecovery(ctx context.Context) {
-	s.store.Mu.RLock()
-	exclusive := s.store.Persist.OwnedExclusively()
-	s.store.Mu.RUnlock()
-	if exclusive {
+	if !s.store.RepositoryRecoveryEnabled() {
 		return
 	}
 	go func() {

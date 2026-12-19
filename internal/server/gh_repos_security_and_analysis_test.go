@@ -1,10 +1,54 @@
 package bleephub
 
 import (
+	"encoding/json"
+	"net/http"
 	"testing"
 
 	"github.com/e6qu/bleephub/internal/store"
 )
+
+func TestRepositorySecuritySettingsRespectEndpointAndCredentialSelection(t *testing.T) {
+	s := newTestServer()
+	s.registerGHRepoRoutes()
+	admin := s.store.LookupUserByLogin("admin")
+	org := s.store.CreateOrg(admin, "security-settings", "", "")
+	selected := s.store.CreateOrgRepo(org, admin, "selected", "", false)
+	s.store.CreateOrgRepo(org, admin, "unselected", "", false)
+	s.store.CreateOrgRepo(org, admin, "private", "", true)
+	permissions := map[string]string{string(store.ScopeOrgAdministration): "read"}
+	app := s.store.CreateApp(admin.ID, "security-reader", "", permissions, nil)
+	installation := s.store.CreateInstallation(app.ID, "Organization", org.ID, org.Login, permissions, nil)
+	orgToken := s.store.CreateInstallationToken(installation.ID, app.ID, permissions, []int{selected.ID})
+
+	reposPath := "/api/v3/orgs/" + org.Login + "/repos"
+	list := func(bearer string) map[string]bool {
+		t.Helper()
+		rec := serveTestRequest(s, bearerHeader(bearer), http.MethodGet, reposPath, nil)
+		var rows []map[string]interface{}
+		if err := json.Unmarshal(rec.Body.Bytes(), &rows); rec.Code != http.StatusOK || err != nil {
+			t.Fatalf("list repositories = %d %q, decode error = %v", rec.Code, rec.Body, err)
+		}
+		result := make(map[string]bool, len(rows))
+		for _, row := range rows {
+			result[row["name"].(string)] = row["security_and_analysis"] != nil
+		}
+		return result
+	}
+	if rows := list(""); len(rows) != 2 || rows["selected"] || rows["unselected"] {
+		t.Fatalf("anonymous list leaked private repositories or security settings: %v", rows)
+	}
+	if rows := list(orgToken.Token); len(rows) != 2 || !rows["selected"] || rows["unselected"] {
+		t.Fatalf("organization-admin token list = %v", rows)
+	}
+	path := "/api/v3/repos/" + selected.FullName
+	if row := decodeRecorderObject(t, enterpriseBearerRequest(t, s, http.MethodGet, path, nil, orgToken.Token)); row["security_and_analysis"] != nil {
+		t.Fatal("an organization-admin grant reached the single-repository security settings")
+	}
+	if row := decodeRecorderObject(t, enterpriseActionsRequest(t, s, http.MethodGet, path, nil)); row["security_and_analysis"] == nil {
+		t.Fatal("a repository administrator could not see security settings")
+	}
+}
 
 func saStatus(t *testing.T, repoJSON map[string]interface{}, key string) string {
 	t.Helper()

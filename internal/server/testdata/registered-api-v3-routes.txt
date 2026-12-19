@@ -404,6 +404,7 @@ GET /api/v3/enterprises/{enterprise}/rulesets/{ruleset_id}/history/{version_id}
 GET /api/v3/enterprises/{enterprise}/secret-scanning/alerts
 GET /api/v3/enterprises/{enterprise}/secret-scanning/custom-patterns
 GET /api/v3/enterprises/{enterprise}/secret-scanning/pattern-configurations
+GET /api/v3/enterprises/{enterprise}/server-licenses/download
 GET /api/v3/enterprises/{enterprise}/settings/billing/advanced-security
 GET /api/v3/enterprises/{enterprise}/settings/billing/ai_credit/usage
 GET /api/v3/enterprises/{enterprise}/settings/billing/budgets

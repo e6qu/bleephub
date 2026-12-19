@@ -140,6 +140,11 @@ func (s *Server) ghHeadersMiddleware(next http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 			return
 		}
+		if tail, ok := strings.CutPrefix(path, "/api/v3/enterprises/"); ok {
+			if _, endpoint, _ := strings.Cut(tail, "/"); endpoint == "server-licenses/download" {
+				w.Header().Set("Cache-Control", "private, no-store")
+			}
+		}
 
 		ctx := s.authenticateRequest(r)
 		r = r.WithContext(ctx)
@@ -166,7 +171,8 @@ func (s *Server) ghHeadersMiddleware(next http.Handler) http.Handler {
 
 		// A presented-but-unresolved credential is a 401, never a downgrade to
 		// anonymous.
-		if bad, _ := ctx.Value(ctxInvalidCredential).(bool); bad {
+		badCredential, _ := ctx.Value(ctxInvalidCredential).(bool)
+		if badCredential && !s.isFederatedAppRequest(r) {
 			writeGHError(w, http.StatusUnauthorized, "Bad credentials")
 			return
 		}
@@ -216,6 +222,14 @@ func (s *Server) ghHeadersMiddleware(next http.Handler) http.Handler {
 			rw.Header().Set("Retry-After", strconv.Itoa(seconds))
 			writeGHError(rw, http.StatusForbidden, "API rate limit exceeded")
 			return
+		}
+		if badCredential {
+			app := s.federatedApp(rw, r)
+			if app == nil {
+				return
+			}
+			ctx = context.WithValue(ctx, ctxInvalidCredential, false)
+			r = r.WithContext(context.WithValue(ctx, ctxApp, app))
 		}
 		if field := invalidRESTPaginationQuery(r); strings.HasPrefix(path, "/api/v3/") && field != "" {
 			store.WriteGHValidationError(rw, "Pagination", field, "invalid")
