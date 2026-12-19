@@ -11,7 +11,7 @@ instances contain the same Git pack bytes.
 | --- | --- | --- |
 | [PackLifecycle](PackLifecycle.tla) | A delayed delete cannot target a live pack or remove its bytes after physical key reuse. Upload completion, epoch fencing, retirement, and deletion are separate actions. | `uploadPackAt`, `draft.addPack`, `repository.sweep` and [the fenced-upload and delayed-reclaimer tests](../compact_test.go). |
 | [ReferenceSnapshot](ReferenceSnapshot.tla) | The manifest's current snapshot exists. A sweeper that selects an unreferenced snapshot at or behind the observed sequence cannot race its future publication. | `committer.write`, `refSnapshotSequence`, `repository.sweep` and [the pending snapshot race](../compact_test.go). Lean proves the sequence inequality for arbitrary natural numbers. |
-| [RenamePublication](RenamePublication.tla) | The destination becomes active after a source write fence and a complete copy. An aborted copy can remain while the source accepts writes again. | `Store.PrepareRename`, `Store.CopyRepository`, and the application's pending-rename protocol. [Gitstore rename tests](../store_test.go) · [Application rename test](../../internal/server/object_store_test.go) |
+| [RenamePublication](RenamePublication.tla) | The destination becomes active after a source write fence and a complete copy. An aborted copy can remain while the source accepts writes again. | `Store.PrepareRename`, `Store.copyManifest`, and the application's pending-rename protocol. [Partial copy regression](../rename_recovery_test.go) · [Application rename test](../../internal/server/object_store_test.go) |
 | [OptionalRepositoryMove](OptionalRepositoryMove.tla) | An acknowledged first wiki write reaches the destination even when creation races an initially missing source. | `Store.PrepareOptionalRename` and the competing conditional creation in `OpenOrInitRepository`. [Wiki and submodule move regressions](../rename_recovery_test.go) |
 | [StorageRecovery](StorageRecovery.tla) | An accepted manifest write keeps its pack and sidecar when a response is lost and a retry is refused. A partially reclaimed pack retains the retirement record necessary to resume cleanup. | `committer.swap`, `repository.Compact`, `repository.sweep`, and [the Go recovery test](../recovery_test.go). |
 | [StorageSafety](StorageSafety.lean) | The executable replay accepts a trace only when every prefix retains all artifacts required by the manifest. Publication and physical existence advance independently, so the checker represents and rejects a bad delete. | [The Go recovery test](../recovery_test.go) supplies the raw manifest from the actual successful bucket PUT. A fresh replica reads Git objects and resolves a folded reference after both injected failures. |
@@ -25,7 +25,9 @@ still-publishable snapshot. The runner requires each variant to violate the
 named invariant. The optional-wiki legacy variant skips fencing an absent
 source. The atomic-rollback configuration checks the old, overly broad claim
 that every completed copy leaves its source frozen. The real rollback sequence
-violates that claim while preserving the active source route.
+violates that claim while preserving the active source route. The early-cutover
+variant allows the destination's manifest PUT to precede completion of its
+object copies and shows that routing alone does not establish completeness.
 
 ## Assumptions and limits
 

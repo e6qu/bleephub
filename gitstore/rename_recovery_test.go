@@ -92,6 +92,38 @@ func TestOptionalRenameCopiesWikiInitializedBeforeTheFence(t *testing.T) {
 	}
 }
 
+func TestRenameDoesNotPublishAfterPartialCopy(t *testing.T) {
+	fake := newFakeS3(t)
+	store := fake.store("prefix")
+	const source, target = "octocat/source", "octocat/target"
+	const targetPacks = "prefix/" + target + "/objects/pack/"
+	parent, err := store.OpenOrInitRepository(source)
+	if err != nil {
+		t.Fatal(err)
+	}
+	smallPush(t, parent, "an object whose sidecar copy will fail")
+	fake.SetFailOn(func(method, key string) bool {
+		return method == "PUT" && strings.HasPrefix(key, targetPacks) && strings.HasSuffix(key, sidecarSuffix)
+	})
+	err = store.PrepareRename(source, target)
+	fake.SetFailOn(nil)
+	if err == nil {
+		t.Fatal("move succeeded with a failed sidecar copy")
+	}
+	if keys := fake.KeysWithPrefix(targetPacks); len(keys) != 1 || !strings.HasSuffix(keys[0], ".pack") {
+		t.Fatalf("expected the pack copy to survive independently of the failed sidecar: %v", keys)
+	}
+	if _, err := fake.store("prefix").ExistingRepository(target); !errors.Is(err, ErrNoManifest) {
+		t.Fatalf("partial copy was published: %v", err)
+	}
+	if err := store.CancelRename(source, target); err != nil {
+		t.Fatal(err)
+	}
+	if err := parent.SetReference(plumbing.NewSymbolicReference(plumbing.HEAD, testBranch)); err != nil {
+		t.Fatalf("source write after cancelling a partial copy: %v", err)
+	}
+}
+
 func TestRepositoryMovePreservesModuleTree(t *testing.T) {
 	fake := newFakeS3(t)
 	store := fake.store("prefix")
