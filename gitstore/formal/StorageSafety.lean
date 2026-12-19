@@ -102,11 +102,27 @@ def verifyTrace (contents : String) : Except String Unit := do
   if events.isEmpty then
     throw "empty storage trace"
   let events ← events.toList.mapM traceEvent
+  if !(events.any fun event => match event with
+      | .publish keys => !keys.isEmpty
+      | _ => false) then
+    throw "recovery trace contains no publication of artifacts"
+  if !(events.any fun event => match event with
+      | .delete _ => true
+      | _ => false) then
+    throw "recovery trace contains no artifact deletion"
   verify {} events
 
+private def traceRejectedWith (contents expected : String) : Bool :=
+  match verifyTrace contents with
+  | .error message => message == expected
+  | .ok () => false
+
 -- Exercise the decoding and manifest projection as well as the replay.
-#guard !(verifyTrace r#"[{"operation":"put","key":"manifest","manifest":{"packs":[{"name":"p"}],"refs":{}}}]"#).isOk
-#guard !(verifyTrace r#"[{"operation":"put","key":"manifest","manifest":{"packs":[],"refs":{"snapshot":"s"}}}]"#).isOk
+#guard (verifyTrace r#"[{"operation":"put","key":"s"},{"operation":"put","key":"manifest","manifest":{"packs":[],"refs":{"snapshot":"s"}}},{"operation":"delete","key":"old"}]"#).isOk
+#guard traceRejectedWith r#"[{"operation":"put","key":"manifest","manifest":{"packs":[{"name":"p"}],"refs":{}}},{"operation":"delete","key":"old"}]"# "published artifact missing: objects/pack/p.pack"
+#guard traceRejectedWith r#"[{"operation":"put","key":"manifest","manifest":{"packs":[],"refs":{"snapshot":"s"}}},{"operation":"delete","key":"old"}]"# "published artifact missing: s"
+#guard traceRejectedWith r#"[{"operation":"put","key":"s"},{"operation":"delete","key":"s"}]"# "recovery trace contains no publication of artifacts"
+#guard traceRejectedWith r#"[{"operation":"put","key":"s"},{"operation":"put","key":"manifest","manifest":{"packs":[],"refs":{"snapshot":"s"}}}]"# "recovery trace contains no artifact deletion"
 
 end StorageSafety
 

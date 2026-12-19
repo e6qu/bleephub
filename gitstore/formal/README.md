@@ -64,7 +64,9 @@ named invariant.
   Successful pack and sidecar writes commute, and the Go writer waits for
   both before attempting the manifest CAS. The trace orders those observations
   before the committed CAS. Replaying a fault-injected trace checks that
-  execution. TLC separately explores the abstract schedules. Driver contracts,
+  execution. The recovery replay requires a publication and a deletion so a
+  recorder missing either kind of operation fails the check. TLC separately
+  explores the abstract schedules. Driver contracts,
   projection review, and the other Go tests provide additional evidence.
 
 See [Contributing](../../CONTRIBUTING.md#formal-verification) for the commands,
