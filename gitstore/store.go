@@ -157,11 +157,7 @@ func (s *Store) Repository(fullName string) (gitStorage.Storer, error) { //nolin
 // has not been through Adopt, and in neither case is it an empty repository to
 // be initialized over.
 func (s *Store) ExistingRepository(fullName string) (gitStorage.Storer, error) { //nolint:ireturn
-	handle, err := s.Repository(fullName)
-	if err != nil {
-		return nil, err
-	}
-	state, err := handle.(*repository).manifests.recent()
+	handle, state, err := s.reopen(fullName)
 	if err != nil {
 		return nil, err
 	}
@@ -169,6 +165,44 @@ func (s *Store) ExistingRepository(fullName string) (gitStorage.Storer, error) {
 		return nil, fmt.Errorf("%s: %w", fullName, ErrNoManifest)
 	}
 	return handle, nil
+}
+
+// OpenOrInitRepository opens the current repository of this name or creates it
+// if the manifest is absent. A cached handle from an earlier use of the name
+// cannot initialize over its replacement.
+func (s *Store) OpenOrInitRepository(fullName string) (gitStorage.Storer, error) { //nolint:ireturn
+	handle, _, err := s.reopen(fullName)
+	if err != nil {
+		return nil, err
+	}
+	if err := handle.create(); err != nil {
+		return nil, err
+	}
+	return handle, nil
+}
+
+func (s *Store) reopen(fullName string) (*repository, *repoState, error) {
+	handle, err := s.Repository(fullName)
+	if err != nil {
+		return nil, nil, err
+	}
+	current := handle.(*repository)
+	state, err := current.manifests.revalidate()
+	if errors.Is(err, errRepositoryReplaced) {
+		// A peer may have removed and recreated this name. Keep old handles
+		// bound to the generation they opened, and share a new handle with
+		// callers reopening the name.
+		s.shared.mu.Lock()
+		replacement := s.shared.repositories[current.prefix]
+		if replacement == current || replacement == nil {
+			replacement = newRepository(s.shared, fullName, current.prefix)
+			s.shared.repositories[current.prefix] = replacement
+		}
+		s.shared.mu.Unlock()
+		current = replacement
+		state, err = replacement.manifests.revalidate()
+	}
+	return current, state, err
 }
 
 // forget drops the handles of repositories whose objects have just been moved
@@ -284,12 +318,25 @@ func (s *Store) DeleteRepository(fullName string) error {
 	if err := s.shared.deleteObject(ctx, prefix+manifestName); err != nil {
 		return err
 	}
-	// A writer that had not yet heard of the deletion may add a key while the
-	// listing is being emptied, so list again until a listing finds nothing.
+	// Start a new listing after each batch, so the memory and request time for
+	// one batch stay bounded and writers racing the deletion are swept too.
+	const batchSize = 1000
+	keys := make([]string, 0, batchSize)
+	batchFull := errors.New("repository deletion batch is full")
 	for {
-		var keys []string
-		if err := s.shared.list(ctx, prefix, func(entry objstore.Entry) {
-			keys = append(keys, entry.Key)
+		keys = keys[:0]
+		if err := s.shared.call(ctx, storeListTimeout, func(ctx context.Context) error {
+			err := s.shared.bucket.List(ctx, prefix, func(entry objstore.Entry) error {
+				keys = append(keys, entry.Key)
+				if len(keys) == cap(keys) {
+					return batchFull
+				}
+				return nil
+			})
+			if errors.Is(err, batchFull) {
+				return nil
+			}
+			return err
 		}); err != nil {
 			return err
 		}

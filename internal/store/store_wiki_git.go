@@ -192,16 +192,19 @@ func (st *Store) DropWikiGitStorage(repoKey string) {
 	delete(st.WikiProjections, repoKey)
 }
 
-// RekeyWikiGitStorage follows a repository rename, dropping the wiki handle and
-// projection so the next access reopens them against the new key. The bytes are
-// moved by MoveWikiGitStorageBytes.
+// RekeyWikiGitStorage follows a repository rename. An in-memory wiki keeps its
+// storer, which owns its bytes. Path-bound wikis reopen at the new location.
 func (st *Store) RekeyWikiGitStorage(oldKey, newKey string) {
 	st.WikiMu.Lock()
 	defer st.WikiMu.Unlock()
+	stor := st.WikiGitStorages[oldKey]
 	delete(st.WikiGitStorages, oldKey)
 	delete(st.WikiProjections, oldKey)
 	delete(st.WikiGitStorages, newKey)
 	delete(st.WikiProjections, newKey)
+	if stor != nil && !repoGitStorageIsPathBound() {
+		st.WikiGitStorages[newKey] = stor
+	}
 }
 
 // wikiHeadBranchLocked reports the branch the wiki's HEAD names, falling back to

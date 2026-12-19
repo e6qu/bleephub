@@ -3,6 +3,8 @@ package store
 import (
 	"fmt"
 	"reflect"
+
+	gitStorage "github.com/go-git/go-git/v5/storage"
 )
 
 // ReplicaLocalStoreFields are the process-local parts of Store. Every other
@@ -140,7 +142,11 @@ func (st *Store) RefreshFromPersistenceBeforeApply(force bool, beforeApply func(
 		// Don't advance localRevision while loading the candidate: request
 		// middleware reads it to tell whether this process applied a revision,
 		// and the candidate is not yet live.
-		if err := candidate.setPersistence(persist, false); err != nil {
+		var reuseStorage func(*Repo) gitStorage.Storer
+		if !force {
+			reuseStorage = st.reuseRepoStorage
+		}
+		if err := candidate.setPersistence(persist, false, reuseStorage); err != nil {
 			persist.localRevision.Store(loadedRevision)
 			return fmt.Errorf("reload replica state at revision %d: %w", before, err)
 		}
@@ -168,6 +174,11 @@ func (st *Store) RefreshFromPersistenceBeforeApply(force bool, beforeApply func(
 
 		oldWorkflows := st.Workflows
 		localJobs := st.Jobs
+		for name, repo := range st.ReposByName {
+			if next := candidate.ReposByName[name]; next == nil || next.ID != repo.ID {
+				st.DropWikiGitStorage(name)
+			}
+		}
 		destination := reflect.ValueOf(st).Elem()
 		source := reflect.ValueOf(candidate).Elem()
 		storeType := destination.Type()
@@ -210,6 +221,17 @@ func (st *Store) RefreshFromPersistenceBeforeApply(force bool, beforeApply func(
 	}
 	persist.localRevision.Store(loadedRevision)
 	return fmt.Errorf("shared state kept changing during three replica snapshot attempts")
+}
+
+// Repository handles are stable across metadata-only revisions. A moved or
+// recreated repository must open the manifest for its current storage name.
+func (st *Store) reuseRepoStorage(repo *Repo) gitStorage.Storer { //nolint:ireturn
+	st.Mu.RLock()
+	defer st.Mu.RUnlock()
+	if live := st.Repos[repo.ID]; live != nil && live.FullName == repo.FullName {
+		return st.GitStorages[repo.FullName]
+	}
+	return nil
 }
 
 func workflowHasLocalRuntimeJob(workflow *Workflow, jobs map[string]*Job) bool {

@@ -83,6 +83,26 @@ func TestWiki_PutGetListUpdateDelete(t *testing.T) {
 	}
 }
 
+func TestInMemoryWikiSurvivesRepositoryRename(t *testing.T) {
+	t.Setenv("BLEEPHUB_GIT_DIR", "")
+	t.Setenv("BLEEPHUB_GIT_BUCKET", "")
+	s := wikiTestServer(t)
+	repo := s.store.CreateRepo(s.store.UsersByLogin["admin"], "wiki-before", "", false)
+	enableWiki(s, repo)
+	create := doWikiReq(s, adminPAT, http.MethodPut, "/ui-data/repos/admin/wiki-before/wiki/pages/home",
+		[]byte(`{"title":"Home","body":"# Keep this wiki"}`))
+	if create.Code != http.StatusCreated {
+		t.Fatalf("create wiki page = %d %s", create.Code, create.Body)
+	}
+	if !s.store.RenameRepo("admin", "wiki-before", "wiki-after") {
+		t.Fatal("rename repository")
+	}
+	get := doWikiReq(s, adminPAT, http.MethodGet, "/ui-data/repos/admin/wiki-after/wiki/pages/home", nil)
+	if page := decodeRecorderObject(t, get); get.Code != http.StatusOK || page["body"] != "# Keep this wiki" {
+		t.Fatalf("read renamed wiki page = %d %#v", get.Code, page)
+	}
+}
+
 func TestWiki_DisabledWikiIs404(t *testing.T) {
 	s := wikiTestServer(t)
 	admin := s.store.UsersByLogin["admin"]

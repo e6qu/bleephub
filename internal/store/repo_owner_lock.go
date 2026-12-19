@@ -13,16 +13,16 @@ import (
 var errRepoOwnerBusy = errors.New("repository namespace is busy")
 
 // BeginRepoOwnerMutation serializes namespace changes for each owner across
-// replicas. Local SQLite already has one writer. Shared replicas refresh while
-// holding the lease so they see the last owner's completed operations.
+// replicas and protects object-store cleanup in local SQLite deployments.
+// Shared replicas refresh while holding the lease to see completed operations.
 func (st *Store) BeginRepoOwnerMutation(owners ...string) (func(), error) {
 	st.Mu.RLock()
 	persist := st.Persist
 	st.Mu.RUnlock()
-	if persist.OwnedExclusively() {
+	if !st.usesRepoOwnerLease(persist) {
 		return func() {}, nil
 	}
-	release, err := st.acquireRepoOwnerLease(owners...)
+	release, err := st.acquireRepoOwnerLease(persist, owners...)
 	if err != nil {
 		return nil, err
 	}
@@ -37,13 +37,23 @@ func (st *Store) BeginRepoOwnerMutation(owners ...string) (func(), error) {
 	return release, nil
 }
 
-// RetryRepositoryRecovery is called by the shared-store maintenance loop. A
-// peer holding the owner lease is still working, so its intent is left alone.
+func (st *Store) usesRepoOwnerLease(persist *Persistence) bool {
+	return persist != nil && (!persist.OwnedExclusively() || st.renameNeedsSlowMove())
+}
+
+func (st *Store) RepositoryRecoveryEnabled() bool {
+	st.Mu.RLock()
+	defer st.Mu.RUnlock()
+	return st.usesRepoOwnerLease(st.Persist)
+}
+
+// RetryRepositoryRecovery is called by the maintenance loop. An operation
+// holding the owner lease is still working, so its intent is left alone.
 func (st *Store) RetryRepositoryRecovery() error {
 	st.Mu.RLock()
 	persist := st.Persist
 	st.Mu.RUnlock()
-	if persist.OwnedExclusively() {
+	if !st.usesRepoOwnerLease(persist) {
 		return nil
 	}
 	owners := make(map[string]bool)
@@ -87,10 +97,7 @@ func (st *Store) RetryRepositoryRecovery() error {
 	return errors.Join(errs...)
 }
 
-func (st *Store) acquireRepoOwnerLease(owners ...string) (func(), error) {
-	if st.Persist.OwnedExclusively() {
-		return func() {}, nil
-	}
+func (st *Store) acquireRepoOwnerLease(persist *Persistence, owners ...string) (func(), error) {
 	keys := make([]string, 0, len(owners))
 	for _, owner := range owners {
 		if owner == "" {
@@ -100,7 +107,6 @@ func (st *Store) acquireRepoOwnerLease(owners ...string) (func(), error) {
 	}
 	slices.Sort(keys)
 	keys = slices.Compact(keys)
-	persist := st.Persist
 	token := uuid.NewString()
 	const ttl = 5 * time.Minute
 	held := keys[:0]

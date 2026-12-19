@@ -145,6 +145,8 @@ type manifestStore struct {
 
 func (m *manifestStore) key() string { return m.prefix + manifestName }
 
+var errRepositoryReplaced = fmt.Errorf("repository generation changed: %w", ErrNoManifest)
+
 func (m *manifestStore) checkWritable(state *repoState) error {
 	if generation := m.generation.Load(); generation != nil &&
 		(!state.exists() || *generation != state.manifest.Generation) {
@@ -234,6 +236,9 @@ func (m *manifestStore) readOnce(held *repoState) (*repoState, error) {
 		data, info, err = m.shared.getAll(ctx, m.key())
 	}
 	if errors.Is(err, objstore.ErrNotFound) {
+		if m.generation.Load() != nil {
+			return nil, errRepositoryReplaced
+		}
 		return &repoState{at: at, manifest: &manifest{Format: manifestFormat}}, nil
 	}
 	if err != nil {
@@ -254,7 +259,9 @@ func (m *manifestStore) readOnce(held *repoState) (*repoState, error) {
 // used if it is the one the manifest names; previous is the state being
 // replaced, whose packs are carried over with whatever has been read of them.
 func (m *manifestStore) build(decoded *manifest, version objstore.Version, at time.Time, known *refSnapshot, previous *repoState) (*repoState, error) {
-	m.generation.CompareAndSwap(nil, &decoded.Generation)
+	if generation := m.generation.Load(); generation != nil && *generation != decoded.Generation {
+		return nil, errRepositoryReplaced
+	}
 	state := &repoState{at: at, version: version, manifest: decoded, changes: make(map[plumbing.ReferenceName]refChange, len(decoded.Refs.Changes))}
 	for _, change := range decoded.Refs.Changes {
 		state.changes[plumbing.ReferenceName(change.Name)] = change
@@ -275,6 +282,9 @@ func (m *manifestStore) build(decoded *manifest, version objstore.Version, at ti
 		state.advertisement = previous.advertisement
 	} else if state.base != nil || len(state.changes) > 0 {
 		state.advertisement = &refAdvertisement{}
+	}
+	if !m.generation.CompareAndSwap(nil, &decoded.Generation) && *m.generation.Load() != decoded.Generation {
+		return nil, errRepositoryReplaced
 	}
 
 	m.publishedMu.Lock()

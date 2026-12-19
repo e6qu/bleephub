@@ -207,6 +207,44 @@ func TestSharedRefreshAndRecoveryLeaveActiveRenameAlone(t *testing.T) {
 	}
 }
 
+func TestLocalObjectStoreRenameRetriesInterruptedCleanup(t *testing.T) {
+	st := store.NewStore()
+	persist := openTestPersistence(t, t.TempDir())
+	t.Cleanup(func() { _ = persist.Close() })
+	if err := st.SetPersistence(persist); err != nil {
+		t.Fatal(err)
+	}
+	st.SeedDefaultUser()
+	admin := st.LookupUserByLogin("admin")
+	if st.CreateRepo(admin, "source", "", false) == nil {
+		t.Fatal("create source")
+	}
+	st.RepoPrefixCopy = func(_, _ string) error { return nil }
+	var purges []string
+	st.RepoPrefixDelete = func(prefix string) error {
+		purges = append(purges, prefix)
+		if len(purges) == 1 {
+			return errors.New("object storage temporarily unavailable")
+		}
+		return nil
+	}
+	if !st.RenameRepo("admin", "source", "target") {
+		t.Fatal("rename did not commit")
+	}
+	if err := st.RetryRepositoryRecovery(); err != nil {
+		t.Fatal(err)
+	}
+	if len(purges) != 2 || purges[0] != "admin/source" || purges[1] != "admin/source" {
+		t.Fatalf("purged prefixes = %v", purges)
+	}
+	if raw, err := persist.Get(store.PendingRenamesBucket, store.PendingRepoRenameKey("admin/target")); err != nil || len(raw) != 0 {
+		t.Fatalf("rename intent after recovery = %q, %v", raw, err)
+	}
+	if st.CreateRepo(admin, "source", "", false) == nil {
+		t.Fatal("recovery did not release the source name")
+	}
+}
+
 func TestObjectStoreTransferMovesBytesBeforePublishingOwner(t *testing.T) {
 	st := store.NewStore()
 	st.SeedDefaultUser()

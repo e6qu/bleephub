@@ -1387,18 +1387,18 @@ func (st *Store) SetPersistence(p *Persistence) error {
 		}
 		return st.backfillLoginSessionUserIndex()
 	}
-	if err := st.setPersistence(p, true); err != nil {
+	if err := st.setPersistence(p, true, nil); err != nil {
 		return err
 	}
 	return st.backfillLoginSessionUserIndex()
 }
 
-func (st *Store) setPersistence(p *Persistence, observeRevision bool) error {
+func (st *Store) setPersistence(p *Persistence, observeRevision bool, reuseStorage func(*Repo) gitStorage.Storer) error {
 	if p == nil {
 		return nil
 	}
 	st.wirePersistence(p)
-	if err := st.loadFromPersistence(observeRevision && p.OwnedExclusively()); err != nil {
+	if err := st.loadFromPersistence(observeRevision && p.OwnedExclusively(), reuseStorage); err != nil {
 		return err
 	}
 	if observeRevision {
@@ -1467,7 +1467,7 @@ func (st *Store) openRepoStoragesConcurrently(fullNames []string) error {
 	return nil
 }
 
-func (st *Store) loadFromPersistence(recoverRepositoryBytes bool) error {
+func (st *Store) loadFromPersistence(recoverRepositoryBytes bool, reuseStorage func(*Repo) gitStorage.Storer) error {
 	if st.Persist == nil {
 		return nil
 	}
@@ -1734,7 +1734,13 @@ func (st *Store) loadFromPersistence(recoverRepositoryBytes bool) error {
 		if r.ID >= st.NextRepo {
 			st.NextRepo = r.ID + 1
 		}
-		// Defer opening this repo's git storage to the concurrent pass below.
+		if reuseStorage != nil {
+			if git := reuseStorage(&r); git != nil {
+				st.GitStorages[r.FullName] = git
+				return nil
+			}
+		}
+		// Open new or moved repositories concurrently below.
 		reposToOpen = append(reposToOpen, r.FullName)
 		return nil
 	}); err != nil {
