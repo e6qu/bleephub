@@ -199,6 +199,16 @@ func TestGraphQLPullRequestPlanningStatus(t *testing.T) {
 	}
 	setStatus("Not planned", "CLOSED", "not_planned")
 	setStatus("In review", "OPEN", "started")
+	data = s.gqlData(t, `mutation($input:UpdatePullRequestInput!){
+		updatePullRequest(input:$input){ pullRequest{ state maintainerCanModify planningStatus { id } } }
+	}`, map[string]interface{}{"input": map[string]interface{}{
+		"pullRequestId": pr.NodeID, "state": "CLOSED", "maintainerCanModify": true,
+	}})
+	pull := data["updatePullRequest"].(map[string]interface{})["pullRequest"].(map[string]interface{})
+	if pull["state"] != "CLOSED" || pull["maintainerCanModify"] != true || pull["planningStatus"] != nil {
+		t.Fatalf("native close supersedes the open planning status: %v", pull)
+	}
+	setStatus("Todo", "OPEN", "planned")
 
 	s.store.UpdatePullRequest(pr.ID, func(p *store.PullRequest) { p.State = "MERGED" })
 	env := s.gqlAuthzPost(t, defaultToken, `mutation($input:SetPullRequestStatusInput!){

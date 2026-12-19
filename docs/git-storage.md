@@ -419,8 +419,8 @@ to share for git:
 ## Upgrading a store written by an earlier bleephub
 
 Format 2 manifests and their pack keys remain readable. The next ordinary
-manifest commit writes format 3. Stop all format-2 writers before enabling
-format-3 writers on a shared bucket. Existing pack bytes and sidecars stay
+manifest commit writes format 3. Upgrade all replicas sharing a bucket before
+resuming writes. Existing pack bytes and sidecars stay
 in place until normal compaction retires them.
 
 Two earlier layouts are not read. Before the manifest, a repository in the
