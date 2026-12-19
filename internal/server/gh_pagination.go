@@ -58,7 +58,11 @@ func invalidRESTPaginationQuery(r *http.Request) string {
 
 // parsePagination reads page/per_page with GitHub defaults (page 1, 30, cap 100).
 func parsePagination(r *http.Request) PaginationParams {
-	p := PaginationParams{Page: 1, PerPage: 30}
+	return parsePaginationWithDefault(r, 30)
+}
+
+func parsePaginationWithDefault(r *http.Request, perPage int) PaginationParams {
+	p := PaginationParams{Page: 1, PerPage: perPage}
 	if v := r.URL.Query().Get("page"); v != "" {
 		if n, err := strconv.Atoi(v); err == nil && n > 0 {
 			p.Page = n
@@ -78,10 +82,14 @@ func parsePagination(r *http.Request) PaginationParams {
 // paginateAndLink slices items to the current page and sets the Link header.
 func paginateAndLink[T any](w http.ResponseWriter, r *http.Request, items []T) []T {
 	pp := parsePagination(r)
-	start := min(pp.offset(), len(items))
-	end := start + min(pp.PerPage, len(items)-start)
+	start, end := pp.bounds(len(items))
 	pp.writeLink(w, r, len(items))
 	return items[start:end]
+}
+
+func (pp PaginationParams) bounds(total int) (start, end int) {
+	start = min(pp.offset(), total)
+	return start, start + min(pp.PerPage, total-start)
 }
 
 // offset saturates so an out-of-range page cannot wrap into a real page.

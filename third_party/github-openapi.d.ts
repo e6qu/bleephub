@@ -1105,7 +1105,7 @@ export interface paths {
          * Get the authenticated app
          * @description Returns the GitHub App associated with the authentication credentials used. To see how many app installations are associated with this GitHub App, see the `installations_count` in the response. For more details about your app's installations, see the "[List installations for the authenticated app](https://docs.github.com/rest/apps/apps#list-installations-for-the-authenticated-app)" endpoint.
          *
-         *     You must use a [JWT](https://docs.github.com/apps/building-github-apps/authenticating-with-github-apps/#authenticating-as-a-github-app) to access this endpoint.
+         *     To access this endpoint, you must use a [JWT](https://docs.github.com/apps/building-github-apps/authenticating-with-github-apps/#authenticating-as-a-github-app) or a federated credential. If you use a federated credential, you must also provide the `client_id` query parameter.
          */
         get: operations["apps/get-authenticated"];
         put?: never;
@@ -1320,7 +1320,7 @@ export interface paths {
          *
          *     Optionally, use the `permissions` body parameter to specify the permissions that the installation access token should have. If `permissions` is not specified, the installation access token will have all of the permissions that were granted to the app. The installation access token cannot be granted permissions that the app was not granted.
          *
-         *     You must use a [JWT](https://docs.github.com/apps/building-github-apps/authenticating-with-github-apps/#authenticating-as-a-github-app) to access this endpoint.
+         *     To access this endpoint, you must use a [JWT](https://docs.github.com/apps/building-github-apps/authenticating-with-github-apps/#authenticating-as-a-github-app) or a federated credential. If you use a federated credential, you must also provide the `client_id` query parameter.
          */
         post: operations["apps/create-installation-access-token"];
         delete?: never;
@@ -7779,7 +7779,7 @@ export interface paths {
          * Get an organization installation for the authenticated app
          * @description Enables an authenticated GitHub App to find the organization's installation information.
          *
-         *     You must use a [JWT](https://docs.github.com/apps/building-github-apps/authenticating-with-github-apps/#authenticating-as-a-github-app) to access this endpoint.
+         *     To access this endpoint, you must use a [JWT](https://docs.github.com/apps/building-github-apps/authenticating-with-github-apps/#authenticating-as-a-github-app) or a federated credential. If you use a federated credential, you must also provide the `client_id` query parameter.
          */
         get: operations["apps/get-org-installation"];
         put?: never;
@@ -9537,6 +9537,11 @@ export interface paths {
          *
          *     > [!NOTE]
          *     > In order to see the `security_and_analysis` block for a repository you must have admin permissions for the repository or be an owner or security manager for the organization that owns the repository. For more information, see "[Managing security managers in your organization](https://docs.github.com/organizations/managing-peoples-access-to-your-organization-with-roles/managing-security-managers-in-your-organization)."
+         *
+         *     On this endpoint, the "Organization administration" organization permission (read)
+         *     also grants access to the `security_and_analysis` block for repositories accessible to the token.
+         *     This organization permission does not grant access to the setting on the single-repository endpoint.
+         *     For permission details, see "[Get a repository](https://docs.github.com/rest/repos/repos#get-a-repository)."
          */
         get: operations["repos/list-for-org"];
         put?: never;
@@ -10515,6 +10520,7 @@ export interface paths {
          *
          *     > [!NOTE]
          *     > - In order to see the `security_and_analysis` block for a repository you must have admin permissions for the repository or be an owner or security manager for the organization that owns the repository. For more information, see "[Managing security managers in your organization](https://docs.github.com/organizations/managing-peoples-access-to-your-organization-with-roles/managing-security-managers-in-your-organization)."
+         *     > - For GitHub Apps and fine-grained personal access tokens, the "Administration" repository permission (read) grants access to these settings. User tokens also require the user to have access to the repository's security settings. The "Code scanning alerts" permission alone does not grant access.
          *     > - To view merge-related settings, you must have the `contents:read` and `contents:write` permissions.
          */
         get: operations["repos/get"];
@@ -16828,7 +16834,7 @@ export interface paths {
          * Get a repository installation for the authenticated app
          * @description Enables an authenticated GitHub App to find the repository's installation information. The installation's account type will be either an organization or a user account, depending which account the repository belongs to.
          *
-         *     You must use a [JWT](https://docs.github.com/apps/building-github-apps/authenticating-with-github-apps/#authenticating-as-a-github-app) to access this endpoint.
+         *     To access this endpoint, you must use a [JWT](https://docs.github.com/apps/building-github-apps/authenticating-with-github-apps/#authenticating-as-a-github-app) or a federated credential. If you use a federated credential, you must also provide the `client_id` query parameter.
          */
         get: operations["apps/get-repo-installation"];
         put?: never;
@@ -23796,7 +23802,7 @@ export interface paths {
          * Get a user installation for the authenticated app
          * @description Enables an authenticated GitHub App to find the user’s installation information.
          *
-         *     You must use a [JWT](https://docs.github.com/apps/building-github-apps/authenticating-with-github-apps/#authenticating-as-a-github-app) to access this endpoint.
+         *     To access this endpoint, you must use a [JWT](https://docs.github.com/apps/building-github-apps/authenticating-with-github-apps/#authenticating-as-a-github-app) or a federated credential. If you use a federated credential, you must also provide the `client_id` query parameter.
          */
         get: operations["apps/get-user-installation"];
         put?: never;
@@ -102987,6 +102993,8 @@ export interface components {
         direction: "asc" | "desc";
         /** @description The GHSA (GitHub Security Advisory) identifier of the advisory. */
         ghsa_id: string;
+        /** @description The client ID of the GitHub App. Required when authenticating with a federated credential instead of a JWT. */
+        "federated-client-id": string;
         /** @description The number of results per page (max 100). For more information, see "[Using pagination in the REST API](https://docs.github.com/rest/using-the-rest-api/using-pagination-in-the-rest-api)." */
         "per-page": number;
         /** @description Used for pagination: the starting delivery from which the page of deliveries is fetched. Refer to the `link` header for the next and previous page cursors. */
@@ -114635,7 +114643,10 @@ export interface operations {
     };
     "apps/get-authenticated": {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The client ID of the GitHub App. Required when authenticating with a federated credential instead of a JWT. */
+                client_id?: components["parameters"]["federated-client-id"];
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -114651,6 +114662,8 @@ export interface operations {
                     "application/json": components["schemas"]["integration"];
                 };
             };
+            401: components["responses"]["requires_authentication"];
+            503: components["responses"]["service_unavailable"];
         };
     };
     "apps/create-from-manifest": {
@@ -114906,7 +114919,10 @@ export interface operations {
     };
     "apps/create-installation-access-token": {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The client ID of the GitHub App. Required when authenticating with a federated credential instead of a JWT. */
+                client_id?: components["parameters"]["federated-client-id"];
+            };
             header?: never;
             path: {
                 /** @description The unique identifier of the installation. */
@@ -114944,6 +114960,7 @@ export interface operations {
             403: components["responses"]["forbidden"];
             404: components["responses"]["not_found"];
             422: components["responses"]["validation_failed"];
+            503: components["responses"]["service_unavailable"];
         };
     };
     "apps/suspend-installation": {
@@ -127567,7 +127584,10 @@ export interface operations {
     };
     "apps/get-org-installation": {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The client ID of the GitHub App. Required when authenticating with a federated credential instead of a JWT. */
+                client_id?: components["parameters"]["federated-client-id"];
+            };
             header?: never;
             path: {
                 /** @description The organization name. The name is not case sensitive. */
@@ -127586,6 +127606,8 @@ export interface operations {
                     "application/json": components["schemas"]["installation"];
                 };
             };
+            401: components["responses"]["requires_authentication"];
+            503: components["responses"]["service_unavailable"];
         };
     };
     "orgs/list-app-installations": {
@@ -145150,7 +145172,10 @@ export interface operations {
     };
     "apps/get-repo-installation": {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The client ID of the GitHub App. Required when authenticating with a federated credential instead of a JWT. */
+                client_id?: components["parameters"]["federated-client-id"];
+            };
             header?: never;
             path: {
                 /** @description The account owner of the repository. The name is not case sensitive. */
@@ -145172,7 +145197,9 @@ export interface operations {
                 };
             };
             301: components["responses"]["moved_permanently"];
+            401: components["responses"]["requires_authentication"];
             404: components["responses"]["not_found"];
+            503: components["responses"]["service_unavailable"];
         };
     };
     "interactions/get-restrictions-for-repo": {
@@ -159690,7 +159717,10 @@ export interface operations {
     };
     "apps/get-user-installation": {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The client ID of the GitHub App. Required when authenticating with a federated credential instead of a JWT. */
+                client_id?: components["parameters"]["federated-client-id"];
+            };
             header?: never;
             path: {
                 /** @description The handle for the GitHub user account. */
@@ -159709,6 +159739,8 @@ export interface operations {
                     "application/json": components["schemas"]["installation"];
                 };
             };
+            401: components["responses"]["requires_authentication"];
+            503: components["responses"]["service_unavailable"];
         };
     };
     "users/list-public-keys-for-user": {

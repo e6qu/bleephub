@@ -2,9 +2,16 @@ package bleephub
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io"
+	"mime"
 	"net/http"
+	"os"
+	"path/filepath"
+	"slices"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -16,6 +23,7 @@ func (s *Server) registerGHEnterpriseLicensingRoutes() {
 	s.route("GET /api/v3/enterprise-installation/{enterprise_or_org}/server-statistics", s.handleEnterpriseServerStatistics)
 	s.route("GET /api/v3/enterprises/{enterprise}/consumed-licenses", s.requireEnterpriseOwner(s.handleEnterpriseConsumedLicenses))
 	s.route("GET /api/v3/enterprises/{enterprise}/license-sync-status", s.requireEnterpriseOwner(s.handleEnterpriseLicenseSyncStatus))
+	s.route("GET /api/v3/enterprises/{enterprise}/server-licenses/download", s.handleDownloadEnterpriseServerLicense)
 	s.route("GET /api/v3/enterprises/{enterprise}/visual-studio-subscriptions", s.requireEnterpriseOwner(s.handleListVisualStudioSubscriptions))
 	s.route("PUT /api/v3/enterprises/{enterprise}/visual-studio-subscriptions/{visual_studio_subscription_id}", s.requireEnterpriseOwner(s.handlePutVisualStudioSubscription))
 	s.route("DELETE /api/v3/enterprises/{enterprise}/visual-studio-subscriptions/{visual_studio_subscription_id}", s.requireEnterpriseOwner(s.handleDeleteVisualStudioSubscription))
@@ -26,6 +34,106 @@ func (s *Server) registerGHEnterpriseLicensingRoutes() {
 	}
 	s.route("POST /api/v3/enterprises/{enterprise}/innersource-vulnerabilities/sync", innerSource(s.handleSyncEnterpriseInnerSourceVulnerabilities))
 	s.route("GET /api/v3/enterprises/{enterprise}/innersource-vulnerabilities/sync/status/{job_id}", innerSource(s.handleGetEnterpriseInnerSourceSync))
+}
+
+func (s *Server) handleDownloadEnterpriseServerLicense(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	user := ghUserFromContext(ctx)
+	installationToken := ghInstallationTokenFromContext(ctx)
+	if user == nil && installationToken == nil {
+		writeGHError(w, http.StatusUnauthorized, "Requires authentication")
+		return
+	}
+	if !s.resolveEnterprise(w, r) {
+		return
+	}
+	if !s.canDownloadEnterpriseServerLicense(r, user) {
+		writeGHError(w, http.StatusForbidden, "You do not have permission to access server licenses for this enterprise.")
+		return
+	}
+	licensePath := os.Getenv("BLEEPHUB_GHES_LICENSE_FILE")
+	if licensePath == "" {
+		writeGHError(w, http.StatusNotFound, "Not Found")
+		return
+	}
+	// This appliance has no trusted country lookup for installation tokens.
+	if installationToken != nil {
+		writeGHError(w, http.StatusInternalServerError, "Server Error")
+		return
+	}
+	root, err := os.OpenRoot(filepath.Dir(licensePath))
+	if err != nil {
+		s.writeEnterpriseServerLicenseIOError(w, err)
+		return
+	}
+	defer func() { _ = root.Close() }()
+	name := filepath.Base(licensePath)
+	info, err := root.Stat(name)
+	if err != nil {
+		s.writeEnterpriseServerLicenseIOError(w, err)
+		return
+	}
+	if !info.Mode().IsRegular() {
+		s.writeEnterpriseServerLicenseIOError(w, errors.New("configured enterprise license is not a regular file"))
+		return
+	}
+	file, err := root.Open(name)
+	if err != nil {
+		s.writeEnterpriseServerLicenseIOError(w, err)
+		return
+	}
+	defer func() { _ = file.Close() }()
+	if !strings.HasPrefix(name, "github-enterprise-") || !strings.HasSuffix(name, ".ghl") {
+		name = "github-enterprise-" + s.enterpriseSlug() + ".ghl"
+	}
+	w.Header().Set("Content-Type", "application/octet-stream")
+	w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": name}))
+	if info, err := file.Stat(); err == nil {
+		w.Header().Set("Content-Length", strconv.FormatInt(info.Size(), 10))
+	}
+	w.WriteHeader(http.StatusOK)
+	if _, err := io.Copy(w, file); err != nil {
+		s.logger.Warn().Err(err).Msg("send enterprise server license")
+	}
+}
+
+func (s *Server) writeEnterpriseServerLicenseIOError(w http.ResponseWriter, err error) {
+	if errors.Is(err, os.ErrNotExist) {
+		writeGHError(w, http.StatusNotFound, "Not Found")
+		return
+	}
+	s.logger.Warn().Err(err).Msg("read configured enterprise server license")
+	writeGHError(w, http.StatusInternalServerError, "Server Error")
+}
+
+func (s *Server) canDownloadEnterpriseServerLicense(r *http.Request, user *store.User) bool {
+	ctx := r.Context()
+	allowed := func(permissions map[string]string) bool {
+		return permissions["enterprise_billing"] == "read" || permissions["enterprise_billing"] == "write"
+	}
+	if token := ghInstallationTokenFromContext(ctx); token != nil {
+		inst := ghInstallationFromContext(ctx)
+		return allowed(token.Permissions) && inst != nil && allowed(inst.Permissions) &&
+			inst.TargetType == "Enterprise" && inst.TargetLogin == s.enterpriseSlug()
+	}
+	if user == nil || !user.SiteAdmin {
+		return false
+	}
+	if token := ghUserToServerTokenFromContext(ctx); token != nil && token.AppID > 0 && allowed(token.Permissions) {
+		for _, inst := range s.store.ListAppInstallations(token.AppID) {
+			if inst.SuspendedAt == nil && inst.TargetType == "Enterprise" && inst.TargetLogin == s.enterpriseSlug() && allowed(inst.Permissions) &&
+				(token.InstallationIDs == nil || slices.Contains(token.InstallationIDs, inst.ID)) {
+				return true
+			}
+		}
+	}
+	if token := ghPersonalAccessTokenFromContext(ctx); token != nil && !token.FineGrained {
+		scopes := parseClassicScopes(token.Scopes)
+		_, billing := scopes["manage_billing:enterprise"]
+		_, admin := scopes["admin:enterprise"]
+		return billing || admin
+	}
+	return false
 }
 
 func (s *Server) requireEnterpriseInstallationPermission(permission, level string, next http.HandlerFunc) http.HandlerFunc {
