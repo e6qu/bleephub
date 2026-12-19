@@ -37,7 +37,7 @@ import (
 //	   the reference snapshots no manifest names; list the uploads no manifest
 //	   names as retired orphans; drop what was deleted from the manifest
 //	3. build the new pack and its sidecar on local disk
-//	4. upload pack-<sha>.sidecar and pack-<sha>.pack
+//	4. upload the sidecar and pack under a fresh instance name
 //	5. commit: the manifest gains the new pack and retires the packs it merged
 //
 // Crash before step 5: the old packs stay authoritative, and the upload is an
@@ -89,7 +89,7 @@ type CompactionResult struct {
 	// Merged is the number of previously packed objects rewritten into the new
 	// pack.
 	Merged int
-	// PackName is the published pack-<sha> base name; empty when nothing to do.
+	// PackName is the pack instance base name; empty when nothing was merged.
 	PackName string
 	// PackBytes is the size of the published packfile.
 	PackBytes int64
@@ -275,9 +275,9 @@ func (r *repository) deletePackKeys(ctx context.Context, name string) error {
 // between the two leaves an entry whose deletion the next sweep repeats. An
 // upload the manifest does not name, every key of which has lain in the store a
 // grace period, is entered as a retired orphan and deleted by the sweep that
-// finds that entry a grace period old. A reference snapshot the manifest does
-// not name, as old, is deleted at once: its key was used by one commit and will
-// be by no other.
+// finds that entry a grace period old. A reference snapshot is eligible once
+// it has aged out, the manifest does not name it and its publication sequence
+// has already passed or been committed.
 func (r *repository) sweep(ctx context.Context, state *repoState, listing *objectsListing, result *CompactionResult) (*repoState, error) {
 	now := r.shared.now()
 	named := map[string]bool{}
@@ -335,7 +335,9 @@ func (r *repository) sweep(ctx context.Context, state *repoState, listing *objec
 			for _, name := range orphans {
 				if !d.livePack(name) && d.retiredIndex(name) < 0 {
 					d.manifest.Retired = append(d.manifest.Retired, retiredPack{Name: name, Retired: d.now.UTC(), Orphan: true})
-					advance = true
+					if epoch, instance := packInstanceEpoch(name); instance && epoch == d.manifest.PackEpoch {
+						advance = true
+					}
 				}
 			}
 			if advance {
@@ -361,8 +363,7 @@ func (r *repository) sweep(ctx context.Context, state *repoState, listing *objec
 	}
 	committed, err := r.commits.commit(func(d *draft) error {
 		for _, pack := range expired {
-			// Dropped only as the entry whose keys were deleted: one a commit
-			// brought back and another sweep retired again is a newer entry.
+			// Drop the retirement recorded for the keys actually deleted.
 			if at := d.retiredIndex(pack.Name); at >= 0 && d.manifest.Retired[at].Retired.Equal(pack.Retired) {
 				d.manifest.Retired = append(d.manifest.Retired[:at], d.manifest.Retired[at+1:]...)
 			}

@@ -17,10 +17,8 @@ import (
 // read-amplification fix: an object at a byte offset inside a multi-gigabyte
 // pack must cost its own bytes, not the pack's.
 //
-// It is sound only because such a key names the hash of its own contents: what
-// is cached under it can never be stale, so the cache needs no invalidation and
-// survives a restart with no validation step. The size comes from the listing
-// that discovered the artefact, so nothing is ever asked of the store but bytes.
+// The instance key names immutable bytes. The cached extents remain valid
+// across a restart. The manifest supplies the size for range requests.
 type packExtents struct {
 	shared *storeShared
 	key    string

@@ -161,7 +161,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - *checkout
       - name: Check TLA+ safety models and legacy counterexamples
         run: |
           jar="$RUNNER_TEMP/tla2tools.jar"
@@ -180,7 +180,7 @@ jobs:
           echo "797beeb1244d07a6887942f85b32b5c03339c5a69adbb24ffa6ca747eb6bd5e4  $archive" | sha256sum --check
           tar -xf "$archive" -C "$RUNNER_TEMP" elan-init
           "$RUNNER_TEMP/elan-init" -y --no-modify-path --default-toolchain none
-          "$ELAN_HOME/bin/elan" run "$(cat lean-toolchain)" lean -DwarningAsError=true StorageSafety.lean
+          "$ELAN_HOME/bin/elan" run --install "$(cat lean-toolchain)" lean -DwarningAsError=true StorageSafety.lean
 
   security:
     name: Security analysis

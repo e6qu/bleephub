@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/e6qu/bleephub/gitstore/objstore"
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/format/packfile"
 	"github.com/minio/minio-go/v7/pkg/credentials"
@@ -197,8 +198,23 @@ func TestARepositoryIsCopiedRenamedAndDeletedWhole(t *testing.T) {
 	if err := stale.HasEncodedObject(tip); !errors.Is(err, plumbing.ErrObjectNotFound) {
 		t.Fatalf("premise: %v", err)
 	}
+	before := fake.Snapshot()
 	if err := store.CopyRepository("octocat/source", "octocat/copy"); err != nil {
 		t.Fatalf("copy: %v", err)
+	}
+	// Copy the manifest's pack and snapshot keys and attempt the three optional
+	// metadata keys. Only the manifest crosses the client connection.
+	spent := fake.Snapshot().Sub(before)
+	if spent.Get != 1 || spent.Head != 1 || spent.Put != 1 || spent.GetRanged != 0 || spent.List != 0 || spent.Copy != int64(sourceKeys-1+3) {
+		t.Fatalf("copy request budget: %s", spent)
+	}
+	// A second copy must leave the published destination intact.
+	before = fake.Snapshot()
+	if err := store.CopyRepository("octocat/source", "octocat/copy"); !errors.Is(err, objstore.ErrConditionNotMet) {
+		t.Fatalf("copy over an existing repository: %v", err)
+	}
+	if spent := fake.Snapshot().Sub(before); spent.Copy != 0 || spent.Put != 0 {
+		t.Fatalf("copy attempted to overwrite the destination: %s", spent)
 	}
 	for _, name := range []string{"octocat/source", "octocat/copy"} {
 		if err := holds(name); err != nil {
