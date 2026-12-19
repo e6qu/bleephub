@@ -14,19 +14,21 @@ Init == /\ present = {}
 
 (* Each successful PUT has its own effect. Loss of the application process can
    leave either part behind. An upload is eligible to publish after both PUTs. *)
-Put(part) == /\ writer = "uploading"
-             /\ part \in Parts \ present
-             /\ present' = present \cup {part}
-             /\ writer' = IF present' = Parts THEN "ready" ELSE writer
-             /\ UNCHANGED <<manifest, selected, deletionStarted>>
+Put(part) ==
+    /\ writer = "uploading"
+    /\ part \in Parts \ present
+    /\ present' = present \cup {part}
+    /\ writer' = (IF (present \cup {part}) = Parts THEN "ready" ELSE writer)
+    /\ UNCHANGED <<manifest, selected, deletionStarted>>
 
 (* The store accepts the manifest CAS before its acknowledgement reaches the
    client. Retrying the old CAS can now return a conflict. *)
-Publish(loseResponse) == /\ writer = "ready"
-                          /\ manifest = "absent"
-                          /\ manifest' = "live"
-                          /\ writer' = IF loseResponse THEN "uncertain" ELSE "done"
-                          /\ UNCHANGED <<present, selected, deletionStarted>>
+Publish(loseResponse) ==
+    /\ writer = "ready"
+    /\ manifest = "absent"
+    /\ manifest' = "live"
+    /\ writer' = (IF loseResponse THEN "uncertain" ELSE "done")
+    /\ UNCHANGED <<present, selected, deletionStarted>>
 
 Retry == /\ writer = "uncertain"
          /\ writer' = "refused"
