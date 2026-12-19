@@ -822,19 +822,37 @@ func TestDelayedReclaimerCannotDeleteRetriedPack(t *testing.T) {
 	key := "prefix/" + testRepo + "/objects/pack/" + marked.Orphans[0] + ".pack"
 	fake.clock.Advance(retiredPackGrace + time.Minute)
 	peer := testPackedStorage(t, fake)
-	var racedErr error
-	var results []error
+	started, resume := make(chan struct{}), make(chan struct{})
+	resumeOnce := sync.OnceFunc(func() { close(resume) })
+	defer resumeOnce()
 	fake.SetOnRequest(func(method, object string) {
 		if method == "DELETE" && object == key {
 			fake.SetOnRequest(nil)
-			if _, racedErr = peer.Compact(context.Background()); racedErr == nil {
-				results, racedErr = pushThrough(t, peer, pack).Commit([]ReferenceUpdate{{Name: "refs/heads/retry", New: hashes[0]}}, true)
-			}
+			close(started)
+			<-resume
 		}
 	})
 	t.Cleanup(func() { fake.SetOnRequest(nil) })
-	if _, err := stor.Compact(context.Background()); err != nil || racedErr != nil || len(results) != 1 || results[0] != nil {
-		t.Fatalf("delayed delete and concurrent retry: %v, %v, %v", err, racedErr, results)
+	finished := make(chan error, 1)
+	go func() {
+		_, err := stor.Compact(context.Background())
+		finished <- err
+	}()
+	select {
+	case <-started:
+	case err := <-finished:
+		t.Fatalf("the sweep completed without deleting %s: %v", key, err)
+	}
+	if _, err := peer.Compact(context.Background()); err != nil {
+		t.Fatalf("concurrent sweep: %v", err)
+	}
+	results, err := pushThrough(t, peer, pack).Commit([]ReferenceUpdate{{Name: "refs/heads/retry", New: hashes[0]}}, true)
+	if err != nil || len(results) != 1 || results[0] != nil {
+		t.Fatalf("retry during the delayed delete: %v, %v", err, results)
+	}
+	resumeOnce()
+	if err := <-finished; err != nil {
+		t.Fatalf("delayed delete: %v", err)
 	}
 	readObjects(t, testPackedStorage(t, fake), hashes)
 }
@@ -849,11 +867,13 @@ func TestSweepLeavesSnapshotThatCanStillCommit(t *testing.T) {
 	peer := testPackedStorage(t, fake)
 	var swept CompactionResult
 	var sweepErr error
+	sweepFinished := make(chan struct{})
 	fake.SetOnRequest(func(method, key string) {
 		if method == "PUT" && key == manifestKey {
 			fake.SetOnRequest(nil)
 			fake.clock.Advance(retiredPackGrace + time.Minute)
 			swept, sweepErr = peer.Compact(context.Background())
+			close(sweepFinished)
 		}
 	})
 	t.Cleanup(func() { fake.SetOnRequest(nil) })
@@ -865,8 +885,16 @@ func TestSweepLeavesSnapshotThatCanStillCommit(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := transaction.Commit(updates, true); err != nil || sweepErr != nil || swept.SweptSnapshots != 0 {
-		t.Fatalf("publication raced sweep: commit %v, sweep %+v, %v", err, swept, sweepErr)
+	if _, err := transaction.Commit(updates, true); err != nil {
+		t.Fatalf("publication raced sweep: commit %v", err)
+	}
+	select {
+	case <-sweepFinished:
+		if sweepErr != nil || swept.SweptSnapshots != 0 {
+			t.Fatalf("publication raced sweep: sweep %+v, %v", swept, sweepErr)
+		}
+	default:
+		t.Fatal("no sweep ran during snapshot publication")
 	}
 	resolvesTo(t, "after the sweep", testPackedStorage(t, fake), updates[0].Name, updates[0].New)
 }

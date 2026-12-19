@@ -195,7 +195,7 @@ func TestPackfileURIsCarryTheStoredPackOfAFullClone(t *testing.T) {
 	if !split {
 		t.Fatalf("packfile-uris line %q is not '<oid> <uri>'", uris[0])
 	}
-	if want := strings.TrimPrefix(packName, "pack-"); id != want {
+	if want, ok := gitstore.StoredPackChecksum(packName); !ok || id != want {
 		t.Fatalf("packfile-uris names pack %s, want the published %s", id, want)
 	}
 	// The remainder is empty: every object the plan owes is in the pack the
@@ -406,7 +406,8 @@ func TestGitClonesFromAPackfileURI(t *testing.T) {
 	if !gitTraceCarriesPackURIsSection(trace) {
 		t.Fatalf("the server never answered with a packfile-uris section:\n%s", trace)
 	}
-	if !strings.Contains(trace, strings.TrimPrefix(packName, "pack-")) {
+	checksum, ok := gitstore.StoredPackChecksum(packName)
+	if !ok || !strings.Contains(trace, checksum+" ") {
 		t.Fatalf("the packfile-uris section never named the stored pack %s:\n%s", packName, trace)
 	}
 
@@ -428,12 +429,12 @@ func TestGitClonesFromAPackfileURI(t *testing.T) {
 	}
 	downloaded := false
 	for _, entry := range entries {
-		if entry.Name() == packName+".pack" {
+		if entry.Name() == "pack-"+checksum+".pack" {
 			downloaded = true
 		}
 	}
 	if !downloaded {
-		t.Fatalf("the clone does not hold %s.pack; it has %v", packName, entries)
+		t.Fatalf("the clone does not hold pack-%s.pack; it has %v", checksum, entries)
 	}
 
 	// A client that does not take the offer gets the same repository the long
@@ -585,8 +586,12 @@ func TestPackURIProtocolListParsing(t *testing.T) {
 func TestPackNameIsAnObjectIDOrNoURIIsOffered(t *testing.T) {
 	t.Parallel()
 	valid := "pack-0123456789abcdef0123456789abcdef01234567"
-	if id, ok := gitPackObjectID(valid); !ok || id != strings.TrimPrefix(valid, "pack-") {
-		t.Fatalf("gitPackObjectID(%q) = %q, %v", valid, id, ok)
+	if id, ok := gitstore.StoredPackChecksum(valid); !ok || id != strings.TrimPrefix(valid, "pack-") {
+		t.Fatalf("gitstore.StoredPackChecksum(%q) = %q, %v", valid, id, ok)
+	}
+	instance := valid + "-0000000000000001-ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+	if id, ok := gitstore.StoredPackChecksum(instance); !ok || id != strings.TrimPrefix(valid, "pack-") {
+		t.Fatalf("StoredPackChecksum(%q) = %q, %v", instance, id, ok)
 	}
 	for _, name := range []string{
 		"pack-0123456789ABCDEF0123456789abcdef01234567",
@@ -596,8 +601,8 @@ func TestPackNameIsAnObjectIDOrNoURIIsOffered(t *testing.T) {
 		"multi-pack-index",
 		"",
 	} {
-		if _, ok := gitPackObjectID(name); ok {
-			t.Fatalf("gitPackObjectID(%q) accepted a name that is not a packfile's", name)
+		if _, ok := gitstore.StoredPackChecksum(name); ok {
+			t.Fatalf("gitstore.StoredPackChecksum(%q) accepted a name that is not a packfile's", name)
 		}
 	}
 }

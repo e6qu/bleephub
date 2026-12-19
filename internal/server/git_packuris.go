@@ -38,11 +38,6 @@ import (
 // revoked. Ten minutes covers an ordinary fetch.
 const gitPackURIExpiry = 10 * time.Minute
 
-// gitPackURIObjectIDLength is the width of the object id opening each
-// packfile-uris line: the packfile's name, which index-pack reports for the
-// downloaded bytes.
-const gitPackURIObjectIDLength = 2 * len(plumbing.ZeroHash)
-
 // gitPackURI is one packfile-uris line: the packfile name and its URL.
 type gitPackURI struct {
 	id  string
@@ -120,7 +115,7 @@ func gitPackURIOffload(ctx context.Context, stor storer.Storer, request *gitUplo
 	}
 	offer := &gitPackURIOffer{plan: plan}
 	for _, pack := range offloadable {
-		id, named := gitPackObjectID(pack.name)
+		id, named := gitstore.StoredPackChecksum(pack.name)
 		if !named {
 			continue
 		}
@@ -141,23 +136,6 @@ func gitPackURIOffload(ctx context.Context, stor storer.Storer, request *gitUplo
 		return nil, nil
 	}
 	return offer, nil
-}
-
-// gitPackObjectID reads the object id from a packfile's base name — the id
-// index-pack reports for the downloaded bytes. A name that is not "pack-"
-// followed by lowercase-hex names a file we cannot promise that about, so it is
-// carried as objects instead.
-func gitPackObjectID(name string) (string, bool) {
-	id, named := strings.CutPrefix(name, "pack-")
-	if !named || len(id) != gitPackURIObjectIDLength {
-		return "", false
-	}
-	for _, character := range id {
-		if (character < '0' || character > '9') && (character < 'a' || character > 'f') {
-			return "", false
-		}
-	}
-	return id, true
 }
 
 // gitPackURIProtocolAllowed reports whether a URL's scheme is one the client

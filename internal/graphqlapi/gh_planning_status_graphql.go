@@ -44,7 +44,10 @@ func planningStatusToGQL(status store.PlanningStatus) map[string]interface{} {
 
 // A native state update can supersede an assigned status independently of
 // the planning API. Only report an assignment compatible with the PR state.
-func pullRequestPlanningStatus(pr *store.PullRequest) map[string]interface{} {
+func pullRequestPlanningStatus(pr *store.PullRequest) interface{} {
+	if pr.PlanningStatusID == 0 {
+		return nil
+	}
 	for _, status := range store.PlanningStatuses {
 		if pr.PlanningStatusID != status.ID {
 			continue

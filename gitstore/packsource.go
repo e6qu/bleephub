@@ -124,6 +124,20 @@ func validPackName(name string) bool {
 	return ok && plumbing.IsHash(hash)
 }
 
+// StoredPackChecksum returns the canonical Git checksum from a pack instance
+// or a legacy content-only name. Clients use it to identify downloaded pack
+// bytes independently of where an object store holds them.
+func StoredPackChecksum(name string) (string, bool) {
+	if !validStoredPackName(name) {
+		return "", false
+	}
+	checksum := strings.TrimPrefix(packContentName(name), "pack-")
+	if checksum != strings.ToLower(checksum) {
+		return "", false
+	}
+	return checksum, true
+}
+
 func errNoSuchPack(name string) error {
 	return fmt.Errorf("stored pack %q: %w", name, os.ErrNotExist)
 }

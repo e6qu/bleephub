@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+
+	"github.com/e6qu/bleephub/internal/store"
 )
 
 // A global advisory published from a repository advisory carries its CVE, the
@@ -146,4 +148,64 @@ func TestGraphQLReviewRequestsDeliverReviewRequested(t *testing.T) {
 	if errs := gqlAuthzErrors(empty); len(errs) == 0 {
 		t.Error("rerequestReviews naming no reviewer succeeded")
 	}
+}
+
+func TestGraphQLPullRequestPlanningStatus(t *testing.T) {
+	t.Parallel()
+	s := newIsolatedServer(t)
+	const name = "gql-pull-planning-status"
+	s.createTestPRRepo(t, name)
+	expectStatus(t, s.post(t, "/api/v3/repos/admin/"+name+"/pulls", defaultToken, map[string]interface{}{
+		"title": "review me", "head": "feat", "base": "main", "draft": true,
+	}), http.StatusCreated, "open a draft PR")
+	pr := s.store.GetPullRequestByNumber(s.store.GetRepo("admin", name).ID, 1)
+	if pr == nil {
+		t.Fatal("pull request was not created")
+	}
+
+	data := s.gqlData(t, `{ repository(owner:"admin",name:"gql-pull-planning-status") {
+		planningStatuses(first:10) { nodes { id name } }
+		pullRequest(number:1) { planningStatus { id } viewerCanSetPlanningStatus }
+	} }`, nil)
+	repo := data["repository"].(map[string]interface{})
+	unassigned := repo["pullRequest"].(map[string]interface{})
+	if unassigned["planningStatus"] != nil || unassigned["viewerCanSetPlanningStatus"] != true {
+		t.Fatalf("unassigned PR = %v", unassigned)
+	}
+	nodes := repo["planningStatuses"].(map[string]interface{})["nodes"].([]interface{})
+	ids := make(map[string]string, len(nodes))
+	for _, node := range nodes {
+		status := node.(map[string]interface{})
+		ids[status["name"].(string)] = status["id"].(string)
+	}
+
+	setStatus := func(status, wantState, wantCategory string) {
+		t.Helper()
+		data := s.gqlData(t, `mutation($input:SetPullRequestStatusInput!) {
+			setPullRequestStatus(input:$input) {
+				clientMutationId
+				pullRequest { state isDraft planningStatus { name category { key } } }
+			}
+		}`, map[string]interface{}{"input": map[string]interface{}{
+			"pullRequestId": pr.NodeID, "statusId": ids[status], "clientMutationId": "status-test",
+		}})
+		result := data["setPullRequestStatus"].(map[string]interface{})
+		pull := result["pullRequest"].(map[string]interface{})
+		gotStatus := pull["planningStatus"].(map[string]interface{})
+		if result["clientMutationId"] != "status-test" || pull["state"] != wantState || pull["isDraft"] != true ||
+			gotStatus["name"] != status || gotStatus["category"].(map[string]interface{})["key"] != wantCategory {
+			t.Fatalf("set %s = %v", status, result)
+		}
+	}
+	setStatus("Not planned", "CLOSED", "not_planned")
+	setStatus("In review", "OPEN", "started")
+
+	s.store.UpdatePullRequest(pr.ID, func(p *store.PullRequest) { p.State = "MERGED" })
+	env := s.gqlAuthzPost(t, defaultToken, `mutation($input:SetPullRequestStatusInput!){
+		setPullRequestStatus(input:$input){ pullRequest{ state } }
+	}`, map[string]interface{}{"input": map[string]interface{}{"pullRequestId": pr.NodeID, "statusId": ids["In review"]}})
+	if errs, _ := env["errors"].([]interface{}); len(errs) == 0 || s.store.GetPullRequest(pr.ID).State != "MERGED" {
+		t.Fatalf("setting an open status on a merged pull request = %+v", env)
+	}
+	setStatus("Done", "MERGED", "completed")
 }

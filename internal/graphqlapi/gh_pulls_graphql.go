@@ -1604,18 +1604,22 @@ func (s *Resolver) addPullRequestFieldsToSchema(userType, issueType, milestoneTy
 				return nil, gqlMissingNodeType("PullRequest")
 			}
 
-			priorState := pr.State
+			closed := false
 			s.store.UpdatePullRequest(pr.ID, func(p *store.PullRequest) {
+				if p.State != "OPEN" {
+					return
+				}
 				p.State = "CLOSED"
-				now := time.Now()
+				now := s.store.CurrentTime()
 				p.ClosedAt = &now
+				closed = true
 			})
-			if priorState == "OPEN" {
+			if closed {
 				s.store.RecordPullRequestEvent(pr.RepoID, pr.ID, user.ID, "closed", "", 0)
 			}
 
 			updated := s.store.GetPullRequest(pr.ID)
-			s.emitPullRequestAction(updated, user, "closed", priorState == "OPEN")
+			s.emitPullRequestAction(updated, user, "closed", closed)
 			return map[string]interface{}{
 				"pullRequest": pullRequestToGQL(updated, s.store),
 			}, nil
@@ -1733,15 +1737,17 @@ func (s *Resolver) addPullRequestFieldsToSchema(userType, issueType, milestoneTy
 				return nil, gqlMissingNodeType("PullRequest")
 			}
 
-			if pr.State == "MERGED" {
+			var priorState string
+			s.store.UpdatePullRequest(pr.ID, func(p *store.PullRequest) {
+				priorState = p.State
+				if priorState == "CLOSED" {
+					p.State = "OPEN"
+					p.ClosedAt = nil
+				}
+			})
+			if priorState == "MERGED" {
 				return nil, fmt.Errorf("pull request is merged and cannot be reopened")
 			}
-
-			priorState := pr.State
-			s.store.UpdatePullRequest(pr.ID, func(p *store.PullRequest) {
-				p.State = "OPEN"
-				p.ClosedAt = nil
-			})
 			if priorState == "CLOSED" {
 				s.store.RecordPullRequestEvent(pr.RepoID, pr.ID, user.ID, "reopened", "", 0)
 			}
