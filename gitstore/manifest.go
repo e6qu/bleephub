@@ -92,10 +92,12 @@ type manifest struct {
 	// manifest's bytes differ from every earlier one's, which matters on a store
 	// whose version token is a digest of the content: there, A→B→A would give A
 	// its old token back.
-	Sequence uint64         `json:"sequence"`
-	Packs    []manifestPack `json:"packs"`
-	Retired  []retiredPack  `json:"retired"`
-	Refs     manifestRefs   `json:"refs"`
+	Sequence     uint64         `json:"sequence"`
+	Generation   string         `json:"generation,omitempty"`
+	RenameTarget string         `json:"rename_target,omitempty"`
+	Packs        []manifestPack `json:"packs"`
+	Retired      []retiredPack  `json:"retired"`
+	Refs         manifestRefs   `json:"refs"`
 }
 
 // manifestPack is one live pack. The sizes are what let a reader address the

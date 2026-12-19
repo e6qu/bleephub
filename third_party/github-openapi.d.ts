@@ -29193,6 +29193,11 @@ export interface components {
              */
             budget_entity_name?: string;
             /**
+             * @description The cost center UUID. When available, this field is returned by the enterprise budgets list endpoint for `cost_center` and `multi_user_cost_center` budgets.
+             * @example 550e8400-e29b-41d4-a716-446655440000
+             */
+            budget_entity_id?: string;
+            /**
              * @description The user login when the budget is scoped to a single user (`user` scope).
              * @example octocat
              */
@@ -29339,6 +29344,11 @@ export interface components {
              * @example octocat/hello-world
              */
             budget_entity_name: string;
+            /**
+             * @description The cost center UUID. When available, this field is returned by the enterprise get-budget endpoint for `cost_center` and `multi_user_cost_center` budgets.
+             * @example 550e8400-e29b-41d4-a716-446655440000
+             */
+            budget_entity_id?: string;
             /**
              * @description The user login when the budget is scoped to a single user (`user` scope).
              * @example octocat
@@ -128461,6 +128471,7 @@ export interface operations {
                 };
             };
             403: components["responses"]["forbidden"];
+            409: components["responses"]["conflict"];
             422: components["responses"]["validation_failed"];
         };
     };

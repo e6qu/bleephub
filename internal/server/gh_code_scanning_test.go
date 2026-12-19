@@ -2,10 +2,13 @@ package bleephub
 
 import (
 	"bytes"
+	"compress/gzip"
 	"encoding/base64"
 	"encoding/json"
 	"io"
 	"net/http"
+	"net/http/httptest"
+	"net/url"
 	"os"
 	"reflect"
 	"strings"
@@ -604,6 +607,114 @@ func TestCodeScanning_SARIFSecuritySeverityLevel(t *testing.T) {
 	rule, _ := alerts[0]["rule"].(map[string]any)
 	if rule["security_severity_level"] != "high" {
 		t.Errorf("rule.security_severity_level = %v, want high (8.5)", rule["security_severity_level"])
+	}
+}
+
+func TestCodeScanning_CompressedSARIFTracksEachUpload(t *testing.T) {
+	t.Parallel()
+	s := newIsolatedServer(t)
+	admin := s.store.UsersByLogin["admin"]
+	repo := s.store.CreateRepo(admin, "cs-compressed", "", false)
+	if repo == nil {
+		t.Fatal("create repository")
+	}
+	sha := s.putRepoFile(t, repo.FullName, "src/main.go", "package main\n", "add source")
+	path := "/api/v3/repos/" + repo.FullName + "/code-scanning"
+	delivered := make(chan map[string]any, 2)
+	receiver := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var event struct {
+			Action   string         `json:"action"`
+			Analysis map[string]any `json:"code_scanning_analysis"`
+		}
+		err := json.NewDecoder(r.Body).Decode(&event)
+		if err != nil || r.Header.Get("X-GitHub-Event") != "code_scanning_analysis" || event.Action != "completed" {
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		delivered <- event.Analysis
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	defer receiver.Close()
+	s.store.CreateHook(repo.FullName, receiver.URL, "", "json", "0", []string{"code_scanning_analysis"}, true)
+
+	var data bytes.Buffer
+	writer := gzip.NewWriter(&data)
+	if _, err := io.WriteString(writer, `{"version":"2.1.0","runs":[{"tool":{"driver":{"name":"CodeQL","guid":"c5a1763f-bd0e-470f-8bf2-f79ea9165656"}},"results":[]}]}`); err != nil {
+		t.Fatal(err)
+	}
+	if err := writer.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	var ids []string
+	for _, ref := range []string{"refs/heads/main", "refs/pull/42/head"} {
+		resp := s.do(t, http.MethodPost, path+"/sarifs", defaultToken, map[string]string{
+			"commit_sha": sha,
+			"ref":        ref,
+			"sarif":      base64.StdEncoding.EncodeToString(data.Bytes()),
+		})
+		var upload map[string]string
+		err := json.NewDecoder(resp.Body).Decode(&upload)
+		resp.Body.Close()
+		if err != nil || resp.StatusCode != http.StatusAccepted || upload["id"] == "" {
+			t.Fatalf("upload = %d, %v, %v", resp.StatusCode, upload, err)
+		}
+		ids = append(ids, upload["id"])
+	}
+	if ids[0] == ids[1] {
+		t.Fatalf("two uploads at the same instant were issued %q", ids[0])
+	}
+	list := func(path string, want ...string) {
+		t.Helper()
+		response := s.authedGet(t, path)
+		defer response.Body.Close()
+		var analyses []struct {
+			SARIFID string `json:"sarif_id"`
+		}
+		err := json.NewDecoder(response.Body).Decode(&analyses)
+		if err != nil || response.StatusCode != http.StatusOK || len(analyses) != len(want) {
+			t.Fatalf("list %s = %d, %v, %v", path, response.StatusCode, analyses, err)
+		}
+		for i, analysis := range analyses {
+			if analysis.SARIFID != want[i] {
+				t.Fatalf("list %s = %v, want %v", path, analyses, want)
+			}
+		}
+	}
+	for _, id := range ids {
+		status := s.authedGet(t, path+"/sarifs/"+id)
+		var body map[string]any
+		err := json.NewDecoder(status.Body).Decode(&body)
+		status.Body.Close()
+		if err != nil || status.StatusCode != http.StatusOK || body["processing_status"] != "complete" {
+			t.Fatalf("status = %d, %v, %v", status.StatusCode, body, err)
+		}
+		location, err := url.Parse(body["analyses_url"].(string))
+		if err != nil {
+			t.Fatal(err)
+		}
+		list(location.RequestURI(), id)
+	}
+	list(path+"/analyses?direction=asc", ids...)
+	list(path+"/analyses?ref=main&tool_guid=c5a1763f-bd0e-470f-8bf2-f79ea9165656", ids[0])
+	list(path+"/analyses?pr=42", ids[1])
+	list(path + "/analyses?tool_guid=unknown")
+
+	seen := map[string]bool{}
+	for range ids {
+		select {
+		case event := <-delivered:
+			id, _ := event["sarif_id"].(string)
+			if event["conclusion"] != "success" || event["commit_sha"] != sha || event["analyses_url"] != codeScanningSARIFAnalysesURL(s.baseURL, repo.FullName, id) {
+				t.Fatalf("unexpected completion event: %v", event)
+			}
+			seen[id] = true
+		case <-time.After(5 * time.Second):
+			t.Fatal("missing scan-completion webhook")
+		}
+	}
+	if !seen[ids[0]] || !seen[ids[1]] {
+		t.Fatalf("completion events = %v, want %v", seen, ids)
 	}
 }
 

@@ -359,6 +359,26 @@ func (st *Store) RequestCVEE(id int) (bool, error) {
 
 // CreateTemporaryFork creates the private fork maintainers collaborate on.
 func (st *Store) CreateTemporaryFork(repoID int, ghsaID string) *Repo {
+	st.Mu.RLock()
+	parent := st.Repos[repoID]
+	var ownerLogin string
+	if parent != nil {
+		if advisory := st.SecurityAdvisoriesByRepo[parent.FullName][ghsaID]; advisory != nil {
+			if author := st.Users[advisory.AuthorID]; author != nil {
+				ownerLogin = author.Login
+			}
+		}
+	}
+	st.Mu.RUnlock()
+	if ownerLogin == "" {
+		return nil
+	}
+	release, err := st.BeginRepoOwnerMutation(ownerLogin)
+	if err != nil {
+		st.Logger.Warn().Err(err).Str("owner", ownerLogin).Msg("reserve repository owner for advisory fork")
+		return nil
+	}
+	defer release()
 	st.Mu.Lock()
 	defer st.Mu.Unlock()
 
@@ -375,7 +395,7 @@ func (st *Store) CreateTemporaryFork(repoID int, ghsaID string) *Repo {
 		return nil
 	}
 	author := st.Users[adv.AuthorID]
-	if author == nil {
+	if author == nil || FoldName(author.Login) != FoldName(ownerLogin) {
 		return nil
 	}
 
@@ -384,7 +404,7 @@ func (st *Store) CreateTemporaryFork(repoID int, ghsaID string) *Repo {
 	name := baseName
 	fullName := owner.Login + "/" + name
 	for i := 2; ; i++ {
-		if st.RepoByNameLocked(fullName) == nil {
+		if st.RepoByNameLocked(fullName) == nil && !st.repoNameReservedLocked(fullName) {
 			break
 		}
 		name = fmt.Sprintf("%s-%d", baseName, i)

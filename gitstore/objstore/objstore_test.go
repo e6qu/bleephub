@@ -4,13 +4,19 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"io"
+	"net/http"
+	"net/http/httptest"
+	"sort"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
 	"github.com/e6qu/bleephub/gitstore/objstore"
 	"github.com/e6qu/bleephub/gitstore/s3fake"
+	"github.com/minio/minio-go/v7/pkg/credentials"
 )
 
 const presignTestExpiry = time.Minute
@@ -20,6 +26,68 @@ func newBucket(t *testing.T) (objstore.Bucket, *s3fake.Server) {
 	server := s3fake.New()
 	t.Cleanup(server.Close)
 	return objstore.NewS3WithClient(server.Client().Client, "bucket", 0), server
+}
+
+func TestS3CopyUsesServerSideMultipartForLargeObjects(t *testing.T) {
+	const size = 6 << 30
+	var ranges [][2]int64
+	var mu sync.Mutex
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/xml")
+		query := r.URL.Query()
+		switch {
+		case r.Method == http.MethodHead && r.URL.Path == "/bucket/source":
+			w.Header().Set("Content-Length", fmt.Sprint(size))
+			w.Header().Set("Last-Modified", time.Unix(0, 0).UTC().Format(http.TimeFormat))
+			w.Header().Set("ETag", `"source"`)
+		case r.Method == http.MethodPut && query.Has("partNumber"):
+			var start, end int64
+			header := r.Header.Get("X-Amz-Copy-Source-Range")
+			if _, err := fmt.Sscanf(header, "bytes=%d-%d", &start, &end); err != nil {
+				t.Errorf("invalid copy range %q: %v", header, err)
+				w.WriteHeader(http.StatusBadRequest)
+				return
+			}
+			mu.Lock()
+			ranges = append(ranges, [2]int64{start, end})
+			mu.Unlock()
+			_, _ = io.WriteString(w, `<CopyPartResult><ETag>"part"</ETag></CopyPartResult>`)
+		case r.Method == http.MethodPut && r.Header.Get("X-Amz-Copy-Source") != "":
+			w.WriteHeader(http.StatusBadRequest)
+			_, _ = io.WriteString(w, `<Error><Code>InvalidRequest</Code><Message>Copy source too large</Message></Error>`)
+		case r.Method == http.MethodPost && query.Has("uploads"):
+			_, _ = io.WriteString(w, `<InitiateMultipartUploadResult><UploadId>copy</UploadId></InitiateMultipartUploadResult>`)
+		case r.Method == http.MethodPost && query.Get("uploadId") == "copy":
+			_, _ = io.WriteString(w, `<CompleteMultipartUploadResult><Bucket>bucket</Bucket><Key>destination</Key><ETag>"destination"</ETag></CompleteMultipartUploadResult>`)
+		default:
+			t.Errorf("unexpected S3 request %s %s", r.Method, r.URL)
+			w.WriteHeader(http.StatusBadRequest)
+		}
+	}))
+	defer server.Close()
+	bucket, err := objstore.NewS3("bucket", objstore.S3Options{
+		Endpoint:    server.URL,
+		Credentials: credentials.NewStaticV4("access", "secret", ""),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := bucket.Copy(context.Background(), "source", "destination"); err != nil {
+		t.Fatal(err)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	sort.Slice(ranges, func(i, j int) bool { return ranges[i][0] < ranges[j][0] })
+	var next int64
+	for _, copied := range ranges {
+		if copied[0] != next {
+			t.Fatalf("copied ranges %v have a gap or overlap", ranges)
+		}
+		next = copied[1] + 1
+	}
+	if len(ranges) < 2 || next != size {
+		t.Fatalf("copied ranges %v, want the full multipart object", ranges)
+	}
 }
 
 // TestAConformingStorePassesAndIsLeftClean runs the startup probe against a

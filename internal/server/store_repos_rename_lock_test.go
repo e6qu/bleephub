@@ -1,6 +1,8 @@
 package bleephub
 
 import (
+	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -66,7 +68,7 @@ func TestRenameRepoObjectCopyDoesNotHoldStoreLock(t *testing.T) {
 	st.Mu.Lock()
 	_, oldStillThere := st.ReposByName["admin/rename-lock"]
 	live, newThere := st.ReposByName["admin/renamed"]
-	reserved := st.PendingRepoCreations["admin/renamed"]
+	reserved := st.PendingRepoCreations["admin/renamed"] != 0
 	st.Mu.Unlock()
 	if oldStillThere {
 		t.Fatal("old name still registered after rename")
@@ -87,6 +89,148 @@ func TestRenameRepoObjectCopyDoesNotHoldStoreLock(t *testing.T) {
 	}
 	if raw, _ := st.Persist.Get(store.PendingRenamesBucket, store.PendingRepoRenameKey("admin/renamed")); len(raw) != 0 {
 		t.Fatal("rename intent was not cleared")
+	}
+}
+
+func TestObjectStoreRenameReservesPrefixThroughCleanup(t *testing.T) {
+	for _, copied := range []bool{true, false} {
+		name := "aborted"
+		staleName := "target"
+		if copied {
+			name = "published"
+			staleName = "source"
+		}
+		t.Run(name, func(t *testing.T) {
+			st := store.NewStore()
+			st.SeedDefaultUser()
+			admin := st.UsersByLogin["admin"]
+			if st.CreateRepo(admin, "source", "", false) == nil {
+				t.Fatal("create source")
+			}
+			st.RepoPrefixCopy = func(_, _ string) error {
+				if !copied {
+					return errors.New("copy failed")
+				}
+				return nil
+			}
+			purging := make(chan string, 1)
+			finish := make(chan struct{})
+			st.RepoPrefixDelete = func(prefix string) error {
+				purging <- prefix
+				<-finish
+				return nil
+			}
+			done := make(chan bool, 1)
+			go func() { done <- st.RenameRepo("admin", "source", "target") }()
+			var prefix string
+			select {
+			case prefix = <-purging:
+			case <-time.After(5 * time.Second):
+				close(finish)
+				t.Fatal("rename never reached cleanup")
+			}
+			premature := st.CreateRepo(admin, staleName, "", false)
+			prematureCase := st.CreateRepo(admin, strings.ToUpper(staleName), "", false)
+			close(finish)
+			if success := <-done; success != copied {
+				t.Fatalf("rename success = %v, want %v", success, copied)
+			}
+			if prefix != "admin/"+staleName || premature != nil || prematureCase != nil {
+				t.Fatalf("cleanup of %s did not reserve both spellings of %s", prefix, staleName)
+			}
+			if st.CreateRepo(admin, staleName, "", false) == nil {
+				t.Fatal("name not released after cleanup")
+			}
+		})
+	}
+}
+
+func TestSharedRefreshAndRecoveryLeaveActiveRenameAlone(t *testing.T) {
+	dir := t.TempDir()
+	openPeer := func() *store.Store {
+		persist := openTestPersistence(t, dir)
+		persist.Dialect.Name = "dqlite"
+		t.Cleanup(func() { _ = persist.Close() })
+		st := store.NewStore()
+		if err := st.SetPersistence(persist); err != nil {
+			t.Fatal(err)
+		}
+		return st
+	}
+	first := openPeer()
+	first.SeedDefaultUser()
+	if first.CreateRepo(first.LookupUserByLogin("admin"), "source", "", false) == nil {
+		t.Fatal("create source")
+	}
+	second := openPeer()
+	copying := make(chan struct{})
+	resume := make(chan struct{})
+	first.RepoPrefixCopy = func(_, _ string) error {
+		close(copying)
+		<-resume
+		return nil
+	}
+	first.RepoPrefixDelete = func(string) error { return nil }
+	purgedByPeer := false
+	second.RepoPrefixDelete = func(string) error {
+		purgedByPeer = true
+		return nil
+	}
+	result := make(chan bool, 1)
+	go func() { result <- first.RenameRepo("admin", "source", "target") }()
+	defer func() {
+		close(resume)
+		if !<-result {
+			t.Error("rename did not commit")
+		}
+	}()
+	select {
+	case <-copying:
+	case <-time.After(5 * time.Second):
+		t.Fatal("rename never reached copy")
+	}
+	if err := second.RefreshFromPersistenceIfStale(); err != nil {
+		t.Fatal(err)
+	}
+	if err := second.RetryRepositoryRecovery(); err != nil {
+		t.Fatal(err)
+	}
+	if purgedByPeer {
+		t.Fatal("peer purged a live rename")
+	}
+	raw, err := second.Persist.Get(store.PendingRenamesBucket, store.PendingRepoRenameKey("admin/target"))
+	if err != nil || len(raw) == 0 {
+		t.Fatalf("active rename intent after peer refresh = %q, %v", raw, err)
+	}
+	if second.CreateRepo(second.LookupUserByLogin("admin"), "target", "", false) != nil {
+		t.Fatal("peer reused the reserved target")
+	}
+}
+
+func TestObjectStoreTransferMovesBytesBeforePublishingOwner(t *testing.T) {
+	st := store.NewStore()
+	st.SeedDefaultUser()
+	admin := st.LookupUserByLogin("admin")
+	org := st.CreateOrg(admin, "destination", "Destination", "")
+	if org == nil || st.CreateRepo(admin, "source", "", false) == nil {
+		t.Fatal("create transfer fixture")
+	}
+	st.RepoPrefixCopy = func(from, to string) error {
+		if from != "admin/source" || to != "destination/source" ||
+			st.GetRepoByFullName(from) == nil || st.GetRepoByFullName(to) != nil {
+			t.Errorf("unexpected copy state for %s to %s", from, to)
+		}
+		return nil
+	}
+	st.RepoPrefixDelete = func(prefix string) error {
+		moved := st.GetRepoByFullName("destination/source")
+		if prefix != "admin/source" || moved == nil || moved.OwnerID != org.ID || moved.OwnerType != "Organization" {
+			t.Errorf("unexpected published state during cleanup of %s: %+v", prefix, moved)
+		}
+		return nil
+	}
+	if !st.TransferRepo("admin", "source", "destination") {
+		t.Fatal("transfer failed")
 	}
 }
 

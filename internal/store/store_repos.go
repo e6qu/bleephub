@@ -101,16 +101,39 @@ func (st *Store) CreateRepo(owner *User, name, description string, private bool)
 	return st.createRepo(owner.Login+"/"+name, name, description, private, owner.ID, "User", owner)
 }
 
-func (st *Store) createRepo(fullName, name, description string, private bool, ownerID int, ownerType string, owner *User) *Repo {
-	st.Mu.Lock()
-	if st.PendingRepoCreations == nil {
-		st.PendingRepoCreations = make(map[string]bool)
+// Name reservations use the same folding as live repositories. A rename and a
+// concurrent delete can each hold the source name until their cleanup finishes.
+func (st *Store) reserveRepoNameLocked(fullName string) {
+	st.PendingRepoCreations[FoldName(fullName)]++
+}
+
+func (st *Store) releaseRepoNameLocked(fullName string) {
+	key := FoldName(fullName)
+	if st.PendingRepoCreations[key] <= 1 {
+		delete(st.PendingRepoCreations, key)
+	} else {
+		st.PendingRepoCreations[key]--
 	}
-	if st.RepoByNameLocked(fullName) != nil || st.PendingRepoCreations[fullName] {
+}
+
+func (st *Store) repoNameReservedLocked(fullName string) bool {
+	return st.PendingRepoCreations[FoldName(fullName)] != 0
+}
+
+func (st *Store) createRepo(fullName, name, description string, private bool, ownerID int, ownerType string, owner *User) *Repo {
+	ownerLogin, _, _ := strings.Cut(fullName, "/")
+	release, err := st.BeginRepoOwnerMutation(ownerLogin)
+	if err != nil {
+		st.Logger.Warn().Err(err).Str("repo", fullName).Msg("reserve repository owner for creation")
+		return nil
+	}
+	defer release()
+	st.Mu.Lock()
+	if st.RepoByNameLocked(fullName) != nil || st.repoNameReservedLocked(fullName) {
 		st.Mu.Unlock()
 		return nil
 	}
-	st.PendingRepoCreations[fullName] = true
+	st.reserveRepoNameLocked(fullName)
 	st.Mu.Unlock()
 
 	// Storage init does filesystem/S3 I/O; run it outside the lock. The
@@ -122,7 +145,7 @@ func (st *Store) createRepo(fullName, name, description string, private bool, ow
 	stor, err := openStorage(context.Background(), fullName)
 	if err != nil {
 		st.Mu.Lock()
-		delete(st.PendingRepoCreations, fullName)
+		st.releaseRepoNameLocked(fullName)
 		st.Mu.Unlock()
 		st.Logger.Error().Str("repo", fullName).Err(err).Msg("create repo: open git storage failed")
 		return nil
@@ -130,7 +153,7 @@ func (st *Store) createRepo(fullName, name, description string, private bool, ow
 
 	st.Mu.Lock()
 	defer st.Mu.Unlock()
-	delete(st.PendingRepoCreations, fullName)
+	st.releaseRepoNameLocked(fullName)
 	if st.RepoByNameLocked(fullName) != nil {
 		return nil
 	}
@@ -282,12 +305,15 @@ func (st *Store) updateRepoLocked(current *Repo, fn func(*Repo)) {
 // ForkRepo forks sourceRepo under owner, copying git storage and recording
 // parent/source linkage. Returns nil if the source is gone or the name is taken.
 func (st *Store) ForkRepo(owner *User, sourceRepo *Repo, name string) *Repo {
+	release, err := st.BeginRepoOwnerMutation(owner.Login)
+	if err != nil {
+		st.Logger.Warn().Err(err).Str("owner", owner.Login).Msg("reserve repository owner for fork")
+		return nil
+	}
+	defer release()
 	st.Mu.Lock()
 	fullName := owner.Login + "/" + name
-	if st.PendingRepoCreations == nil {
-		st.PendingRepoCreations = make(map[string]bool)
-	}
-	if st.RepoByNameLocked(fullName) != nil || st.PendingRepoCreations[fullName] {
+	if st.RepoByNameLocked(fullName) != nil || st.repoNameReservedLocked(fullName) {
 		st.Mu.Unlock()
 		return nil
 	}
@@ -302,7 +328,7 @@ func (st *Store) ForkRepo(owner *User, sourceRepo *Repo, name string) *Repo {
 		return nil
 	}
 	source := cloneRepo(liveSource)
-	st.PendingRepoCreations[fullName] = true
+	st.reserveRepoNameLocked(fullName)
 	st.Mu.Unlock()
 
 	// Copying the object graph may hit S3, so run it outside the lock; the
@@ -317,7 +343,7 @@ func (st *Store) ForkRepo(owner *User, sourceRepo *Repo, name string) *Repo {
 	}
 	if err != nil {
 		st.Mu.Lock()
-		delete(st.PendingRepoCreations, fullName)
+		st.releaseRepoNameLocked(fullName)
 		st.Mu.Unlock()
 		st.Logger.Error().Str("repo", fullName).Err(err).Msg("fork repo: copy git storage failed")
 		return nil
@@ -328,12 +354,12 @@ func (st *Store) ForkRepo(owner *User, sourceRepo *Repo, name string) *Repo {
 		st.Mu.Unlock()
 		_ = deleteRepoGitStorage(fullName)
 		st.Mu.Lock()
-		delete(st.PendingRepoCreations, fullName)
+		st.releaseRepoNameLocked(fullName)
 		st.Mu.Unlock()
 		return nil
 	}
 	defer st.Mu.Unlock()
-	delete(st.PendingRepoCreations, fullName)
+	st.releaseRepoNameLocked(fullName)
 
 	sourceID := source.ID
 	if source.SourceID != 0 {
@@ -688,8 +714,14 @@ func snapshotEnterpriseCodeSecurityConfigs(in []*EnterpriseCodeSecurityConfigura
 // object-prefix copy is slow, so it runs outside the lock behind a target
 // reservation and a crash-recoverable intent (STORE-013).
 func (st *Store) RenameRepo(owner, name, newName string) bool {
+	release, err := st.BeginRepoOwnerMutation(owner)
+	if err != nil {
+		st.Logger.Warn().Err(err).Str("owner", owner).Msg("reserve repository owner for rename")
+		return false
+	}
+	defer release()
 	if st.renameNeedsSlowMove() {
-		return st.renameRepoS3(owner, name, newName)
+		return st.moveObjectStoreRepo(owner, name, "", newName)
 	}
 	return st.renameRepoUnderLock(owner, name, newName)
 }
@@ -710,7 +742,8 @@ func (st *Store) renameRepoUnderLock(owner, name, newName string) bool {
 	if oldFull == newFull {
 		return true
 	}
-	if conflict := st.RepoByNameLocked(newFull); conflict != nil && conflict != repo {
+	if conflict := st.RepoByNameLocked(newFull); conflict != nil && conflict != repo ||
+		st.repoNameReservedLocked(newFull) || st.repoNameReservedLocked(oldFull) {
 		return false
 	}
 
@@ -725,7 +758,7 @@ func (st *Store) renameRepoUnderLock(owner, name, newName string) bool {
 	if stor != nil && repoGitStorageIsPathBound() {
 		reopened, err := gitbackend.OpenOrInitGitStorage(context.Background(), newFull)
 		if err != nil {
-			st.Logger.Error().Str("from", oldFull).Str("to", newFull).Err(err).Msg("rename repo: reopen git storage failed")
+			st.Logger.Error().Str("from", oldFull).Str("to", newFull).Err(errors.Join(err, moveRepoGitStorage(newFull, oldFull))).Msg("rename repo: reopen git storage failed")
 			return false
 		}
 		stor = reopened
@@ -758,12 +791,12 @@ func (st *Store) renameRepoUnderLock(owner, name, newName string) bool {
 	return true
 }
 
-// renameRepoS3 renames when the object-prefix copy is too slow to hold the
+// moveObjectStoreRepo moves a repo when its object-prefix copy is too slow to hold the
 // lock. Under the lock it reserves the target and records an intent; outside it
 // copies the object graph (both prefixes coexist, so old-name readers keep
 // working); under the lock it swaps the metadata; outside it purges the old
 // prefix. A crash at any point is finished by finishInterruptedRenames.
-func (st *Store) renameRepoS3(owner, name, newName string) bool {
+func (st *Store) moveObjectStoreRepo(owner, name, newOwner, newName string) bool {
 	st.Mu.Lock()
 	// Resolve the source case-insensitively; the target must not collide with a
 	// live repo under folding, except itself (a case-only rename must work).
@@ -774,23 +807,34 @@ func (st *Store) renameRepoS3(owner, name, newName string) bool {
 	}
 	oldFull := repo.FullName
 	canonicalOwner, _, _ := strings.Cut(oldFull, "/")
+	var destinationUser *User
+	var destinationOrg *Org
+	if newOwner != "" {
+		canonicalOwner, destinationUser, destinationOrg = st.repoTransferOwnerLocked(newOwner)
+		if canonicalOwner == "" {
+			st.Mu.Unlock()
+			return false
+		}
+		newName = repo.Name
+	}
 	newFull := canonicalOwner + "/" + newName
 	if oldFull == newFull {
 		st.Mu.Unlock()
 		return true
 	}
-	if st.PendingRepoCreations == nil {
-		st.PendingRepoCreations = make(map[string]bool)
-	}
-	if conflict := st.RepoByNameLocked(newFull); (conflict != nil && conflict != repo) || st.PendingRepoCreations[newFull] {
+	if conflict := st.RepoByNameLocked(newFull); conflict != nil && conflict != repo ||
+		st.repoNameReservedLocked(newFull) || st.repoNameReservedLocked(oldFull) {
 		st.Mu.Unlock()
 		return false
 	}
 	repoID := repo.ID
-	st.PendingRepoCreations[newFull] = true
-	intent := PendingRename{From: oldFull, To: newFull, StartedAt: st.CurrentTime()}
+	reopenStorage := st.GitStorages[oldFull] != nil && repoGitStorageIsPathBound()
+	st.reserveRepoNameLocked(oldFull)
+	st.reserveRepoNameLocked(newFull)
+	intent := PendingRename{From: oldFull, To: newFull, Stale: newFull, StartedAt: st.CurrentTime()}
 	if err := st.Persist.Put(PendingRenamesBucket, PendingRepoRenameKey(newFull), intent); err != nil {
-		delete(st.PendingRepoCreations, newFull)
+		st.releaseRepoNameLocked(oldFull)
+		st.releaseRepoNameLocked(newFull)
 		st.Mu.Unlock()
 		st.Logger.Error().Str("from", oldFull).Str("to", newFull).Err(err).Msg("rename repo: record intent failed")
 		return false
@@ -800,35 +844,51 @@ func (st *Store) renameRepoS3(owner, name, newName string) bool {
 	// Copy the object graph outside the lock; the source stays intact, so an
 	// old-name reader during the copy still finds its bytes.
 	if err := st.copyRepoPrefixBytes(oldFull, newFull); err != nil {
-		st.abortRenameReservation(newFull)
+		st.finishRenameReservation(intent)
 		st.Logger.Error().Str("from", oldFull).Str("to", newFull).Err(err).Msg("rename repo: copy object prefix failed")
 		return false
 	}
+	var reopened gitStorage.Storer
+	if reopenStorage {
+		var err error
+		reopened, err = gitbackend.OpenExistingGitStorage(context.Background(), newFull)
+		if err != nil {
+			st.finishRenameReservation(intent)
+			st.Logger.Error().Str("from", oldFull).Str("to", newFull).Err(err).Msg("rename repo: reopen git storage failed")
+			return false
+		}
+	}
 
-	// Re-validate under the lock: a concurrent delete or rename may have moved
-	// the repo off the old name.
+	// A concurrent delete may have removed the source during the copy.
 	st.Mu.Lock()
 	live := st.Repos[repoID]
 	if conflict := st.RepoByNameLocked(newFull); live == nil || live.FullName != oldFull || (conflict != nil && conflict != live) {
 		st.Mu.Unlock()
-		st.abortRenameReservation(newFull)
+		st.finishRenameReservation(intent)
 		return false
 	}
-	stor := st.GitStorages[oldFull]
-	if stor != nil && repoGitStorageIsPathBound() {
-		reopened, err := gitbackend.OpenOrInitGitStorage(context.Background(), newFull)
-		if err != nil {
+	var newOwnerUser *User
+	var newOwnerOrg *Org
+	if newOwner != "" {
+		var currentOwner string
+		currentOwner, newOwnerUser, newOwnerOrg = st.repoTransferOwnerLocked(newOwner)
+		if currentOwner != canonicalOwner ||
+			destinationUser != nil && (newOwnerUser == nil || destinationUser.ID != newOwnerUser.ID) ||
+			destinationOrg != nil && (newOwnerOrg == nil || destinationOrg.ID != newOwnerOrg.ID) {
 			st.Mu.Unlock()
-			st.abortRenameReservation(newFull)
-			st.Logger.Error().Str("from", oldFull).Str("to", newFull).Err(err).Msg("rename repo: reopen git storage failed")
+			st.finishRenameReservation(intent)
 			return false
 		}
+	}
+	stor := st.GitStorages[oldFull]
+	if reopened != nil {
 		stor = reopened
 	}
 
 	live.Name = newName
 	live.FullName = newFull
 	live.UpdatedAt = st.CurrentTime()
+	setRepoTransferOwner(live, newOwnerUser, newOwnerOrg)
 	st.ReposByName[newFull] = live
 	st.IndexRepoNameLocked(newFull)
 	delete(st.ReposByName, oldFull)
@@ -842,47 +902,52 @@ func (st *Store) renameRepoS3(owner, name, newName string) bool {
 	batch := NewPersistBatch(st.Persist)
 	batch.Put("repos", strconv.Itoa(live.ID), live)
 	st.moveRepoKeyLocked(batch, oldFull, newFull)
+	intent.Stale = oldFull
+	batch.Put(PendingRenamesBucket, PendingRepoRenameKey(newFull), intent)
 	if err := batch.Commit(); err != nil {
 		panic(&PersistenceFailure{Op: "batch", Bucket: "repos", Err: err})
 	}
-	delete(st.PendingRepoCreations, newFull)
 	st.Mu.Unlock()
 
-	// The old prefix is now unreferenced. Purge it, then clear the intent;
-	// keep the intent if the purge fails so recovery retries it.
-	if err := st.deleteRepoPrefixBytes(oldFull); err != nil {
-		st.Logger.Warn().Str("from", oldFull).Str("to", newFull).Err(err).Msg("rename repo: purge old object prefix deferred to recovery")
-		return true
-	}
-	if err := st.Persist.Delete(PendingRenamesBucket, PendingRepoRenameKey(newFull)); err != nil {
-		st.Logger.Warn().Str("to", newFull).Err(err).Msg("rename repo: clear intent deferred to recovery")
-	}
+	st.finishRenameReservation(intent)
 	return true
 }
 
-// abortRenameReservation unwinds a rename that did not publish: drop the target
-// reservation, purge the new-name copy, and clear the intent (keeping it for
-// recovery if the purge fails).
-func (st *Store) abortRenameReservation(newFull string) {
-	st.Mu.Lock()
-	delete(st.PendingRepoCreations, newFull)
-	st.Mu.Unlock()
-	if err := st.deleteRepoPrefixBytes(newFull); err != nil {
-		return // leave the intent for finishInterruptedRenames
+// finishRenameReservation keeps the unused name reserved until the intent and
+// its bytes are gone. Failed cleanup remains durable for startup recovery.
+func (st *Store) finishRenameReservation(intent PendingRename) {
+	err := st.cleanupRenameBytes(intent, intent.Stale)
+	if err == nil {
+		err = st.Persist.Delete(PendingRenamesBucket, PendingRepoRenameKey(intent.To))
 	}
-	_ = st.Persist.Delete(PendingRenamesBucket, PendingRepoRenameKey(newFull))
+	if err != nil {
+		st.Logger.Warn().Str("repo", intent.Stale).Err(err).Msg("rename repo: cleanup will be retried on startup")
+		return
+	}
+	st.Mu.Lock()
+	st.releaseRepoNameLocked(intent.From)
+	st.releaseRepoNameLocked(intent.To)
+	st.Mu.Unlock()
 }
 
 // DeleteRepo removes a repo, its cascade and its bytes. Metadata goes first and
 // atomically; the bytes go afterwards outside the lock, guarded by a recorded
 // deletion intent that a later start can finish.
 func (st *Store) DeleteRepo(owner, name string) (bool, error) {
-	fullName := owner + "/" + name
+	release, err := st.BeginRepoOwnerMutation(owner)
+	if err != nil {
+		return false, err
+	}
+	defer release()
+	return st.deleteRepo(owner, name)
+}
+
+func (st *Store) deleteRepo(owner, name string) (bool, error) {
 	existed, intent, err := st.deleteRepoMetadata(owner, name)
 	if err != nil || !existed {
 		return existed, err
 	}
-	return true, st.PurgeDeletedRepoBytes(fullName, intent)
+	return true, st.PurgeDeletedRepoBytes(intent.Name, intent)
 }
 
 // PurgeDeletedRepoBytes destroys the git bytes of an already-unregistered repo
@@ -911,6 +976,9 @@ func (st *Store) PurgeDeletedRepoBytes(fullName string, fallback PendingDeletion
 	if err := st.Persist.Delete(PendingDeletionsBucket, PendingRepoDeletionKey(fullName)); err != nil {
 		return fmt.Errorf("delete repo %s: clear deletion intent: %w", fullName, err)
 	}
+	st.Mu.Lock()
+	st.releaseRepoNameLocked(fullName)
+	st.Mu.Unlock()
 	return nil
 }
 
@@ -1003,6 +1071,7 @@ func (st *Store) deleteRepoLocked(owner, name string) (bool, PendingDeletion, er
 		}
 		return true, PendingDeletion{}, fmt.Errorf("delete repo %s: record deletion intent: %w", fullName, err)
 	}
+	st.reserveRepoNameLocked(fullName)
 	batch := NewPersistBatch(st.Persist)
 	if completeActionsDeletion != nil {
 		completeActionsDeletion(batch)
@@ -1405,6 +1474,7 @@ func (st *Store) repoDeletionIntentLocked(repo *Repo) PendingDeletion {
 	record := PendingDeletion{
 		Kind:      "repo",
 		Name:      repo.FullName,
+		RepoID:    repo.ID,
 		StartedAt: st.CurrentTime(),
 	}
 	addObject := func(key string) {
@@ -1483,7 +1553,10 @@ func moveRepoGitStorage(oldFull, newFull string) error {
 	if err := moveOneGitStoragePrefix(oldFull, newFull); err != nil {
 		return err
 	}
-	return moveOneGitStoragePrefix(WikiStorageName(oldFull), WikiStorageName(newFull))
+	if err := moveOneGitStoragePrefix(WikiStorageName(oldFull), WikiStorageName(newFull)); err != nil {
+		return errors.Join(err, moveOneGitStoragePrefix(newFull, oldFull))
+	}
+	return nil
 }
 
 func moveOneGitStoragePrefix(oldFull, newFull string) error {
@@ -1591,7 +1664,25 @@ func (st *Store) deleteRepoPrefixBytes(fullName string) error {
 	return deleteRepoGitStorageS3(fullName)
 }
 
-// copyRepoGitStorageS3 copies an S3 object prefix without deleting the source.
+func (st *Store) cleanupRenameBytes(intent PendingRename, stale string) error {
+	if stale == intent.To && st.RepoPrefixCopy == nil && gitbackend.GitStorageIsObjectStore() {
+		objectStore, err := gitbackend.GetStore(context.Background())
+		if err != nil {
+			return err
+		}
+		if objectStore != nil {
+			if err := objectStore.CancelRename(intent.From, intent.To); err != nil {
+				return err
+			}
+			if err := objectStore.CancelRename(WikiStorageName(intent.From), WikiStorageName(intent.To)); err != nil {
+				return err
+			}
+		}
+	}
+	return st.deleteRepoPrefixBytes(stale)
+}
+
+// copyRepoGitStorageS3 fences and copies the source repository and wiki.
 func copyRepoGitStorageS3(oldFull, newFull string) error {
 	if err := gitstore.ValidateRepoStorageFullName(oldFull); err != nil {
 		return err
@@ -1606,8 +1697,11 @@ func copyRepoGitStorageS3(oldFull, newFull string) error {
 	if objectStore == nil {
 		return nil
 	}
-	if err := objectStore.CopyRepository(oldFull, newFull); err != nil {
+	if err := objectStore.PrepareRename(oldFull, newFull); err != nil {
 		return fmt.Errorf("copy S3 object prefix: %w", err)
+	}
+	if err := objectStore.PrepareRename(WikiStorageName(oldFull), WikiStorageName(newFull)); err != nil && !errors.Is(err, gitstore.ErrNoManifest) {
+		return fmt.Errorf("copy S3 wiki prefix: %w", err)
 	}
 	return nil
 }
@@ -1626,6 +1720,9 @@ func deleteRepoGitStorageS3(fullName string) error {
 	}
 	if err := objectStore.DeleteRepository(fullName); err != nil {
 		return fmt.Errorf("purge S3 object prefix: %w", err)
+	}
+	if err := objectStore.DeleteRepository(WikiStorageName(fullName)); err != nil {
+		return fmt.Errorf("purge S3 wiki prefix: %w", err)
 	}
 	return nil
 }
@@ -2896,6 +2993,18 @@ func (st *Store) ListRepoSubscriptionsForUser(userID int) []*Repo {
 // TransferRepo transfers a repo to a new owner account, returning true on
 // success.
 func (st *Store) TransferRepo(owner, name, newOwner string) bool {
+	if newOwner == "" {
+		return false
+	}
+	release, err := st.BeginRepoOwnerMutation(owner, newOwner)
+	if err != nil {
+		st.Logger.Warn().Err(err).Str("owner", owner).Str("target", newOwner).Msg("reserve repository owners for transfer")
+		return false
+	}
+	defer release()
+	if st.renameNeedsSlowMove() {
+		return st.moveObjectStoreRepo(owner, name, newOwner, "")
+	}
 	st.Mu.Lock()
 	defer st.Mu.Unlock()
 
@@ -2907,25 +3016,16 @@ func (st *Store) TransferRepo(owner, name, newOwner string) bool {
 	}
 	oldFull := repo.FullName
 
-	newOwnerUser := st.UserByLoginLocked(newOwner)
-	var newOwnerOrg *Org
-	if newOwnerUser == nil {
-		newOwnerOrg = st.OrgByLoginLocked(newOwner)
-	}
-	if newOwnerUser == nil && newOwnerOrg == nil {
+	canonicalNewOwner, newOwnerUser, newOwnerOrg := st.repoTransferOwnerLocked(newOwner)
+	if canonicalNewOwner == "" {
 		return false
-	}
-	var canonicalNewOwner string
-	if newOwnerUser != nil {
-		canonicalNewOwner = newOwnerUser.Login
-	} else {
-		canonicalNewOwner = newOwnerOrg.Login
 	}
 	newFull := canonicalNewOwner + "/" + repo.Name
 	if oldFull == newFull {
 		return true
 	}
-	if conflict := st.RepoByNameLocked(newFull); conflict != nil && conflict != repo {
+	if conflict := st.RepoByNameLocked(newFull); conflict != nil && conflict != repo ||
+		st.repoNameReservedLocked(newFull) || st.repoNameReservedLocked(oldFull) {
 		return false
 	}
 
@@ -2937,7 +3037,7 @@ func (st *Store) TransferRepo(owner, name, newOwner string) bool {
 	if stor != nil && repoGitStorageIsPathBound() {
 		reopened, err := gitbackend.OpenOrInitGitStorage(context.Background(), newFull)
 		if err != nil {
-			st.Logger.Error().Str("from", oldFull).Str("to", newFull).Err(err).Msg("transfer repo: reopen git storage failed")
+			st.Logger.Error().Str("from", oldFull).Str("to", newFull).Err(errors.Join(err, moveRepoGitStorage(newFull, oldFull))).Msg("transfer repo: reopen git storage failed")
 			return false
 		}
 		stor = reopened
@@ -2945,15 +3045,7 @@ func (st *Store) TransferRepo(owner, name, newOwner string) bool {
 
 	repo.FullName = newFull
 	repo.UpdatedAt = st.CurrentTime()
-	if newOwnerOrg != nil {
-		repo.OwnerType = "Organization"
-		repo.OwnerID = newOwnerOrg.ID
-		repo.Owner = nil
-	} else if newOwnerUser != nil {
-		repo.OwnerType = "User"
-		repo.OwnerID = newOwnerUser.ID
-		repo.Owner = newOwnerUser
-	}
+	setRepoTransferOwner(repo, newOwnerUser, newOwnerOrg)
 
 	st.ReposByName[newFull] = repo
 	st.IndexRepoNameLocked(newFull)
@@ -2976,6 +3068,24 @@ func (st *Store) TransferRepo(owner, name, newOwner string) bool {
 		panic(&PersistenceFailure{Op: "batch", Bucket: "repos", Err: err})
 	}
 	return true
+}
+
+func (st *Store) repoTransferOwnerLocked(login string) (string, *User, *Org) {
+	if user := st.UserByLoginLocked(login); user != nil {
+		return user.Login, user, nil
+	}
+	if org := st.OrgByLoginLocked(login); org != nil {
+		return org.Login, nil, org
+	}
+	return "", nil, nil
+}
+
+func setRepoTransferOwner(repo *Repo, user *User, org *Org) {
+	if user != nil {
+		repo.OwnerType, repo.OwnerID, repo.Owner = "User", user.ID, user
+	} else if org != nil {
+		repo.OwnerType, repo.OwnerID, repo.Owner = "Organization", org.ID, nil
+	}
 }
 
 // moveRepoKeyLocked re-keys every in-memory map keyed by repo full name from

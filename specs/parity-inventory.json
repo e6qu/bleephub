@@ -20,6 +20,12 @@
         "source": "internal/server/actions_events.go"
       },
       {
+        "event": "code_scanning_analysis",
+        "line": 358,
+        "producer": "emitWebhookEvent",
+        "source": "internal/server/gh_code_scanning.go"
+      },
+      {
         "event": "commit_comment",
         "line": 95,
         "producer": "emitWebhookEvent",
@@ -4954,6 +4960,7 @@
         "statuses": [
           "200",
           "403",
+          "409",
           "422"
         ]
       },
@@ -15144,13 +15151,13 @@
         "source": "internal/server/gh_security_reviews.go"
       },
       {
-        "line": 39,
+        "line": 41,
         "method": "DELETE",
         "path": "/api/v3/repos/{owner}/{repo}/code-scanning/analyses/{analysis_id}",
         "source": "internal/server/gh_code_scanning.go"
       },
       {
-        "line": 66,
+        "line": 68,
         "method": "DELETE",
         "path": "/api/v3/repos/{owner}/{repo}/code-scanning/codeql/databases/{language}",
         "source": "internal/server/gh_code_scanning.go"
@@ -17328,7 +17335,7 @@
         "source": "internal/server/gh_code_scanning_ai_scan.go"
       },
       {
-        "line": 77,
+        "line": 79,
         "method": "GET",
         "path": "/api/v3/orgs/{org}/code-scanning/alerts",
         "source": "internal/server/gh_code_scanning.go"
@@ -18768,73 +18775,73 @@
         "source": "internal/server/gh_code_scanning_ai_scan.go"
       },
       {
-        "line": 26,
+        "line": 28,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/code-scanning/alerts",
         "source": "internal/server/gh_code_scanning.go"
       },
       {
-        "line": 28,
+        "line": 30,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/code-scanning/alerts/{alert_number}",
         "source": "internal/server/gh_code_scanning.go"
       },
       {
-        "line": 54,
+        "line": 56,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/code-scanning/alerts/{alert_number}/autofix",
         "source": "internal/server/gh_code_scanning.go"
       },
       {
-        "line": 31,
+        "line": 33,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/code-scanning/alerts/{alert_number}/instances",
         "source": "internal/server/gh_code_scanning.go"
       },
       {
-        "line": 35,
+        "line": 37,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/code-scanning/analyses",
         "source": "internal/server/gh_code_scanning.go"
       },
       {
-        "line": 37,
+        "line": 39,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/code-scanning/analyses/{analysis_id}",
         "source": "internal/server/gh_code_scanning.go"
       },
       {
-        "line": 62,
+        "line": 64,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/code-scanning/codeql/databases",
         "source": "internal/server/gh_code_scanning.go"
       },
       {
-        "line": 64,
+        "line": 66,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/code-scanning/codeql/databases/{language}",
         "source": "internal/server/gh_code_scanning.go"
       },
       {
-        "line": 72,
+        "line": 74,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/code-scanning/codeql/variant-analyses/{codeql_variant_analysis_id}",
         "source": "internal/server/gh_code_scanning.go"
       },
       {
-        "line": 73,
+        "line": 75,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/code-scanning/codeql/variant-analyses/{codeql_variant_analysis_id}/repos/{repo_owner}/{repo_name}",
         "source": "internal/server/gh_code_scanning.go"
       },
       {
-        "line": 48,
+        "line": 50,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/code-scanning/default-setup",
         "source": "internal/server/gh_code_scanning.go"
       },
       {
-        "line": 44,
+        "line": 46,
         "method": "GET",
         "path": "/api/v3/repos/{owner}/{repo}/code-scanning/sarifs/{sarif_id}",
         "source": "internal/server/gh_code_scanning.go"
@@ -21150,13 +21157,13 @@
         "source": "internal/server/gh_code_scanning_ai_scan.go"
       },
       {
-        "line": 30,
+        "line": 32,
         "method": "PATCH",
         "path": "/api/v3/repos/{owner}/{repo}/code-scanning/alerts/{alert_number}",
         "source": "internal/server/gh_code_scanning.go"
       },
       {
-        "line": 50,
+        "line": 52,
         "method": "PATCH",
         "path": "/api/v3/repos/{owner}/{repo}/code-scanning/default-setup",
         "source": "internal/server/gh_code_scanning.go"
@@ -22332,31 +22339,31 @@
         "source": "internal/server/gh_checks_rest.go"
       },
       {
-        "line": 53,
+        "line": 55,
         "method": "POST",
         "path": "/api/v3/repos/{owner}/{repo}/code-scanning/agentic-autofixes",
         "source": "internal/server/gh_code_scanning.go"
       },
       {
-        "line": 56,
+        "line": 58,
         "method": "POST",
         "path": "/api/v3/repos/{owner}/{repo}/code-scanning/alerts/{alert_number}/autofix",
         "source": "internal/server/gh_code_scanning.go"
       },
       {
-        "line": 57,
+        "line": 59,
         "method": "POST",
         "path": "/api/v3/repos/{owner}/{repo}/code-scanning/alerts/{alert_number}/autofix/commits",
         "source": "internal/server/gh_code_scanning.go"
       },
       {
-        "line": 71,
+        "line": 73,
         "method": "POST",
         "path": "/api/v3/repos/{owner}/{repo}/code-scanning/codeql/variant-analyses",
         "source": "internal/server/gh_code_scanning.go"
       },
       {
-        "line": 42,
+        "line": 44,
         "method": "POST",
         "path": "/api/v3/repos/{owner}/{repo}/code-scanning/sarifs",
         "source": "internal/server/gh_code_scanning.go"
@@ -24072,7 +24079,7 @@
         "source": "internal/server/gh_misc_endpoints.go"
       }
     ],
-    "vendored_openapi_sha256": "ee3020a1fe48e988351a13ac5e60fff94bd6432ef50132f587f94e18fd6ba3b8"
+    "vendored_openapi_sha256": "be5bae85bab3f9b4b17e153f01ff27c4cab27cc5d1701dc3f6d406ab87b40f30"
   },
   "schema_version": 1,
   "sources": {

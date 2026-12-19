@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -627,7 +628,7 @@ type Store struct {
 	// blocking copy to prove the lock is released.
 	RepoPrefixCopy       func(oldFull, newFull string) error `json:"-"`
 	RepoPrefixDelete     func(fullName string) error         `json:"-"`
-	PendingRepoCreations map[string]bool                     `json:"-"`
+	PendingRepoCreations map[string]int                      `json:"-"`
 	// Folded case-insensitive secondary indexes (name_fold.go): FoldName(key) →
 	// canonical primary-map key. Maintained by Index*/Unindex*Locked on every
 	// create, rename, transfer, delete and load.
@@ -997,7 +998,7 @@ func NewStore() *Store {
 		ReposByName:                  make(map[string]*Repo),
 		RepoRedirects:                make(map[string]int),
 		GitStorages:                  make(map[string]gitStorage.Storer),
-		PendingRepoCreations:         make(map[string]bool),
+		PendingRepoCreations:         make(map[string]int),
 		Orgs:                         make(map[int]*Org),
 		OrgsByLogin:                  make(map[string]*Org),
 		Teams:                        make(map[int]*Team),
@@ -1397,7 +1398,7 @@ func (st *Store) setPersistence(p *Persistence, observeRevision bool) error {
 		return nil
 	}
 	st.wirePersistence(p)
-	if err := st.loadFromPersistence(); err != nil {
+	if err := st.loadFromPersistence(observeRevision && p.OwnedExclusively()); err != nil {
 		return err
 	}
 	if observeRevision {
@@ -1466,7 +1467,7 @@ func (st *Store) openRepoStoragesConcurrently(fullNames []string) error {
 	return nil
 }
 
-func (st *Store) loadFromPersistence() error {
+func (st *Store) loadFromPersistence(recoverRepositoryBytes bool) error {
 	if st.Persist == nil {
 		return nil
 	}
@@ -4274,11 +4275,10 @@ func (st *Store) loadFromPersistence() error {
 	if err := st.applyDurableIDCounters(); err != nil {
 		return err
 	}
-	if err := st.finishInterruptedDeletions(); err != nil {
-		return err
-	}
-	if err := st.finishInterruptedRenames(); err != nil {
-		return err
+	if recoverRepositoryBytes {
+		if err := st.recoverRepoOwners(); err != nil {
+			return err
+		}
 	}
 	revision, err := st.Persist.StateRevision()
 	if err != nil {
@@ -4300,6 +4300,7 @@ const PendingDeletionsBucket = "pending_deletions"
 type PendingDeletion struct {
 	Kind                string                    `json:"kind"`
 	Name                string                    `json:"name"`
+	RepoID              int                       `json:"repo_id,omitempty"`
 	StartedAt           time.Time                 `json:"started_at"`
 	ObjectKeys          []string                  `json:"object_keys,omitempty"`
 	LocalFiles          []string                  `json:"local_files,omitempty"`
@@ -4331,10 +4332,22 @@ const PendingRenamesBucket = "pending_renames"
 type PendingRename struct {
 	From      string    `json:"from"`
 	To        string    `json:"to"`
+	Stale     string    `json:"stale,omitempty"`
 	StartedAt time.Time `json:"started_at"`
 }
 
 func PendingRepoRenameKey(to string) string { return "repo:" + to }
+
+func (st *Store) recoverRepoOwners(owners ...string) error {
+	scope := make(map[string]bool, len(owners))
+	for _, owner := range owners {
+		scope[FoldName(owner)] = true
+	}
+	if err := st.finishInterruptedDeletions(scope); err != nil {
+		return err
+	}
+	return st.finishInterruptedRenames(scope)
+}
 
 func (st *Store) listPendingDeletions() (map[string]PendingDeletion, error) {
 	rows, err := st.Persist.List(PendingDeletionsBucket)
@@ -4355,7 +4368,7 @@ func (st *Store) listPendingDeletions() (map[string]PendingDeletion, error) {
 // finishInterruptedDeletions completes every cascade a previous process left
 // unfinished, running after load without the store lock so it reuses the request
 // delete paths.
-func (st *Store) finishInterruptedDeletions() error {
+func (st *Store) finishInterruptedDeletions(owners map[string]bool) error {
 	pending, err := st.listPendingDeletions()
 	if err != nil {
 		return err
@@ -4367,13 +4380,29 @@ func (st *Store) finishInterruptedDeletions() error {
 	sort.Strings(keys)
 	for _, key := range keys {
 		record := pending[key]
+		owner, _, _ := strings.Cut(record.Name, "/")
+		if len(owners) != 0 && !owners[FoldName(owner)] {
+			continue
+		}
 		switch record.Kind {
 		case "repo":
 			owner, name, ok := SplitRepoFullName(record.Name)
 			if !ok {
 				return fmt.Errorf("resume repository delete %q: not an owner/name pair", record.Name)
 			}
-			existed, err := st.DeleteRepo(owner, name)
+			st.Mu.RLock()
+			live := st.RepoByNameLocked(record.Name)
+			reused := live != nil && (live.FullName != record.Name ||
+				record.RepoID != 0 && live.ID != record.RepoID ||
+				record.RepoID == 0 && live.CreatedAt.After(record.StartedAt))
+			st.Mu.RUnlock()
+			if reused {
+				if err := st.Persist.Delete(PendingDeletionsBucket, key); err != nil {
+					return fmt.Errorf("skip superseded repository deletion %s: %w", record.Name, err)
+				}
+				continue
+			}
+			existed, err := st.deleteRepo(owner, name)
 			if err != nil {
 				return fmt.Errorf("resume repository delete %s: %w", record.Name, err)
 			}
@@ -4384,15 +4413,36 @@ func (st *Store) finishInterruptedDeletions() error {
 				return fmt.Errorf("resume repository delete %s: %w", record.Name, err)
 			}
 		case "org":
-			existed, err := st.DeleteOrgWithError(record.Name)
+			existed, err := st.deleteOrgWithError(record.Name)
 			if err != nil {
 				return fmt.Errorf("resume organization delete %s: %w", record.Name, err)
 			}
 			if existed {
 				continue
 			}
+			if err := st.CleanupDeletedRepo(record); err != nil {
+				return fmt.Errorf("resume organization delete %s: %w", record.Name, err)
+			}
 			if err := st.Persist.Delete(PendingDeletionsBucket, key); err != nil {
 				return fmt.Errorf("resume organization delete %s: clear intent: %w", record.Name, err)
+			}
+		case "user":
+			// A legacy user intent can precede its package metadata commit.
+			// Keep any bytes still referenced by live package rows.
+			st.Mu.RLock()
+			livePaths := make(map[string]bool)
+			for _, file := range st.PackageFiles {
+				livePaths[file.StoragePath] = true
+			}
+			st.Mu.RUnlock()
+			keep := func(path string) bool { return livePaths[path] }
+			record.ObjectKeys = slices.DeleteFunc(record.ObjectKeys, keep)
+			record.LocalFiles = slices.DeleteFunc(record.LocalFiles, keep)
+			if err := st.CleanupDeletedRepo(record); err != nil {
+				return fmt.Errorf("resume user delete %s: %w", record.Name, err)
+			}
+			if err := st.Persist.Delete(PendingDeletionsBucket, key); err != nil {
+				return fmt.Errorf("resume user delete %s: clear intent: %w", record.Name, err)
 			}
 		default:
 			return fmt.Errorf("%s row %s has unknown kind %q", PendingDeletionsBucket, key, record.Kind)
@@ -4404,7 +4454,7 @@ func (st *Store) finishInterruptedDeletions() error {
 // finishInterruptedRenames purges the object-store prefix a crashed rename left
 // behind (STORE-013): the stale old prefix if the metadata already moved,
 // otherwise the partial new-prefix copy. Either way the intent is cleared.
-func (st *Store) finishInterruptedRenames() error {
+func (st *Store) finishInterruptedRenames(owners map[string]bool) error {
 	rows, err := st.Persist.List(PendingRenamesBucket)
 	if err != nil {
 		return fmt.Errorf("load %s: %w", PendingRenamesBucket, err)
@@ -4419,19 +4469,41 @@ func (st *Store) finishInterruptedRenames() error {
 		if err := LoadJSON(rows[key], &rec); err != nil {
 			return fmt.Errorf("decode %s row %s: %w", PendingRenamesBucket, key, err)
 		}
-		st.Mu.Lock()
-		_, toLive := st.ReposByName[rec.To]
-		st.Mu.Unlock()
-		stale := rec.To // partial copy the rename never published
-		if toLive {
-			stale = rec.From // rename published; the old prefix is the leftover
+		fromOwner, _, _ := strings.Cut(rec.From, "/")
+		toOwner, _, _ := strings.Cut(rec.To, "/")
+		ownedFrom, ownedTo := owners[FoldName(fromOwner)], owners[FoldName(toOwner)]
+		if len(owners) != 0 && !ownedFrom && !ownedTo {
+			continue
 		}
-		if err := st.deleteRepoPrefixBytes(stale); err != nil {
-			return fmt.Errorf("resume repository rename %s -> %s: purge %s: %w", rec.From, rec.To, stale, err)
+		if len(owners) != 0 && (!ownedFrom || !ownedTo) {
+			return fmt.Errorf("resume repository move %s -> %s: %w", rec.From, rec.To, errRepoOwnerBusy)
+		}
+		st.Mu.RLock()
+		stale := rec.Stale
+		if stale == "" {
+			// Older intents inferred the state from the target metadata.
+			stale = rec.To
+			if st.ReposByName[rec.To] != nil {
+				stale = rec.From
+			}
+		}
+		live := st.ReposByName[stale] != nil
+		st.Mu.RUnlock()
+		if stale != rec.From && stale != rec.To {
+			return fmt.Errorf("resume repository rename %s -> %s: invalid stale prefix %q", rec.From, rec.To, stale)
+		}
+		if !live {
+			if err := st.cleanupRenameBytes(rec, stale); err != nil {
+				return fmt.Errorf("resume repository rename %s -> %s: purge %s: %w", rec.From, rec.To, stale, err)
+			}
 		}
 		if err := st.Persist.Delete(PendingRenamesBucket, key); err != nil {
 			return fmt.Errorf("resume repository rename %s -> %s: clear intent: %w", rec.From, rec.To, err)
 		}
+		st.Mu.Lock()
+		st.releaseRepoNameLocked(rec.From)
+		st.releaseRepoNameLocked(rec.To)
+		st.Mu.Unlock()
 	}
 	return nil
 }

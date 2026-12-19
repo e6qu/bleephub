@@ -81,10 +81,10 @@ func enterpriseBudgetPage(r *http.Request, budgets []*store.OrgBudget) ([]*store
 		perPage = parsed
 	}
 	total := len(budgets)
-	start := (page - 1) * perPage
-	if start > total {
-		start = total
+	if page-1 > total/perPage {
+		return budgets[total:], total, false
 	}
+	start := (page - 1) * perPage
 	end := start + perPage
 	if end > total {
 		end = total
@@ -110,7 +110,7 @@ func (s *Server) handleListEnterpriseBudgets(w http.ResponseWriter, r *http.Requ
 	page, total, more := enterpriseBudgetPage(r, budgets)
 	rows := make([]map[string]interface{}, len(page))
 	for i, budget := range page {
-		rows[i] = budgetJSON(budget)
+		rows[i] = enterpriseBudgetJSON(budget)
 	}
 	writeJSON(w, http.StatusOK, map[string]interface{}{
 		"budgets": rows, "has_next_page": more, "total_count": total,
@@ -233,7 +233,18 @@ func (s *Server) handleGetEnterpriseBudget(w http.ResponseWriter, r *http.Reques
 		writeGHError(w, http.StatusNotFound, "Not Found")
 		return
 	}
-	writeJSON(w, http.StatusOK, budgetJSON(budget))
+	writeJSON(w, http.StatusOK, enterpriseBudgetJSON(budget))
+}
+
+func enterpriseBudgetJSON(budget *store.OrgBudget) map[string]interface{} {
+	out := budgetJSON(budget)
+	switch budget.BudgetScope {
+	case "cost_center", "multi_user_cost_center":
+		if _, err := uuid.Parse(budget.BudgetEntityName); err == nil {
+			out["budget_entity_id"] = budget.BudgetEntityName
+		}
+	}
+	return out
 }
 
 func applyEnterpriseBudgetPatch(budget *store.OrgBudget, req *orgBudgetBody) {

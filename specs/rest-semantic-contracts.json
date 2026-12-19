@@ -26713,6 +26713,7 @@
         "documented_statuses": [
           "200",
           "403",
+          "409",
           "422"
         ],
         "redirect_statuses": []
@@ -85589,7 +85590,7 @@
   ],
   "schema_version": 1,
   "source": "third_party/github-openapi.json.gz",
-  "source_sha256": "ee3020a1fe48e988351a13ac5e60fff94bd6432ef50132f587f94e18fd6ba3b8",
+  "source_sha256": "be5bae85bab3f9b4b17e153f01ff27c4cab27cc5d1701dc3f6d406ab87b40f30",
   "summary": {
     "operations": 1307,
     "state_changing": 632,

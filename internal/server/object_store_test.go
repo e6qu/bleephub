@@ -13,6 +13,7 @@ import (
 	"os/exec"
 	"path"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -25,6 +26,7 @@ import (
 	"github.com/e6qu/bleephub/internal/gitbackend"
 	"github.com/e6qu/bleephub/internal/server/testutil"
 	"github.com/e6qu/bleephub/internal/store"
+	"github.com/go-git/go-git/v5/plumbing"
 	minio "github.com/minio/minio-go/v7"
 	"github.com/minio/minio-go/v7/pkg/credentials"
 )
@@ -327,42 +329,73 @@ func TestDeleteRepositoryRemovesEveryObjectOfOneRepository(t *testing.T) {
 	}
 }
 
-// TestRenameRepositoryMovesEveryObjectToTheNewName pins that a rename leaves
-// nothing under the old name, everything byte for byte under the new one — the
-// manifest and the reference snapshot it names among it — and a neighbouring
-// repository alone; and that what has no manifest is not a repository to move.
-func TestRenameRepositoryMovesEveryObjectToTheNewName(t *testing.T) {
+func TestRenameRepositoryMovesLiveObjectsToTheNewName(t *testing.T) {
 	objects := newGitObjectStoreForTest(t)
 
+	const oldPrefix = "git/owner/repo/"
+	const newPrefix = "git/new-owner/new-repo/"
 	const manifest = `{"format":2,"sequence":1,"packs":[],"retired":[],"refs":{"snapshot":"objects/refs/0000000000000001-0a0b0c0d0e0f1011","changes":[]}}`
-	putS3RawObject(t, objects, "git/owner/repo/manifest", []byte(manifest))
-	putS3RawObject(t, objects, "git/owner/repo/objects/pack/a.pack", []byte("pack-a"))
-	putS3RawObject(t, objects, "git/owner/repo/objects/refs/0000000000000001-0a0b0c0d0e0f1011", []byte("snapshot"))
+	putS3RawObject(t, objects, oldPrefix+"manifest", []byte(manifest))
+	putS3RawObject(t, objects, oldPrefix+"objects/refs/0000000000000001-0a0b0c0d0e0f1011",
+		[]byte("bleephub reference snapshot 1\nref: refs/heads/main\tHEAD\n"))
 	putS3RawObject(t, objects, "git/owner/other/manifest", []byte("keep"))
+	source, err := objects.ExistingRepository("owner/repo")
+	if err != nil {
+		t.Fatal(err)
+	}
+	hash, err := storeBlob(source, []byte("live Git object"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	tag := plumbing.NewTagReferenceName("artifact")
+	if err := source.SetReference(plumbing.NewHashReference(tag, hash)); err != nil {
+		t.Fatal(err)
+	}
+
+	var wantNew []string
+	liveContents := make(map[string][]byte)
+	for _, key := range listS3RawKeys(t, objects, oldPrefix) {
+		relative := strings.TrimPrefix(key, oldPrefix)
+		wantNew = append(wantNew, newPrefix+relative)
+		if relative != "manifest" {
+			liveContents[relative] = getS3RawObject(t, objects, key)
+		}
+	}
+	putS3RawObject(t, objects, oldPrefix+"objects/pack/unpublished.pack", []byte("unpublished"))
 
 	if err := objects.RenameRepository("owner/repo", "new-owner/new-repo"); err != nil {
 		t.Fatalf("RenameRepository: %v", err)
 	}
 
-	oldKeys := listS3RawKeys(t, objects, "git/owner/repo/")
+	oldKeys := listS3RawKeys(t, objects, oldPrefix)
 	if len(oldKeys) != 0 {
 		t.Fatalf("old repo keys survived rename: %v", oldKeys)
 	}
-	newKeys := listS3RawKeys(t, objects, "git/new-owner/new-repo/")
-	wantNew := []string{
-		"git/new-owner/new-repo/manifest",
-		"git/new-owner/new-repo/objects/pack/a.pack",
-		"git/new-owner/new-repo/objects/refs/0000000000000001-0a0b0c0d0e0f1011",
-	}
-	if strings.Join(newKeys, "\n") != strings.Join(wantNew, "\n") {
+	newKeys := listS3RawKeys(t, objects, newPrefix)
+	if !slices.Equal(newKeys, wantNew) {
 		t.Fatalf("new repo keys = %v, want %v", newKeys, wantNew)
+	}
+	for relative, content := range liveContents {
+		if got := getS3RawObject(t, objects, newPrefix+relative); !bytes.Equal(got, content) {
+			t.Errorf("renamed object %s changed bytes", relative)
+		}
 	}
 	kept := listS3RawKeys(t, objects, "git/owner/other/")
 	if len(kept) != 1 || kept[0] != "git/owner/other/manifest" {
 		t.Fatalf("unrelated repo keys = %v, want owner/other preserved", kept)
 	}
-	if got := string(getS3RawObject(t, objects, "git/new-owner/new-repo/manifest")); got != manifest {
-		t.Fatalf("renamed manifest = %q, want it byte for byte", got)
+	moved, err := objects.ExistingRepository("new-owner/new-repo")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if head, err := moved.Reference(plumbing.HEAD); err != nil || head.Target() != plumbing.NewBranchReferenceName("main") {
+		t.Fatalf("renamed repository HEAD = %v, %v", head, err)
+	}
+	if ref, err := moved.Reference(tag); err != nil || ref.Hash() != hash {
+		t.Fatalf("renamed repository tag = %v, %v", ref, err)
+	}
+	if _, err := moved.EncodedObject(plumbing.BlobObject, hash); err != nil {
+		t.Fatalf("read live object after rename: %v", err)
 	}
 
 	putS3RawObject(t, objects, "git/owner/unmanifested/objects/pack/b.pack", []byte("pack-b"))

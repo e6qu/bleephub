@@ -129,6 +129,8 @@ type manifestStore struct {
 	prefix string
 
 	current atomic.Pointer[repoState]
+	// A stale handle must not write to a new repository created at the same key.
+	generation atomic.Pointer[string]
 	// flight makes concurrent loads and revalidations one request, which is what
 	// keeps the first clones to reach a replica that has just started from each
 	// fetching the manifest for themselves.
@@ -142,6 +144,17 @@ type manifestStore struct {
 }
 
 func (m *manifestStore) key() string { return m.prefix + manifestName }
+
+func (m *manifestStore) checkWritable(state *repoState) error {
+	if generation := m.generation.Load(); generation != nil &&
+		(!state.exists() || *generation != state.manifest.Generation) {
+		return ErrNoManifest
+	}
+	if state.manifest.RenameTarget != "" {
+		return ErrRepositoryRenaming
+	}
+	return nil
+}
 
 // fresh reports whether something the store vouched for at the given time may
 // still answer without asking again.
@@ -241,6 +254,7 @@ func (m *manifestStore) readOnce(held *repoState) (*repoState, error) {
 // used if it is the one the manifest names; previous is the state being
 // replaced, whose packs are carried over with whatever has been read of them.
 func (m *manifestStore) build(decoded *manifest, version objstore.Version, at time.Time, known *refSnapshot, previous *repoState) (*repoState, error) {
+	m.generation.CompareAndSwap(nil, &decoded.Generation)
 	state := &repoState{at: at, version: version, manifest: decoded, changes: make(map[plumbing.ReferenceName]refChange, len(decoded.Refs.Changes))}
 	for _, change := range decoded.Refs.Changes {
 		state.changes[plumbing.ReferenceName(change.Name)] = change

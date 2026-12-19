@@ -8,6 +8,29 @@ import (
 	"github.com/e6qu/bleephub/internal/store"
 )
 
+func (s *Server) startRepositoryRecovery(ctx context.Context) {
+	s.store.Mu.RLock()
+	exclusive := s.store.Persist.OwnedExclusively()
+	s.store.Mu.RUnlock()
+	if exclusive {
+		return
+	}
+	go func() {
+		ticker := time.NewTicker(time.Minute)
+		defer ticker.Stop()
+		for ctx.Err() == nil {
+			if err := s.store.RetryRepositoryRecovery(); err != nil {
+				s.logger.Error().Err(err).Msg("retry repository storage cleanup")
+			}
+			select {
+			case <-ctx.Done():
+				return
+			case <-ticker.C:
+			}
+		}
+	}()
+}
+
 // startObjectReaper launches the opt-in periodic orphan-object sweep. It is OFF
 // unless BLEEPHUB_OBJECT_REAPER is set:
 //
