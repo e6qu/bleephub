@@ -23,7 +23,7 @@ const defaultPackChunkSize = 4 << 20
 
 // packDiskCache is a byte-budgeted LRU of pack and index extents on local disk,
 // shared by every repository in the process and read back after a restart. It
-// caches content-addressed keys only, so a cached chunk can never be stale and
+// caches immutable object keys only, so a cached chunk can never be stale and
 // survives a restart with no validation step or cross-replica coherence
 // protocol.
 type packDiskCache struct {

@@ -511,9 +511,8 @@ func (b *builtPack) cleanup() {
 }
 
 // buildPack encodes the objects into a packfile on local disk and derives the
-// index and membership filter from the bytes it wrote. It stages locally rather
-// than streaming because the pack's name is the hash of its contents, unknown
-// until the last byte.
+// index and membership filter from the bytes it wrote. The staged file is
+// disposable, and its checksum is known once encoding finishes.
 func (r *repository) buildPack(hashes []plumbing.Hash) (*builtPack, error) {
 	return r.buildPackFrom(r, hashes)
 }
@@ -705,7 +704,9 @@ func (r *repository) putObject(ctx context.Context, key string, body []byte) err
 
 func (r *repository) seedPackCache(extents packExtents, built *builtPack) {
 	cache := r.shared.packCache()
-	if cache == nil || (cache.limit == 0 && extents.size > cache.memoryLimit) {
+	// Warming a pack larger than either tier would reread the entire spool and
+	// evict useful extents while retaining only the end of the new pack.
+	if cache == nil || extents.size > max(cache.limit, cache.memoryLimit) {
 		return
 	}
 	file, err := built.open()
