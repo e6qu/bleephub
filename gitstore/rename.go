@@ -70,7 +70,10 @@ func (s *Store) setRenameTarget(oldFull, newFull string, cancel bool) error {
 			}
 			held.RenameTarget = newFull
 		}
-		held.Sequence++
+		held.Sequence, err = nextManifestCounter(held.Sequence, "sequence")
+		if err != nil {
+			return err
+		}
 		data, err = held.encode()
 		if err != nil {
 			return err

@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+jar="${1:?pass the path to tla2tools.jar}"
+if [[ "$jar" != /* ]]; then
+  jar="$PWD/$jar"
+fi
 model_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$model_dir"
-jar="${1:?pass the path to tla2tools.jar}"
 scratch="$(mktemp -d)"
 trap 'rm -rf "$scratch"' EXIT
 
@@ -24,6 +27,9 @@ run_model() {
 
 run_model PackLifecycle PackLifecycleLegacy LivePacksExist
 run_model ReferenceSnapshot ReferenceSnapshotLegacy CurrentSnapshotExists
+run_model StorageRecovery StorageRecoveryEagerDelete ManifestArtifactsExist
+run_model StorageRecovery StorageRecoveryForgetRetirement PartialDeletionHasRecoveryRecord
 run_model PackLifecycle PackLifecycle
 run_model ReferenceSnapshot ReferenceSnapshot
 run_model RenamePublication RenamePublication
+run_model StorageRecovery StorageRecovery

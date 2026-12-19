@@ -47,8 +47,8 @@ import (
 //
 // CONCURRENCY. No lock is held, in process or out. Two replicas may compact one
 // repository at once. Both mutations retire the same packs, and the one that
-// commits second finds them no longer live and can discard its own upload.
-// The winner has different physical keys even when both generated the same bytes.
+// observes their retirement stops. The sweep reclaims unpublished uploads.
+// A conflict can follow an accepted manifest write whose response was lost.
 //
 // WHAT IS NEVER DELETED. A pack the manifest names as live. A pack it names as
 // retired, until a grace period after the retirement. An upload it does not
@@ -244,7 +244,9 @@ func (r *repository) Compact(ctx context.Context) (CompactionResult, error) {
 		return d.addPack(uploaded.entry(packSourceCompaction))
 	}); err != nil {
 		if errors.Is(err, errCompactionLostRace) {
-			return result, r.deletePackKeys(ctx, uploaded.stored.name)
+			// A retry after a lost response can see the packs retired by its own
+			// successful write. Only the sweep can authorize physical deletion.
+			return result, nil
 		}
 		return result, err
 	}
@@ -341,7 +343,11 @@ func (r *repository) sweep(ctx context.Context, state *repoState, listing *objec
 				}
 			}
 			if advance {
-				d.manifest.PackEpoch++
+				next, err := nextManifestCounter(d.manifest.PackEpoch, "pack epoch")
+				if err != nil {
+					return err
+				}
+				d.manifest.PackEpoch = next
 			}
 			return nil
 		})
