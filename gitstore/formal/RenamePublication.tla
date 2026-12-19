@@ -69,7 +69,12 @@ Cancel == /\ frozen
           /\ version' = version + 1
           /\ UNCHANGED <<expected, route, refs, copiedRefs, writes, reads, listed>>
 
-Next == BeginWrite \/ Commit(FALSE) \/ Commit(TRUE) \/ Freeze \/ Copy \/ Route \/ Cancel
+(* The model ends after cutover, or when the version bound rules out another
+   source write. An idle step marks these as successful terminal states. *)
+Idle == /\ (route = "destination" \/ (version = MaxVersion /\ ~frozen))
+        /\ UNCHANGED vars
+
+Next == BeginWrite \/ Commit(FALSE) \/ Commit(TRUE) \/ Freeze \/ Copy \/ Route \/ Cancel \/ Idle
 Spec == Init /\ [][Next]_vars
 
 RouteHasCompleteCopy == route = "destination" => destination /\ frozen /\ copiedRefs = refs
