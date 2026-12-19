@@ -364,7 +364,7 @@ func TestASubmoduleIsARepositoryOfItsOwn(t *testing.T) {
 			t.Fatalf("the submodule wrote %s, outside its own prefix", key)
 		}
 	}
-	for _, name := range []string{"", "..", "../sibling", "/absolute", "a/../../b"} {
+	for _, name := range []string{"", ".", "..", "../sibling", "/absolute", "a/../../b", "a\\b", "a\x00b"} {
 		if _, err := stor.Module(name); err == nil {
 			t.Errorf("a submodule was opened under the unsafe name %q", name)
 		}

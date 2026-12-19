@@ -725,7 +725,7 @@ func (r *repository) SetShallow(commits []plumbing.Hash) error {
 // keeps it. It is memoized for the reason Store.Repository is: a handle owns
 // its snapshots.
 func (r *repository) Module(name string) (gitStorage.Storer, error) { //nolint:ireturn
-	if name == "" || path.Clean(name) != name || path.IsAbs(name) || name == ".." || strings.HasPrefix(name, "../") {
+	if !validModuleName(name) {
 		return nil, fmt.Errorf("invalid submodule name %q", name)
 	}
 	r.modulesMu.Lock()
@@ -739,4 +739,9 @@ func (r *repository) Module(name string) (gitStorage.Storer, error) { //nolint:i
 	module := newRepository(r.shared, r.name+"/"+name, r.prefix+path.Join("modules", name)+"/")
 	r.modules[name] = module
 	return module, nil
+}
+
+func validModuleName(name string) bool {
+	return name != "" && name != "." && name != ".." && !path.IsAbs(name) &&
+		path.Clean(name) == name && !strings.HasPrefix(name, "../") && !strings.ContainsAny(name, "\\\x00")
 }

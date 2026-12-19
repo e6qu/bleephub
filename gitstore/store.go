@@ -221,45 +221,83 @@ func (s *Store) forget(fullNames ...string) {
 // lock so both names coexist and readers at the old one keep working; the caller
 // deletes the old repository after swapping its metadata.
 //
-// The manifest names the live packs and reference snapshot to copy. Compaction
-// keeps them available for existing readers during its grace period. Publish
-// the destination manifest after the copies succeed. The caller must reserve
+// The manifest names the live packs and reference snapshot to copy. Submodule
+// manifests are discovered by listing only modules/. The destination root
+// manifest is published after all copies succeed. The caller must reserve
 // newFull against concurrent creation, deletion and rename.
 func (s *Store) CopyRepository(oldFull, newFull string) error {
-	for _, fullName := range []string{oldFull, newFull} {
-		if err := ValidateRepoStorageFullName(fullName); err != nil {
-			return err
-		}
+	if err := validateMoveNames(oldFull, newFull); err != nil {
+		return err
 	}
+	return s.copyRepositoryTree(oldFull, newFull, false)
+}
+
+func (s *Store) copyRepositoryTree(oldFull, newFull string, freezeModules bool) error {
 	oldPrefix := s.repositoryPrefix(oldFull)
 	newPrefix := s.repositoryPrefix(newFull)
 	ctx := s.shared.baseContext()
+	source, err := s.readCopySource(ctx, oldPrefix, newPrefix)
+	if err != nil || oldPrefix == newPrefix {
+		return err
+	}
 
-	held, _, err := s.shared.getAll(ctx, oldPrefix+manifestName)
-	if errors.Is(err, objstore.ErrNotFound) {
-		return fmt.Errorf("copy %s: %w", oldFull, ErrNoManifest)
-	}
+	modules, err := s.modulePaths(ctx, oldPrefix)
 	if err != nil {
 		return err
 	}
-	if oldPrefix == newPrefix {
-		return nil
+	if freezeModules {
+		for _, module := range modules {
+			if _, err := s.setRenameTarget(oldPrefix+module, newFull+"/"+module, fenceExisting); err != nil {
+				return err
+			}
+		}
 	}
-	if _, err := s.shared.head(ctx, newPrefix+manifestName); err == nil {
-		return fmt.Errorf("copy %s: destination %s exists: %w", oldFull, newFull, objstore.ErrConditionNotMet)
-	} else if !errors.Is(err, objstore.ErrNotFound) {
-		return err
-	}
-	source, err := decodeManifest(held)
-	if err != nil {
-		return err
-	}
-	snapshot := source.Refs.Snapshot
-	if snapshot != "" {
-		source.Refs.Snapshot, err = newRefSnapshotKey(source.Sequence)
+	// Copy descendants first. The destination's root manifest remains absent
+	// if a module copy fails, so the caller can roll back the whole tree.
+	for i := len(modules) - 1; i >= 0; i-- {
+		module := modules[i]
+		oldModule, newModule := oldPrefix+module, newPrefix+module
+		held, err := s.readCopySource(ctx, oldModule, newModule)
 		if err != nil {
 			return err
 		}
+		if err := s.copyManifest(ctx, oldModule, newModule, held); err != nil {
+			return err
+		}
+	}
+	if err := s.copyManifest(ctx, oldPrefix, newPrefix, source); err != nil {
+		return err
+	}
+	s.forget(newFull)
+	return nil
+}
+
+func (s *Store) readCopySource(ctx context.Context, oldPrefix, newPrefix string) (*manifest, error) {
+	data, _, err := s.shared.getAll(ctx, oldPrefix+manifestName)
+	if errors.Is(err, objstore.ErrNotFound) {
+		return nil, fmt.Errorf("copy %s: %w", oldPrefix, ErrNoManifest)
+	}
+	if err != nil {
+		return nil, err
+	}
+	if oldPrefix != newPrefix {
+		if _, err := s.shared.head(ctx, newPrefix+manifestName); err == nil {
+			return nil, fmt.Errorf("copy %s: destination %s exists: %w", oldPrefix, newPrefix, objstore.ErrConditionNotMet)
+		} else if !errors.Is(err, objstore.ErrNotFound) {
+			return nil, err
+		}
+	}
+	return decodeManifest(data)
+}
+
+func (s *Store) copyManifest(ctx context.Context, oldPrefix, newPrefix string, source *manifest) error {
+	snapshot := source.Refs.Snapshot
+	if snapshot != "" {
+		copiedKey, err := newRefSnapshotKey(source.Sequence)
+		if err != nil {
+			return err
+		}
+		source.Refs.Snapshot = copiedKey
 	}
 	// Server-side copies, as many at once as a fork's are: a repository of many
 	// packs is a round trip each, and a rename waited out every one of them.
@@ -298,14 +336,13 @@ func (s *Store) CopyRepository(oldFull, newFull string) error {
 	source.Generation = rand.Text()
 	source.Format = manifestFormat
 	source.PackEpoch = 0
-	held, err = source.encode()
+	held, err := source.encode()
 	if err != nil {
 		return err
 	}
 	if _, err := s.shared.put(ctx, storeWriteTimeout, newPrefix+manifestName, bytes.NewReader(held), int64(len(held)), objstore.IfAbsent()); err != nil {
 		return err
 	}
-	s.forget(newFull)
 	return nil
 }
 

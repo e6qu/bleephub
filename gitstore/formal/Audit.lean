@@ -1,5 +1,30 @@
 import StorageSafety
 
+private theorem prefixRetainsArtifacts (events : List StorageSafety.Event) (n : Nat)
+    (state : StorageSafety.State) (intact : StorageSafety.IntactPrefixes state events) :
+    let afterPrefix := (events.take n).foldl StorageSafety.apply state
+    ∀ key ∈ afterPrefix.required, key ∈ afterPrefix.present := by
+  induction events generalizing n state with
+  | nil => simpa [StorageSafety.IntactPrefixes, StorageSafety.Intact] using intact
+  | cons event rest ih =>
+    cases n with
+    | zero =>
+      have here : StorageSafety.Intact state := intact.1
+      simpa [StorageSafety.Intact] using here
+    | succ n =>
+      simpa [List.take, List.foldl] using ih n (StorageSafety.apply state event) intact.2
+
+-- State the public contract using arbitrary prefixes and direct membership.
+example (state : StorageSafety.State) (events : List StorageSafety.Event) (n : Nat)
+    (accepted : StorageSafety.verify state events = .ok ()) :
+    let afterPrefix := (events.take n).foldl StorageSafety.apply state
+    ∀ key ∈ afterPrefix.required, key ∈ afterPrefix.present :=
+  prefixRetainsArtifacts events n state (StorageSafety.verifySound state events accepted)
+
+example (sequence observed current : Nat) (eligible : sequence ≤ observed)
+    (later : observed ≤ current) : sequence ≠ current + 1 :=
+  StorageSafety.selectedSnapshotCannotPublish sequence observed current eligible later
+
 open Lean Elab Command in
 -- Import the completed module so declarations after its last theorem are
 -- checked too. collectAxioms follows proof and definition dependencies.

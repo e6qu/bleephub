@@ -246,13 +246,19 @@ nothing is arbitrated by a lock.
   reached or passed the sequence in the snapshot key.
   The engine asks for a compaction when a write leaves the repository
   more than `Options.CompactAfterPacks` (eight) live packs, and the server runs
-  it in the background; the library owns no goroutines. The listing a compaction
-  opens with is the only one the engine takes, and only for the sweep.
+  it in the background. The library owns no background compaction goroutines.
+  The read path requires no listings. Compaction lists for reclamation.
 - **Copy, rename, delete** (`store.go`, `copy.go`) — a rename fences writes at
   the source, copies each live pack pair and current reference snapshot under
   fresh destination keys, then creates the destination manifest conditionally.
-  The application reserves the destination namespace, changes its routing
-  after the copy completes and removes the old prefix after routing changes.
+  A listing under `modules/` finds materialized submodules. Their manifests are
+  fenced individually, and the copy publishes them before the destination root.
+  Callers coordinate new module creation with a move. The application reserves
+  the destination namespace, routes after the copy completes and removes the
+  old prefix after routing changes. An absent wiki gets an empty conditional
+  fence at its old name, so a first write either precedes the freeze and moves
+  with the wiki or is refused. Derived bundles can be regenerated at the new
+  name.
   Taking in another repository's objects — a fork, a pull request from a fork
   merged into its parent, a branch updated from its parent —
   (`gitstore.CopyObjects`) copies the source's packs and sidecars server-side

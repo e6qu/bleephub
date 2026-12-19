@@ -10,7 +10,8 @@ model_status=0
 bash "$model_dir/check-tlc.sh" "$jar" || model_status=$?
 trace="$scratch/recovery-trace.json"
 BLEEPHUB_STORAGE_TRACE="$trace" GOWORK=off go -C "$model_dir/.." test \
-  -run '^Test(StorageRecoveryTrace|ManifestSequenceCannotWrap|PackEpochCannotWrapDuringReclamation)$' -count=1 -timeout=90s .
+  -run '^Test(StorageRecoveryTrace|ManifestSequenceCannotWrap|PackEpochCannotWrapDuringReclamation|OptionalRename.*|RenameDoesNotPublishAfterPartialCopy|RepositoryMovePreservesModuleTree|AnAuxiliaryNameCannotReachGitsOwnData)$' \
+  -count=1 -timeout=90s .
 test -s "$trace"
 cd "$model_dir"
 lean -DwarningAsError=true -o "$scratch/StorageSafety.olean" StorageSafety.lean

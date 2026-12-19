@@ -203,9 +203,9 @@ func TestARepositoryIsCopiedRenamedAndDeletedWhole(t *testing.T) {
 		t.Fatalf("copy: %v", err)
 	}
 	// Copy the manifest's pack and snapshot keys and attempt the three optional
-	// metadata keys. Only the manifest crosses the client connection.
+	// metadata keys. The client reads the manifest and the module listing.
 	spent := fake.Snapshot().Sub(before)
-	if spent.Get != 1 || spent.Head != 1 || spent.Put != 1 || spent.GetRanged != 0 || spent.List != 0 || spent.Copy != int64(sourceKeys-1+3) {
+	if spent.Get != 1 || spent.Head != 1 || spent.Put != 1 || spent.GetRanged != 0 || spent.List != 1 || spent.Copy != int64(sourceKeys-1+3) {
 		t.Fatalf("copy request budget: %s", spent)
 	}
 	// A second copy must leave the published destination intact.

@@ -11,7 +11,8 @@ instances contain the same Git pack bytes.
 | --- | --- | --- |
 | [PackLifecycle](PackLifecycle.tla) | A delayed delete cannot target a live pack or remove its bytes after physical key reuse. Upload completion, epoch fencing, retirement, and deletion are separate actions. | `uploadPackAt`, `draft.addPack`, `repository.sweep` and [the fenced-upload and delayed-reclaimer tests](../compact_test.go). |
 | [ReferenceSnapshot](ReferenceSnapshot.tla) | The manifest's current snapshot exists. A sweeper that selects an unreferenced snapshot at or behind the observed sequence cannot race its future publication. | `committer.write`, `refSnapshotSequence`, `repository.sweep` and [the pending snapshot race](../compact_test.go). Lean proves the sequence inequality for arbitrary natural numbers. |
-| [RenamePublication](RenamePublication.tla) | A destination becomes the active route only after the source write fence and a complete copy. Until cutover, a cancellation can release the source. | `Store.PrepareRename`, `Store.CopyRepository`, and the application's pending-rename protocol. [Gitstore rename tests](../store_test.go) · [Application rename test](../../internal/server/object_store_test.go) |
+| [RenamePublication](RenamePublication.tla) | The destination becomes active after a source write fence and a complete copy. An aborted copy can remain while the source accepts writes again. | `Store.PrepareRename`, `Store.copyManifest`, and the application's pending-rename protocol. [Partial copy regression](../rename_recovery_test.go) · [Application rename test](../../internal/server/object_store_test.go) |
+| [OptionalRepositoryMove](OptionalRepositoryMove.tla) | An acknowledged first wiki write reaches the destination even when creation races an initially missing source. | `Store.PrepareOptionalRename` and the competing conditional creation in `OpenOrInitRepository`. [Wiki and submodule move regressions](../rename_recovery_test.go) |
 | [StorageRecovery](StorageRecovery.tla) | An accepted manifest write keeps its pack and sidecar when a response is lost and a retry is refused. A partially reclaimed pack retains the retirement record necessary to resume cleanup. | `committer.swap`, `repository.Compact`, `repository.sweep`, and [the Go recovery test](../recovery_test.go). |
 | [StorageSafety](StorageSafety.lean) | The executable replay accepts a trace only when every prefix retains all artifacts required by the manifest. Publication and physical existence advance independently, so the checker represents and rejects a bad delete. | [The Go recovery test](../recovery_test.go) supplies the raw manifest from the actual successful bucket PUT. A fresh replica reads Git objects and resolves a folded reference after both injected failures. |
 | [Request budgets](../copy_test.go) | A large warm reference group uses one manifest write and an optional snapshot write. A repository copy uses bucket-side copies for pack and snapshot bytes. | [Copy budget](../store_test.go) · [Bulk reference benchmark](../measure_test.go) |
@@ -21,7 +22,12 @@ the original eager cleanup after a conflict. `StorageRecoveryForgetRetirement.cf
 removes the recovery record while a partially deleted pack still has bytes.
 The two older negative controls admit reuse of a pack key or collection of a
 still-publishable snapshot. The runner requires each variant to violate the
-named invariant.
+named invariant. The optional-wiki legacy variant skips fencing an absent
+source. The atomic-rollback configuration checks the old, overly broad claim
+that every completed copy leaves its source frozen. The real rollback sequence
+violates that claim while preserving the active source route. The early-cutover
+variant allows the destination's manifest PUT to precede completion of its
+object copies and shows that routing alone does not establish completeness.
 
 ## Assumptions and limits
 
@@ -41,7 +47,13 @@ named invariant.
   promised Git objects and resolves a reference across replica restart.
 - **Namespace ownership and timing.** The application reserves the source and
   destination namespaces for rename and serializes namespace lifecycle
-  operations. The retirement grace period protects readers holding an older
+  operations. The application does not create Git submodule repositories while
+  moving a repository. Callers using `Storer.Module` directly must also
+  serialize creation of new submodule repositories with a move. Individual
+  materialized submodules have their own manifest fences. The optional wiki
+  model follows initialization through the metadata cutover. It does not model
+  clients that address a retired name after routing and cleanup.
+  The retirement grace period protects readers holding an older
   manifest. The model can select a retired or abandoned instance without waiting
   for a wall clock. It does not claim that readers holding pre-retirement
   references forever continue to work. Requests and workers can stop at the
@@ -49,7 +61,9 @@ named invariant.
 - **Model bounds and progress.** The `.cfg` files declare every search bound.
   The pack model has two keys, two workers, and two epoch increments.
   The snapshot model has one writer and bounded sequences. Rename bounds
-  manifest versions and ends at cutover. The recovery model follows one pack
+  manifest versions and distinguishes cutover from rollback cleanup. The
+  optional-wiki model has one possible first write and one mover.
+  The recovery model follows one pack
   pair through upload, publication, and collection. The configurations that
   disable deadlock checking explore safety with stopped workers or completed
   finite histories. None assumes fairness or proves eventual progress. The
@@ -59,7 +73,10 @@ named invariant.
   values. The test adapter and JSON projection must faithfully report them.
   The proof audit permits `propext` (propositional extensionality) and
   `Quot.sound` (the quotient constructor respects its relation) as foundational
-  dependencies and prints the dependencies actually used. [Audit](Audit.lean)
+  dependencies and prints the dependencies actually used. It also checks the
+  exported theorems against independently written statements. The checks of
+  checker behavior still depend on the trace fixtures and negative controls.
+  [Audit](Audit.lean)
 - **Trace boundary.** The test observes one fake bucket and one repository.
   Successful pack and sidecar writes commute, and the Go writer waits for
   both before attempting the manifest CAS. The trace orders those observations

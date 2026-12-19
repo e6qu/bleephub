@@ -130,7 +130,7 @@ func TestAnAuxiliaryNameCannotReachGitsOwnData(t *testing.T) {
 	for _, name := range []string{
 		"", "/absolute", "../other/repo/HEAD", "objects/bundle/../../refs/heads/main", "bundles/",
 		"HEAD", "config", "packed-refs", "refs/heads/main", "modules/sub/HEAD",
-		"objects", "objects/pack/pack-1.pack", "objects/ab/cdef", "objects/info/packs",
+		"objects", "objects/pack/pack-1.pack", "objects/ab/cdef", "objects/info/packs", "objects/refs", "objects/refs/current",
 	} {
 		if err := repo.PutAux(context.Background(), name, bytes.NewReader([]byte("x"))); err == nil {
 			t.Errorf("an auxiliary object was written under %q", name)

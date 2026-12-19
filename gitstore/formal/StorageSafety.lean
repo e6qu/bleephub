@@ -32,29 +32,29 @@ theorem noMissingArtifact (state : State) :
     missingArtifact state = none ↔ Intact state := by
   simp [missingArtifact, List.find?_eq_none, Intact]
 
-/-- Every prefix is checked, including the state directly after a bad delete
-that a later PUT could otherwise hide. -/
+/-- Every prefix is checked, including the initial state and the state directly
+after a bad delete that a later PUT could otherwise hide. -/
 def verify (state : State) (events : List Event) : Except String Unit :=
-  match events with
-  | [] => .ok ()
-  | event :: rest =>
-    let next := apply state event
-    match missingArtifact next with
-    | none => verify next rest
-    | some key => .error s!"published artifact missing: {key}"
+  match missingArtifact state with
+  | some key => .error s!"published artifact missing: {key}"
+  | none =>
+    match events with
+    | [] => .ok ()
+    | event :: rest => verify (apply state event) rest
 
 def IntactPrefixes (state : State) : List Event → Prop
-  | [] => True
-  | event :: rest =>
-    let next := apply state event
-    Intact next ∧ IntactPrefixes next rest
+  | [] => Intact state
+  | event :: rest => Intact state ∧ IntactPrefixes (apply state event) rest
 
 theorem verifySound (state : State) (events : List Event)
     (accepted : verify state events = .ok ()) : IntactPrefixes state events := by
   induction events generalizing state with
-  | nil => trivial
+  | nil =>
+    cases found : missingArtifact state with
+    | none => exact (noMissingArtifact _).mp found
+    | some key => simp [verify, found] at accepted
   | cons event rest ih =>
-    cases found : missingArtifact (apply state event) with
+    cases found : missingArtifact state with
     | none =>
       exact ⟨(noMissingArtifact _).mp found, ih _ (by simpa [verify, found] using accepted)⟩
     | some key => simp [verify, found] at accepted
@@ -68,6 +68,8 @@ theorem selectedSnapshotCannotPublish (keySequence observed current : Nat)
 
 -- Positive and negative controls for the same executable that reads Go traces.
 #guard (verify {} [.put "p.pack", .put "p.sidecar", .publish ["p.pack", "p.sidecar"]]).isOk
+#guard !(verify { required := ["p"] } []).isOk
+#guard !(verify { required := ["p"] } [.put "p"]).isOk
 #guard !(verify {} [.put "p.pack", .publish ["p.pack", "p.sidecar"]]).isOk
 #guard !(verify {} [.put "p", .publish ["p"], .delete "p", .put "p"]).isOk
 #guard (verify {} [.put "p", .publish ["p"], .publish [], .delete "p", .delete "p"]).isOk
