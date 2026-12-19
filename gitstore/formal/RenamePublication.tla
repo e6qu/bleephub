@@ -1,7 +1,7 @@
 --------------------------- MODULE RenamePublication -------------------------
 EXTENDS Naturals
 
-CONSTANTS MaxVersion, PublishAfterCopy
+CONSTANTS MaxVersion, PublishAfterCopy, ReserveThaw
 VARIABLES version, expected, frozen, destination, copied, route, refs, copiedRefs, phase
 vars == <<version, expected, frozen, destination, copied, route, refs, copiedRefs, phase>>
 Parts == {"pack", "refs"}
@@ -39,6 +39,7 @@ Freeze ==
     /\ phase = "moving"
     /\ ~frozen
     /\ version < MaxVersion
+    /\ (~ReserveThaw \/ version + 1 < MaxVersion)
     /\ frozen' = TRUE
     /\ version' = version + 1
     /\ UNCHANGED <<expected, destination, copied, route, refs, copiedRefs, phase>>
@@ -102,6 +103,7 @@ Spec == Init /\ [][Next]_vars
 RouteHasCompleteCopy ==
     route = "destination" => destination /\ copied = Parts /\ frozen /\ copiedRefs = refs
 RollbackKeepsSourceRoute == phase \in {"rollback", "aborted"} => route = "source"
+FenceLeavesRollbackHeadroom == frozen => version < MaxVersion
 
 (* Historical overclaim. The real rollback sequence violates this predicate. *)
 EveryCopyKeepsSourceFrozen == destination => frozen

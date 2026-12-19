@@ -1648,10 +1648,9 @@ func (st *Store) cleanupRenameBytes(intent PendingRename, stale string) error {
 			return err
 		}
 		if objectStore != nil {
-			if err := objectStore.CancelRename(intent.From, intent.To); err != nil {
-				return err
-			}
-			if err := objectStore.CancelRename(WikiStorageName(intent.From), WikiStorageName(intent.To)); err != nil {
+			repoErr := objectStore.CancelRename(intent.From, intent.To)
+			wikiErr := objectStore.CancelRename(WikiStorageName(intent.From), WikiStorageName(intent.To))
+			if err := errors.Join(repoErr, wikiErr); err != nil {
 				return err
 			}
 		}

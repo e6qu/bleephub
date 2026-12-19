@@ -1,7 +1,6 @@
 package gitstore
 
 import (
-	"bytes"
 	"context"
 	"crypto/rand"
 	"errors"
@@ -291,6 +290,9 @@ func (s *Store) readCopySource(ctx context.Context, oldPrefix, newPrefix string)
 }
 
 func (s *Store) copyManifest(ctx context.Context, oldPrefix, newPrefix string, source *manifest) error {
+	// The destination has a fresh generation and fresh physical keys. Its
+	// counter starts at the destination's first publication.
+	source.Sequence = 1
 	snapshot := source.Refs.Snapshot
 	if snapshot != "" {
 		copiedKey, err := newRefSnapshotKey(source.Sequence)
@@ -340,10 +342,7 @@ func (s *Store) copyManifest(ctx context.Context, oldPrefix, newPrefix string, s
 	if err != nil {
 		return err
 	}
-	if _, err := s.shared.put(ctx, storeWriteTimeout, newPrefix+manifestName, bytes.NewReader(held), int64(len(held)), objstore.IfAbsent()); err != nil {
-		return err
-	}
-	return nil
+	return s.shared.putRenameManifest(ctx, newPrefix+manifestName, held, objstore.IfAbsent())
 }
 
 // RenameRepository moves a repository (copy, then delete). It is the single-shot
