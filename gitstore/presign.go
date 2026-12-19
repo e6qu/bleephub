@@ -74,7 +74,8 @@ func (r *repository) auxKey(name string) (string, error) {
 		// Beside the fanout directories and the pack directory, objects/ is
 		// where a server keeps what it derives from them, such as bundles.
 		directory, _, _ := strings.Cut(rest, "/")
-		own = directory == "" || directory == "pack" || directory == "info" || len(directory) == 2
+		own = directory == "" || directory == "pack" || directory == "info" || len(directory) == 2 ||
+			"objects/"+directory+"/" == refSnapshotDirectory
 	}
 	if own {
 		return "", fmt.Errorf("auxiliary object name %q is one of git's own", name)

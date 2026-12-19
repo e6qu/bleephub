@@ -1677,7 +1677,7 @@ func copyRepoGitStorageS3(oldFull, newFull string) error {
 	if err := objectStore.PrepareRename(oldFull, newFull); err != nil {
 		return fmt.Errorf("copy S3 object prefix: %w", err)
 	}
-	if err := objectStore.PrepareRename(WikiStorageName(oldFull), WikiStorageName(newFull)); err != nil && !errors.Is(err, gitstore.ErrNoManifest) {
+	if err := objectStore.PrepareOptionalRename(WikiStorageName(oldFull), WikiStorageName(newFull)); err != nil {
 		return fmt.Errorf("copy S3 wiki prefix: %w", err)
 	}
 	return nil

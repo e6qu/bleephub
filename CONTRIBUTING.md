@@ -155,7 +155,8 @@ lean -DwarningAsError=true --run StorageSafety.lean /path/to/recovery-trace.json
    environmental facts. Check that the conclusion follows from the modeled
    operations. `#print axioms StorageSafety.verifySound` reports transitive
    proof dependencies. The CI audit imports the completed module, requires
-   the named theorems, rejects project axioms, and permits only the explicitly
+   the named theorems, applies them to independently written expected
+   statements, rejects project axioms, and permits only the explicitly
    documented foundational dependencies. `sorryAx`, custom axioms, and
    native-evaluation axioms fail. Review any change to the audit, dependencies,
    theorem types, or executable checker as a change to the guarantee.

@@ -1,5 +1,16 @@
 import StorageSafety
 
+-- Keep the required statements independent of their implementations so a
+-- proof cannot pass the audit by changing a theorem to an easier claim.
+example (state : StorageSafety.State) (events : List StorageSafety.Event)
+    (accepted : StorageSafety.verify state events = .ok ()) :
+    StorageSafety.IntactPrefixes state events :=
+  StorageSafety.verifySound state events accepted
+
+example (sequence observed current : Nat) (eligible : sequence ≤ observed)
+    (later : observed ≤ current) : sequence ≠ current + 1 :=
+  StorageSafety.selectedSnapshotCannotPublish sequence observed current eligible later
+
 open Lean Elab Command in
 -- Import the completed module so declarations after its last theorem are
 -- checked too. collectAxioms follows proof and definition dependencies.

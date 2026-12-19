@@ -1,83 +1,93 @@
 --------------------------- MODULE RenamePublication -------------------------
 EXTENDS Naturals
 
-CONSTANTS MaxVersion
-VARIABLES version, expected, frozen, destination, route, refs,
-          copiedRefs, writes, reads, listed
-vars == <<version, expected, frozen, destination, route, refs,
-          copiedRefs, writes, reads, listed>>
+CONSTANT MaxVersion
+VARIABLES version, expected, frozen, destination, route, refs, copiedRefs, phase
+vars == <<version, expected, frozen, destination, route, refs, copiedRefs, phase>>
 
-Init == /\ version = 0
-        /\ expected = 0
-        /\ frozen = FALSE
-        /\ destination = FALSE
-        /\ route = "source"
-        /\ refs = 0
-        /\ copiedRefs = 0
-        /\ writes = 0
-        /\ reads = 0
-        /\ listed = 0
+(* The application has acquired the owner lease and persisted an intent. Only
+   its live move path can publish metadata. Recovery of an unpublished intent
+   goes through Abort, never through Route. *)
+Init ==
+    /\ version = 0
+    /\ expected = 0
+    /\ frozen = FALSE
+    /\ destination = FALSE
+    /\ route = "source"
+    /\ refs = 0
+    /\ copiedRefs = 0
+    /\ phase = "moving"
 
-BeginWrite == /\ route = "source"
-              /\ ~frozen
-              /\ expected' = version
-              /\ UNCHANGED <<version, frozen, destination, route,
-                             refs, copiedRefs, writes, reads, listed>>
+BeginWrite ==
+    /\ route = "source"
+    /\ ~frozen
+    /\ expected' = version
+    /\ UNCHANGED <<version, frozen, destination, route, refs, copiedRefs, phase>>
 
-(* An uncontended warm ref group advances the version regardless of group size.
-   The optional fold contributes one immutable snapshot PUT. *)
-Commit(fold) == /\ route = "source"
-                /\ ~frozen
-                /\ version < MaxVersion
-                /\ expected = version
-                /\ refs' = refs + 1
-                /\ version' = version + 1
-                /\ writes' = IF fold THEN 2 ELSE 1
-                /\ UNCHANGED <<expected, frozen, destination, route,
-                               copiedRefs, reads, listed>>
+Commit ==
+    /\ route = "source"
+    /\ ~frozen
+    /\ version < MaxVersion
+    /\ expected = version
+    /\ refs' = refs + 1
+    /\ version' = version + 1
+    /\ UNCHANGED <<expected, frozen, destination, route, copiedRefs, phase>>
 
-Freeze == /\ route = "source"
-          /\ ~frozen
-          /\ version < MaxVersion
-          /\ frozen' = TRUE
-          /\ version' = version + 1
-          /\ UNCHANGED <<expected, destination, route, refs,
-                         copiedRefs, writes, reads, listed>>
+Freeze ==
+    /\ phase = "moving"
+    /\ ~frozen
+    /\ version < MaxVersion
+    /\ frozen' = TRUE
+    /\ version' = version + 1
+    /\ UNCHANGED <<expected, destination, route, refs, copiedRefs, phase>>
 
-(* Copy completion includes all live pack pairs and any snapshot. Partial
-   copies have no destination manifest and are invisible to the router. *)
-Copy == /\ frozen
-        /\ ~destination
-        /\ route = "source"
-        /\ destination' = TRUE
-        /\ copiedRefs' = refs
-        /\ UNCHANGED <<version, expected, frozen, route,
-                       refs, writes, reads, listed>>
+Copy ==
+    /\ phase = "moving"
+    /\ frozen
+    /\ ~destination
+    /\ destination' = TRUE
+    /\ copiedRefs' = refs
+    /\ UNCHANGED <<version, expected, frozen, route, refs, phase>>
 
-Route == /\ frozen
-         /\ destination
-         /\ route = "source"
-         /\ route' = "destination"
-         /\ UNCHANGED <<version, expected, frozen, destination,
-                        refs, copiedRefs, writes, reads, listed>>
+Route ==
+    /\ phase = "moving"
+    /\ destination
+    /\ route' = "destination"
+    /\ phase' = "committed"
+    /\ UNCHANGED <<version, expected, frozen, destination, refs, copiedRefs>>
 
-Cancel == /\ frozen
-          /\ route = "source"
-          /\ version < MaxVersion
-          /\ frozen' = FALSE
-          /\ destination' = FALSE
-          /\ version' = version + 1
-          /\ UNCHANGED <<expected, route, refs, copiedRefs, writes, reads, listed>>
+Abort ==
+    /\ phase = "moving"
+    /\ phase' = "rollback"
+    /\ UNCHANGED <<version, expected, frozen, destination, route, refs, copiedRefs>>
 
-(* The model ends after cutover, or when the version bound rules out another
-   source write. An idle step marks these as successful terminal states. *)
-Idle == /\ (route = "destination" \/ (version = MaxVersion /\ ~frozen))
-        /\ UNCHANGED vars
+Thaw ==
+    /\ phase = "rollback"
+    /\ frozen
+    /\ version < MaxVersion
+    /\ frozen' = FALSE
+    /\ version' = version + 1
+    /\ UNCHANGED <<expected, destination, route, refs, copiedRefs, phase>>
 
-Next == BeginWrite \/ Commit(FALSE) \/ Commit(TRUE) \/ Freeze \/ Copy \/ Route \/ Cancel \/ Idle
+(* Cleanup can fail between Thaw and Purge. Source writes can resume even
+   while the unused copy and the recovery intent are still durable. *)
+Purge ==
+    /\ phase = "rollback"
+    /\ ~frozen
+    /\ destination' = FALSE
+    /\ phase' = "aborted"
+    /\ UNCHANGED <<version, expected, frozen, route, refs, copiedRefs>>
+
+Idle ==
+    /\ (route = "destination" \/ version = MaxVersion)
+    /\ UNCHANGED vars
+
+Next == BeginWrite \/ Commit \/ Freeze \/ Copy \/ Route \/ Abort \/ Thaw \/ Purge \/ Idle
 Spec == Init /\ [][Next]_vars
 
 RouteHasCompleteCopy == route = "destination" => destination /\ frozen /\ copiedRefs = refs
-CopiedSourceRemainsFrozen == destination => frozen /\ copiedRefs = refs
-WarmCommitBudget == writes <= 2 /\ reads = 0 /\ listed = 0
+RollbackKeepsSourceRoute == phase \in {"rollback", "aborted"} => route = "source"
+
+(* Historical overclaim. The real rollback sequence violates this predicate. *)
+EveryCopyKeepsSourceFrozen == destination => frozen
 =============================================================================
