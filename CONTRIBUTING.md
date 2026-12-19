@@ -148,7 +148,8 @@ lean -DwarningAsError=true --run StorageSafety.lean /path/to/recovery-trace.json
    Model them separately when retries depend on the distinction. Let TLC
    explore legal reorderings, partial work, and restart. Keep an invalid
    variant that fails the named property so a syntax error or a smaller state
-   space cannot stand in for the expected counterexample.
+   space cannot stand in for the expected counterexample. Register new model
+   and configuration pairs in [check-tlc.sh](gitstore/formal/check-tlc.sh).
 4. **Review the Lean statement and its definitions before the proof.** Check
    that the hypotheses can hold in reachable cases and that they supply
    environmental facts. Check that the conclusion follows from the modeled
