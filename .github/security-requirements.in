@@ -1,4 +1,4 @@
 # Direct static-analysis tools. security-requirements.txt locks and hashes the
 # complete transitive graph generated from this input.
-semgrep==1.189.0
+semgrep==1.190.0
 zizmor==1.33.1
