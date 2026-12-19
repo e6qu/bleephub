@@ -54,6 +54,9 @@ CI (`.github/workflows/ci.yml`) must be green before merge. The gates:
 - **Full race suite** — `go test -race -tags noui ./...` with a coverage floor
   enforced by `scripts/check-go-coverage.sh`, plus a fuzz burst over every
   discovered target (`scripts/fuzz.sh`).
+- **Git storage models and proofs** — TLC checks bounded safety models and
+  expected counterexamples. Lean audits proof dependencies and checks a recovery
+  trace emitted by the Go Gitstore suite.
 - **Findings ledger** — `scripts/check-bugs-ledger.sh` validates `BUGS.md`, and
   `scripts/parity_inventory.py --check` regenerates the parity inventory and
   fails on any drift between the ledger, the routes, and the recorded counts.
@@ -73,6 +76,129 @@ CI (`.github/workflows/ci.yml`) must be green before merge. The gates:
 Documentation-only changes (files under `docs/`, and `README.md`, `RELEASING.md`,
 `SECURITY.md`, `THIRD-PARTY-NOTICES.md`, `LICENSE`) skip the pipeline by design.
 Any change to code, config, specs, workflows, or `BUGS.md` runs everything.
+
+## Formal verification
+
+Use formal checks for decisions whose failure could lose durable data or
+prevent recovery. Start with a required property, such as a cold reader
+finding every object named by the current manifest after an interrupted
+write or cleanup. State it separately from the conditions that allow a write,
+retirement, or deletion to proceed. A model that checks the property only
+because its transition relation already requires it gives little coverage of
+the implementation. [Lamport’s guide to writing TLA+ specifications](https://lamport.org/tla/high-level-view.html)
+
+### Run the checks
+
+```bash
+bash gitstore/formal/check.sh /path/to/tla2tools.jar
+```
+
+This command uses Java with [TLC 1.7.4](https://github.com/tlaplus/tlaplus/releases/tag/v1.7.4),
+the Go version from [go.mod](go.mod), and Lean through
+[Elan](https://github.com/leanprover/elan/releases/tag/v4.5.0). The
+[toolchain file](gitstore/formal/lean-toolchain) selects Lean 4.28.0.
+The [Git storage models and proofs job](.github/workflows/ci.yml) verifies
+the installer and TLC digests, then runs this same command. Its test fixture
+is small and uses a fake bucket. Keep the large-repository tests on GitHub
+runners. Temporary traces, model states, and Lean build files go in a
+temporary directory.
+
+The full check runs TLC against the supported models and expects the named
+invariant failures from the historical variants. It then runs
+`TestStorageRecoveryTrace` against the real Go repository code. The test
+captures successful object writes, manifest writes, and deletions at the
+bucket interface. It also checks cold reads after an accepted write loses its
+response and after reclamation stops between two deletes. Lean replays the
+observed operations, checks that all published pack files, sidecars, and
+reference snapshots exist at each step, and audits the proof dependencies.
+[Go fault-injection test](gitstore/recovery_test.go) · [Lean replay and proofs](gitstore/formal/StorageSafety.lean) · [Axiom audit](gitstore/formal/Audit.lean)
+
+For a focused edit, run just the TLC models or the Go recovery test:
+
+```bash
+bash gitstore/formal/check-tlc.sh /path/to/tla2tools.jar
+GOWORK=off go -C gitstore test -run '^TestStorageRecoveryTrace$' -count=1 .
+```
+
+Set `BLEEPHUB_STORAGE_TRACE` to an absolute output path to retain the Go trace
+for inspection. With the pinned Lean toolchain installed, replay it from
+`gitstore/formal`:
+
+```bash
+lean -DwarningAsError=true --run StorageSafety.lean /path/to/recovery-trace.json
+```
+
+### Write or change a model, proof, and implementation together
+
+1. **Write the externally observable property first.** Name the durable data,
+   the reader or recovery operation, the point at which the guarantee starts,
+   and what the system may lose before that point. Identify which failure
+   should break the property. A useful negative case can be a previously
+   observed failure or an intentional mutation that drops a necessary guard.
+2. **List assumptions beside the claim.** Record the store and concurrency
+   contract, any uniqueness or arithmetic assumptions, and the behavior under
+   errors, crashes, retries, and shutdown. List TLC constants, state bounds,
+   and any fairness, deadlock, or state constraints. For a liveness claim,
+   state which workers, requests, or retries must eventually run and why.
+   Explain any weakening of an assumption or removal of a transition in the PR.
+   [Gitstore assumptions and source mapping](gitstore/formal/README.md)
+3. **Map the TLA+ actions to real observation points.** Add or update the
+   corresponding Go function and deterministic test in the mapping. A storage
+   acknowledgement and the durable effect it reports can occur separately.
+   Model them separately when retries depend on the distinction. Let TLC
+   explore legal reorderings, partial work, and restart. Keep an invalid
+   variant that fails the named property so a syntax error or a smaller state
+   space cannot stand in for the expected counterexample.
+4. **Review the Lean statement and its definitions before the proof.** Check
+   that the hypotheses can hold in reachable cases and that they supply
+   environmental facts. Check that the conclusion follows from the modeled
+   operations. `#print axioms StorageSafety.verifySound` reports transitive
+   proof dependencies. The CI audit imports the completed module, requires
+   the named theorems, rejects project axioms, and permits only the explicitly
+   documented foundational dependencies. `sorryAx`, custom axioms, and
+   native-evaluation axioms fail. Review any change to the audit, dependencies,
+   theorem types, or executable checker as a change to the guarantee.
+   [Lean’s proof validation guide](https://lean-lang.org/doc/reference/latest/ValidatingProofs/) · [Lean community guide to proof assumptions](https://leanprover-community.github.io/did_you_prove_it.html)
+5. **Exercise the actual implementation at the boundary.** Extend the Go
+   recovery test when a change affects publication, reclamation, or retry.
+   Keep the trace recorder at the bucket boundary and assert observable
+   recovery through a newly opened handle. Test that the checker rejects a bad
+   prefix even if later operations repair it. Review which successful
+   operations are visible and how they map to model actions. Run the full
+   formal check and the ordinary Go integration and race suites.
+
+### Research and AI-assisted changes
+
+Use AI to draft schedules, suggest invariants, explain counterexamples, and
+propose proof steps. Keep the required behavior in a reviewed statement and
+require a reproducible failure on the implementation for any reported bug.
+A green proof of a weaker property can survive even when Go loses data. Look
+for missing failure transitions, conclusions copied into hypotheses, weaker
+definitions of a live artifact, and tests that call a second copy of the
+production predicate. Hacker News discussions of the GenAI TLA+ challenge and
+of reverse-engineering specifications both raise the question of whether an
+AI-produced abstraction captures the intended system. Treat the discussions
+as practitioner perspectives. [GenAI TLA+ challenge discussion](https://news.ycombinator.com/item?id=43907850) · [Discussion on modeling real systems](https://news.ycombinator.com/item?id=48065254)
+
+- Research on generating TLA+ from natural language distinguishes semantic
+  evaluation from getting a model through the tooling. Specular uses
+  AI-generated models and turns reported violations into tests on real code.
+  Use these as reasons to review the intended behavior independently and to
+  replay failures at the Go boundary. [TLA+ generation evaluation](https://arxiv.org/abs/2606.05792) · [Specular](https://arxiv.org/abs/2607.25333)
+- The vericoding benchmark studies generation from formal specifications
+  with independently checkable proof obligations. It is evidence about
+  well-defined tasks, with no direct measurement of Bleephub’s correctness.
+  Lock down the theorem statement, failure cases, and trusted dependencies
+  while iterating on a proof. [Vericoding benchmark](https://arxiv.org/abs/2509.22908) · [Lean proof validation](https://lean-lang.org/doc/reference/latest/ValidatingProofs/)
+- Published TLA+ trace validation checks real execution traces against a
+  model by constraining TLC's search. ShardStore combines reference models
+  with crash and concurrency tests. Bleephub uses a small Go recovery trace,
+  a Lean checker for its publication invariant, and separate TLC schedule
+  exploration. Its recorded runs provide implementation evidence. Claims
+  of refinement of arbitrary Go executions would require a model of Go and
+  the drivers or a verified translation and simulation argument. Aeneas is
+  an example of a language-specific translation approach for Rust.
+  [TLA+ trace validation](https://arxiv.org/abs/2404.16075) · [ShardStore at SOSP](https://www.amazon.science/publications/using-lightweight-formal-methods-to-validate-a-key-value-storage-node-in-amazon-s3) · [Aeneas](https://arxiv.org/abs/2206.07185)
 
 ## The `BUGS.md` findings ledger
 

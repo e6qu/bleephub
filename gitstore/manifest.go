@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"slices"
 	"sort"
 	"strconv"
@@ -102,6 +103,15 @@ type manifest struct {
 	Packs        []manifestPack `json:"packs"`
 	Retired      []retiredPack  `json:"retired"`
 	Refs         manifestRefs   `json:"refs"`
+}
+
+var errManifestCounterExhausted = errors.New("gitstore: manifest counter exhausted")
+
+func nextManifestCounter(current uint64, field string) (uint64, error) {
+	if current == math.MaxUint64 {
+		return 0, fmt.Errorf("%w: %s", errManifestCounterExhausted, field)
+	}
+	return current + 1, nil
 }
 
 // manifestPack is one live pack. The sizes are what let a reader address the

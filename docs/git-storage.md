@@ -234,9 +234,10 @@ nothing is arbitrated by a lock.
   size of everything smaller than it, so a run of small pushes never causes the
   repository's large packs to be rewritten, and the pack count stays logarithmic
   in the repository's size. A compaction commits by ONE swap that adds the new
-  pack and retires the ones it merged. Two compactions racing need no lock: the loser's mutation finds
-  the packs it merged no longer live, refuses, and the loser deletes the pack it
-  uploaded under its own immutable keys.
+  pack and retires the ones it merged. Racing compactions use the manifest CAS.
+  A conflict can follow an accepted write whose response was lost. The sweep
+  uses the durable manifest to distinguish a published pack from an orphan
+  before reclaiming bytes.
   Retired packs retain their grace period. Before an orphan can be reclaimed,
   a manifest CAS records its retirement and advances the epoch, so a writer
   holding that upload can no longer publish it after the tombstone is gone.
@@ -400,10 +401,9 @@ to share for git:
   what another replica pushed; a miss on an object revalidates before it is
   believed. A replica holding a manifest whose pack has since been retired and
   deleted elsewhere gets a 404, reads the manifest again, and retries.
-- **Compaction needs no single writer** — see above: the loser of a race refuses
-  and cleans up after itself, and a merged-away pack outlives the commit that
-  retired it by the grace period, so a reader on another replica never looks
-  for an object where it no longer is.
+- **Compaction needs no single writer** — races are resolved by the manifest
+  CAS, and sweeps reclaim unreferenced uploads. The retirement grace period
+  keeps merged-away packs available to readers holding the earlier manifest.
 - **Written objects reach other replicas through the manifest** — an object
   pending on one replica is in no pack another can see; it becomes visible with
   the swap that commits its pack, which is why the server flushes before it

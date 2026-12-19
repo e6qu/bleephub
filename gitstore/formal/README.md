@@ -5,52 +5,67 @@ and reference snapshot. New bytes are written before the conditional manifest
 write. An object key identifies a single physical instance, even when multiple
 instances contain the same Git pack bytes.
 
-| Model | Protocol covered |
-| --- | --- |
-| [PackLifecycle](PackLifecycle.tla) | Staging both objects of a pack, publishing, retiring, fencing an orphan, and overlapping reclaims. Live keys retain their bytes. A delayed delete cannot target a live pack. |
-| [ReferenceSnapshot](ReferenceSnapshot.tla) | Uploading a folded snapshot for the next manifest sequence, publishing it, losing the CAS, and reclaiming old snapshots. The manifest's current snapshot retains its bytes. |
-| [RenamePublication](RenamePublication.tla) | Fencing source writes by CAS, completing the destination copy, changing the route, and cancelling an unpublished rename. Tracked warm ref commits use one manifest write with an optional snapshot write. |
-| [StorageSafety](StorageSafety.lean) | Pack lifecycle properties over arbitrary epochs, snapshot sequence fencing, repository generation checks, and warm ref and copy operation budgets. |
+## Requirements and implementation mapping
 
-The legacy pack configuration permits reuse of a physical name and publication
-without an epoch check. TLC finds a missing live pack after a staged upload is
-selected for deletion, reclaimed, and then published. Reusing content after
-an overlapping deletion is covered by the same physical-name rule. The legacy
-snapshot configuration lets a sweeper select the next snapshot by age while
-the writer can still publish it. Both legacy runs must produce their expected
-counterexamples for the CI check to pass.
+| Check | Property and observation point | Go implementation and test |
+| --- | --- | --- |
+| [PackLifecycle](PackLifecycle.tla) | A delayed delete cannot target a live pack or remove its bytes after physical key reuse. Upload completion, epoch fencing, retirement, and deletion are separate actions. | `uploadPackAt`, `draft.addPack`, `repository.sweep` and [the fenced-upload and delayed-reclaimer tests](../compact_test.go). |
+| [ReferenceSnapshot](ReferenceSnapshot.tla) | The manifest's current snapshot exists. A sweeper that selects an unreferenced snapshot at or behind the observed sequence cannot race its future publication. | `committer.write`, `refSnapshotSequence`, `repository.sweep` and [the pending snapshot race](../compact_test.go). Lean proves the sequence inequality for arbitrary natural numbers. |
+| [RenamePublication](RenamePublication.tla) | A destination becomes the active route only after the source write fence and a complete copy. Until cutover, a cancellation can release the source. | `Store.PrepareRename`, `Store.CopyRepository`, and the application's pending-rename protocol. [Gitstore rename tests](../store_test.go) · [Application rename test](../../internal/server/object_store_test.go) |
+| [StorageRecovery](StorageRecovery.tla) | An accepted manifest write keeps its pack and sidecar when a response is lost and a retry is refused. A partially reclaimed pack retains the retirement record necessary to resume cleanup. | `committer.swap`, `repository.Compact`, `repository.sweep`, and [the Go recovery test](../recovery_test.go). |
+| [StorageSafety](StorageSafety.lean) | The executable replay accepts a trace only when every prefix retains all artifacts required by the manifest. Publication and physical existence advance independently, so the checker represents and rejects a bad delete. | [The Go recovery test](../recovery_test.go) supplies the raw manifest from the actual successful bucket PUT. A fresh replica reads Git objects and resolves a folded reference after both injected failures. |
+| [Request budgets](../copy_test.go) | A large warm reference group uses one manifest write and an optional snapshot write. A repository copy uses bucket-side copies for pack and snapshot bytes. | [Copy budget](../store_test.go) · [Bulk reference benchmark](../measure_test.go) |
 
-The Go pack actions are `uploadPackAt`, `draft.addPack`, `draft.retire`, and
-`repository.sweep`. A snapshot is uploaded by `committer.write`, fenced by the
-manifest CAS and tested for collection in `repository.sweep`. The rename model
-follows `Store.PrepareRename` and the application's pending-rename protocol.
-The application reserves each namespace and serializes its lifecycle actions.
+`StorageRecoveryEagerDelete.cfg` reproduces the lost-response defect by enabling
+the original eager cleanup after a conflict. `StorageRecoveryForgetRetirement.cfg`
+removes the recovery record while a partially deleted pack still has bytes.
+The two older negative controls admit reuse of a pack key or collection of a
+still-publishable snapshot. The runner requires each variant to violate the
+named invariant.
 
-The models assume unique instance identifiers, atomic conditional manifest
-writes, and nondecreasing sequence within each repository generation. Git
-digests are opaque content identities. The bounds in the TLC configs limit the
-explored instances, workers, and counters. The Lean proofs check the abstract
-transitions and budgets. Go tests connect these assumptions to request counts,
-real pack bytes, and forced interleavings. Old readers use the production grace
-period. Driver retries, multipart copy, cold reads, and store latency are
-measured or tested separately from the warm operation budgets.
+## Assumptions and limits
 
-A ref batch sorts its changes once and publishes through one manifest write
-plus one snapshot write when it folds. A warm ref-only manifest refresh
-reuses the existing pack order and parsed indexes. A repository copy performs
-one source manifest GET, one destination HEAD and one conditional manifest
-PUT. It issues two server-side Copy operations per live pack, one for the
-snapshot when present, and three attempts for optional Git metadata. There
-are no client pack downloads or listings in that path. The copy budget counts
-bucket operations, which drivers may implement with multiple requests.
+- **Store contract.** A completed object PUT makes the whole object durable and
+  visible to a subsequent read. The manifest CAS atomically compares the version
+  and installs bytes. Version tokens are opaque. A failed or lost response can
+  follow an applied PUT, and deleting a missing key succeeds. The model
+  treats pack and sidecar writes and deletes separately in `StorageRecovery`.
+  [Bucket interface](../objstore/objstore.go) · [Driver conformance](../objstore/conform.go)
+- **Identity and ordering.** An allocated physical pack key or snapshot key
+  identifies one instance. Git digests are treated as opaque content identities.
+  Version sequences increase within an active repository generation, and pack
+  epochs increase when fencing current uploads. Go refuses to wrap either
+  counter. The snapshot collector lists candidates before it reads the
+  manifest. Cloud providers do not independently overwrite or delete live
+  objects. The checks establish presence. The Go regression also reads the
+  promised Git objects and resolves a reference across replica restart.
+- **Namespace ownership and timing.** The application reserves the source and
+  destination namespaces for rename and serializes namespace lifecycle
+  operations. The retirement grace period protects readers holding an older
+  manifest. The model can select a retired or abandoned instance without waiting
+  for a wall clock. It does not claim that readers holding pre-retirement
+  references forever continue to work. Requests and workers can stop at the
+  modeled failure points.
+- **Model bounds and progress.** The `.cfg` files declare every search bound.
+  The pack model has two keys, two workers, and two epoch increments.
+  The snapshot model has one writer and bounded sequences. Rename bounds
+  manifest versions and ends at cutover. The recovery model follows one pack
+  pair through upload, publication, and collection. The configurations that
+  disable deadlock checking explore safety with stopped workers or completed
+  finite histories. None assumes fairness or proves eventual progress. The
+  concrete recovery test checks that a successful retry finishes the interrupted
+  deletion it observes.
+- **Proof trust.** The Lean checker theorem concerns the replay over event
+  values. The test adapter and JSON projection must faithfully report them.
+  The proof audit permits `propext` (propositional extensionality) and
+  `Quot.sound` (the quotient constructor respects its relation) as foundational
+  dependencies and prints the dependencies actually used. [Audit](Audit.lean)
+- **Trace boundary.** The test observes one fake bucket and one repository.
+  Successful pack and sidecar writes commute, and the Go writer waits for
+  both before attempting the manifest CAS. The trace orders those observations
+  before the committed CAS. Replaying a fault-injected trace checks that
+  execution. TLC separately explores the abstract schedules. Driver contracts,
+  projection review, and the other Go tests provide additional evidence.
 
-Run the bounded models and Lean proofs with:
-
-```sh
-bash gitstore/formal/check-tlc.sh /absolute/path/to/tla2tools.jar
-cd gitstore/formal
-lean -DwarningAsError=true StorageSafety.lean
-```
-
-The CI job pins TLC 1.7.4 and Lean 4.28.0. Large-repository and disk-cache-disabled
-checks run in the hosted CI gate.
+See [Contributing](../../CONTRIBUTING.md#formal-verification) for the commands,
+review workflow, and research references.

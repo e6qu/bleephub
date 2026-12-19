@@ -1,113 +1,123 @@
 import Std
+import Lean
 
 namespace StorageSafety
 
-/-- Each physical pack instance progresses through these phases at most once.
-The epoch on an upload remains recorded after its tombstone is deleted. -/
-inductive PackPhase where
-  | unused | staged | live | retired | selected | deleted
-  deriving DecidableEq
+/-- An operation observed after the bucket applied it. Manifest publication
+changes the keys a cold reader needs. Physical puts and deletes change which
+keys exist independently of that publication. -/
+inductive Event where
+  | put (key : String)
+  | publish (required : List String)
+  | delete (key : String)
 
-structure Pack where
-  phase : PackPhase
-  uploadedAt : Nat
+structure State where
+  present : List String := []
+  required : List String := []
 
-def Pack.hasBytes (p : Pack) : Bool :=
-  match p.phase with
-  | .unused | .deleted => false
-  | _ => true
+def apply (state : State) : Event → State
+  | .put key => { state with present := key :: state.present }
+  | .publish keys => { state with required := keys }
+  | .delete key => { state with present := state.present.filter (· != key) }
 
-inductive PackStep : Nat → Pack → Nat → Pack → Prop where
-  | stage : PackStep e ⟨.unused, n⟩ e ⟨.staged, e⟩
-  | publish : PackStep e ⟨.staged, e⟩ e ⟨.live, e⟩
-  | retire : PackStep e ⟨.live, n⟩ e ⟨.retired, n⟩
-  | fence : PackStep e ⟨.staged, n⟩ (e + 1) ⟨.retired, n⟩
-  | select : PackStep e ⟨.retired, n⟩ e ⟨.selected, n⟩
-  | delete : PackStep e ⟨.selected, n⟩ e ⟨.deleted, n⟩
-  | delayedDelete : PackStep e ⟨.deleted, n⟩ e ⟨.deleted, n⟩
-  | unrelatedFence : PackStep e p (e + 1) p
+/-- The requirement is stated separately from the executable replay. The
+transition function accepts deleting any key so it can represent faulty Go. -/
+def Intact (state : State) : Prop :=
+  ∀ key ∈ state.required, key ∈ state.present
 
-theorem livePackHasBytes (p : Pack) (h : p.phase = .live) : p.hasBytes = true := by
-  simp [Pack.hasBytes, h]
+def missingArtifact (state : State) : Option String :=
+  state.required.find? (fun key => !state.present.contains key)
 
-theorem deleteRequiresSelection (step : PackStep e p e' q)
-    (present : p.hasBytes = true) (missing : q.hasBytes = false) :
-    p.phase = .selected := by
-  cases step <;> simp_all [Pack.hasBytes]
+theorem noMissingArtifact (state : State) :
+    missingArtifact state = none ↔ Intact state := by
+  simp [missingArtifact, List.find?_eq_none, Intact]
 
-theorem fenceCannotRestorePublication (step : PackStep e p e' q)
-    (staged : p.phase = .staged) (obsolete : p.uploadedAt < e) :
-    q.phase ≠ .live ∧ q.uploadedAt < e' := by
-  cases step <;> simp_all <;> omega
+/-- Every prefix is checked, including the state directly after a bad delete
+that a later PUT could otherwise hide. -/
+def verify (state : State) (events : List Event) : Except String Unit :=
+  match events with
+  | [] => .ok ()
+  | event :: rest =>
+    let next := apply state event
+    match missingArtifact next with
+    | none => verify next rest
+    | some key => .error s!"published artifact missing: {key}"
 
-inductive PackSteps : Nat → Pack → Nat → Pack → Prop where
-  | refl : PackSteps e p e p
-  | next : PackSteps e p f q → PackStep f q g r → PackSteps e p g r
+def IntactPrefixes (state : State) : List Event → Prop
+  | [] => True
+  | event :: rest =>
+    let next := apply state event
+    Intact next ∧ IntactPrefixes next rest
 
-theorem deletionIsPermanent (steps : PackSteps e p f q)
-    (deleted : p.phase = .deleted) : q.phase = .deleted := by
-  induction steps with
-  | refl => exact deleted
-  | next _ step ih =>
-    cases step <;> simp_all
+theorem verifySound (state : State) (events : List Event)
+    (accepted : verify state events = .ok ()) : IntactPrefixes state events := by
+  induction events generalizing state with
+  | nil => trivial
+  | cons event rest ih =>
+    cases found : missingArtifact (apply state event) with
+    | none =>
+      exact ⟨(noMissingArtifact _).mp found, ih _ (by simpa [verify, found] using accepted)⟩
+    | some key => simp [verify, found] at accepted
 
-structure SnapshotKey where
-  sequence : Nat
-  nonce : Nat
-  deriving DecidableEq
-
-/-- A fold uploads its snapshot for the immediately following CAS sequence. -/
-def canPublishSnapshot (key : SnapshotKey) (current : Nat) : Prop :=
-  key.sequence = current + 1
-
-def canCollectSnapshot (key : SnapshotKey) (active : Option SnapshotKey) (current : Nat) : Prop :=
-  some key ≠ active ∧ key.sequence ≤ current
-
-theorem selectedSnapshotCannotPublish (key : SnapshotKey) (active : Option SnapshotKey)
-    (selected : canCollectSnapshot key active observed) (later : observed ≤ current) :
-    ¬ canPublishSnapshot key current := by
-  rcases selected with ⟨_, age⟩
-  unfold canPublishSnapshot
+/-- The selected snapshot was eligible at the manifest sequence the sweeper
+read. Future writes in the same generation use increasing sequences. -/
+theorem selectedSnapshotCannotPublish (keySequence observed current : Nat)
+    (eligible : keySequence ≤ observed) (later : observed ≤ current) :
+    keySequence ≠ current + 1 := by
   omega
 
-structure ManifestVersion where
-  generation : Nat
-  sequence : Nat
-  deriving DecidableEq
+-- Positive and negative controls for the same executable that reads Go traces.
+#guard (verify {} [.put "p.pack", .put "p.sidecar", .publish ["p.pack", "p.sidecar"]]).isOk
+#guard !(verify {} [.put "p.pack", .publish ["p.pack", "p.sidecar"]]).isOk
+#guard !(verify {} [.put "p", .publish ["p"], .delete "p", .put "p"]).isOk
+#guard (verify {} [.put "p", .publish ["p"], .publish [], .delete "p", .delete "p"]).isOk
 
-theorem replacedGenerationRejectsCAS (expected actual : ManifestVersion)
-    (replaced : expected.generation ≠ actual.generation) :
-    expected ≠ actual := by
-  intro equal
-  exact replaced (congrArg ManifestVersion.generation equal)
+open Lean in
+/-- Each publication comes from the actual manifest bytes submitted to the
+bucket. The trace adapter supplies whole bucket keys relative to one repo. -/
+def traceEvent (json : Json) : Except String Event := do
+  let operation ← json.getObjValAs? String "operation"
+  let key ← json.getObjValAs? String "key"
+  match operation, key with
+  | "put", "manifest" =>
+    let manifest ← json.getObjVal? "manifest"
+    let packs ← manifest.getObjValAs? (List Json) "packs"
+    let refs ← manifest.getObjVal? "refs"
+    let _ ← refs.getObj?
+    let snapshot ← match refs.getObjVal? "snapshot" with
+      | .ok value => some <$> fromJson? value
+      | .error _ => pure none
+    let packs ← packs.flatMapM fun entry => do
+      let name ← entry.getObjValAs? String "name"
+      pure [s!"objects/pack/{name}.pack", s!"objects/pack/{name}.sidecar"]
+    pure (.publish (snapshot.toList ++ packs))
+  | "put", _ => pure (.put key)
+  | "delete", "manifest" => pure (.publish [])
+  | "delete", _ => pure (.delete key)
+  | _, _ => .error s!"unknown storage operation: {operation}"
 
-structure Costs where
-  reads : Nat := 0
-  heads : Nat := 0
-  writes : Nat := 0
-  copies : Nat := 0
-  listings : Nat := 0
-  deriving DecidableEq, Repr
+def verifyTrace (contents : String) : Except String Unit := do
+  let json ← Lean.Json.parse contents
+  let events ← json.getArr?
+  if events.isEmpty then
+    throw "empty storage trace"
+  let events ← events.toList.mapM traceEvent
+  verify {} events
 
-/-- One successful grouped commit with a held manifest. A fold also writes
-the immutable snapshot. The number of references does not enter the cost. -/
-def warmRefCommit (_refCount : Nat) (fold : Bool) : Costs :=
-  { writes := if fold then 2 else 1 }
-
-theorem warmRefCommitBudget (refs : Nat) (fold : Bool) :
-    (warmRefCommit refs fold).writes ≤ 2 ∧
-    (warmRefCommit refs fold).reads = 0 ∧ (warmRefCommit refs fold).listings = 0 := by
-  cases fold <;> simp [warmRefCommit]
-
-/-- Each live pack copied carries one pack object and one sidecar. Optional
-metadata attempts (config, index, shallow) are independent of pack count. -/
-def repositoryCopy (packs : Nat) (snapshot : Bool) : Costs :=
-  { reads := 1, heads := 1, writes := 1, copies := 2 * packs + (if snapshot then 1 else 0) + 3 }
-
-theorem repositoryCopyBudget (packs : Nat) (snapshot : Bool) :
-    (repositoryCopy packs snapshot).copies ≤ 2 * packs + 4 ∧
-    (repositoryCopy packs snapshot).reads = 1 ∧ (repositoryCopy packs snapshot).heads = 1 ∧
-    (repositoryCopy packs snapshot).listings = 0 := by
-  cases snapshot <;> simp [repositoryCopy]
+-- Exercise the decoding and manifest projection as well as the replay.
+#guard !(verifyTrace r#"[{"operation":"put","key":"manifest","manifest":{"packs":[{"name":"p"}],"refs":{}}}]"#).isOk
+#guard !(verifyTrace r#"[{"operation":"put","key":"manifest","manifest":{"packs":[],"refs":{"snapshot":"s"}}}]"#).isOk
 
 end StorageSafety
+
+def main (args : List String) : IO UInt32 := do
+  let [path] := args
+    | throw (IO.userError "pass the path to the Gitstore recovery trace")
+  let contents ← IO.FS.readFile path
+  match StorageSafety.verifyTrace contents with
+  | .ok () =>
+    IO.println "Gitstore recovery trace passed (every published artifact exists)"
+    pure 0
+  | .error message =>
+    IO.eprintln message
+    pure 1

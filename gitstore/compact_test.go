@@ -720,13 +720,11 @@ func TestAFullyPackedRepositoryIsNeverListedOnTheReadPath(t *testing.T) {
 	}
 }
 
-// TestTwoCompactionsRacingLeaveOneMergeAndNoDebris covers what a lock service
-// used to prevent and the manifest now arbitrates. Two replicas merge the same
-// packs at once: both upload, one commits, and the other's commit finds the
-// packs it merged no longer live. It must refuse, and must not leave its upload
-// behind as a pack nothing names — nor delete the winner's, which holds the same objects under different keys.
-func TestTwoCompactionsRacingLeaveOneMergeAndNoDebris(t *testing.T) {
+// TestTwoCompactionsRacingLeaveOneMerge checks that a losing upload is reclaimed
+// through the same retirement protocol as any other unpublished pack.
+func TestTwoCompactionsRacingLeaveOneMerge(t *testing.T) {
 	fake := newFakeS3(t)
+	fake.clock = newTestClock()
 	fake.opts.CompactAfterPacks = -1
 	writer := testPackedStorage(t, fake)
 	var all []plumbing.Hash
@@ -761,8 +759,18 @@ func TestTwoCompactionsRacingLeaveOneMergeAndNoDebris(t *testing.T) {
 	if len(stored.Packs) != 1 || stored.Packs[0].Name != raced.PackName || len(stored.Retired) != len(all) {
 		t.Fatalf("after the race the manifest holds %d live and %d retired packs, want the one merge and the %d packs it replaced", len(stored.Packs), len(stored.Retired), len(all))
 	}
-	if packs := packKeys(fake, ".pack"); len(packs) != len(all)+1 {
-		t.Fatalf("the store holds %d packs, want the %d retired and the one live: the loser left its upload, or took the winner's", len(packs), len(all))
+	fake.clock.Advance(retiredPackGrace + time.Minute)
+	swept, err := writer.Compact(t.Context())
+	if err != nil || len(swept.Orphans) != 1 || swept.Orphans[0] == raced.PackName {
+		t.Fatalf("retire the losing upload: %+v, %v", swept, err)
+	}
+	fake.clock.Advance(retiredPackGrace + time.Minute)
+	if _, err := writer.Compact(t.Context()); err != nil {
+		t.Fatalf("reclaim the losing upload: %v", err)
+	}
+	packs := packKeys(fake, ".pack")
+	if len(packs) != 1 || !strings.HasSuffix(packs[0], "/"+raced.PackName+".pack") {
+		t.Fatalf("the store holds %v, want the winning pack %s", packs, raced.PackName)
 	}
 	reader := testPackedStorage(t, fake)
 	for _, hash := range all {
