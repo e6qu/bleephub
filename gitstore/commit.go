@@ -208,6 +208,10 @@ func (c *committer) swap(group []*commitRequest) {
 // nothing has used, so that the manifest never names what is not there; if the
 // swap is then lost the snapshot is an orphan for a sweep to find.
 func (c *committer) write(ctx context.Context, held *repoState, working *draft) (*repoState, error) {
+	sequence, err := nextManifestCounter(held.manifest.Sequence, "sequence")
+	if err != nil {
+		return nil, err
+	}
 	shared := c.manifests.shared
 	at := shared.now()
 	base := working.base
@@ -217,7 +221,7 @@ func (c *committer) write(ctx context.Context, held *repoState, working *draft) 
 		if err != nil {
 			return nil, err
 		}
-		folded.key, err = newRefSnapshotKey(held.manifest.Sequence + 1)
+		folded.key, err = newRefSnapshotKey(sequence)
 		if err != nil {
 			return nil, err
 		}
@@ -230,7 +234,7 @@ func (c *committer) write(ctx context.Context, held *repoState, working *draft) 
 
 	next := working.manifest
 	next.Format = manifestFormat
-	next.Sequence = held.manifest.Sequence + 1
+	next.Sequence = sequence
 	if !held.exists() {
 		next.Generation = rand.Text()
 	}
