@@ -1,10 +1,10 @@
 {
-  "official_types": 1870,
-  "bleephub_types": 1826,
-  "shared_types": 1819,
-  "official_fields": 8561,
-  "implemented_fields": 8403,
-  "signature_exact_fields": 8402,
+  "official_types": 1872,
+  "bleephub_types": 1832,
+  "shared_types": 1825,
+  "official_fields": 8569,
+  "implemented_fields": 8427,
+  "signature_exact_fields": 8426,
   "compatibility_gap_count": 9,
   "missing_types": [
     "AddCloseIssueReferencesInput",
@@ -33,10 +33,6 @@
     "OrganizationCopilotCodeReviewSettingsConflict",
     "PinnedIssueFieldOrder",
     "PinnedIssueFieldOrderField",
-    "PlanningStatus",
-    "PlanningStatusCategory",
-    "PlanningStatusConnection",
-    "PlanningStatusEdge",
     "PullRequestReviewThreadResolutionReason",
     "RemoveCloseIssueReferencesInput",
     "RemoveCloseIssueReferencesPayload",
@@ -103,8 +99,7 @@
       "copilotCodeReviewRunnerConfiguration",
       "copilotCodeReviewSettings",
       "issueFields",
-      "organizationCopilotCodeReviewPolicy",
-      "planningStatuses"
+      "organizationCopilotCodeReviewPolicy"
     ],
     "PullRequestParameters": [
       "requireExtraApprovalForUnattributedChanges"
@@ -126,7 +121,6 @@
     ],
     "Repository": [
       "pinnedIssueFields",
-      "planningStatuses",
       "repositoryCopilotCodeReviewSettings"
     ],
     "ResolveReviewThreadInput": [
@@ -138,8 +132,7 @@
     "User": [
       "issueFields",
       "issueTypes",
-      "pinnedIssueFields",
-      "planningStatuses"
+      "pinnedIssueFields"
     ]
   }
 }

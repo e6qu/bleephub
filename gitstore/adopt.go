@@ -283,7 +283,7 @@ func (s *Store) adoptedDraft(ctx context.Context, layout *oldLayout) (*repoState
 		return nil, nil, fmt.Errorf("%w: %w", ErrManifestFormat, err)
 	}
 	switch header.Format {
-	case manifestFormat:
+	case legacyManifestFormat, manifestFormat:
 		return nil, nil, ErrAlreadyAdopted
 	case 1:
 	default:
@@ -439,7 +439,7 @@ func (r *repository) packLooseObjects(ctx context.Context, keys []string) (*uplo
 		return nil, err
 	}
 	defer built.cleanup()
-	return r.uploadPack(ctx, built)
+	return r.uploadPackAt(ctx, built, 0)
 }
 
 // decodeLooseObject reads git's loose object format: a zlib stream of the type,

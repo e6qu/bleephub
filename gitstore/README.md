@@ -11,8 +11,8 @@ process, one repository and a local disk, and not safe for concurrent reads of a
 handle nobody has read yet. This one is a server's.
 
 A repository is `<prefix>/<owner>/<repo>/`: ordinary, self-contained git packs
-(`objects/pack/pack-<sha>.pack`), each beside one **sidecar**
-(`pack-<sha>.sidecar`) holding git's own index for it, its membership filter
+(`objects/pack/<instance>.pack`), each beside one **sidecar**
+(`<instance>.sidecar`) holding git's own index for it, its membership filter
 and a self-describing footer; and one small JSON object, **`manifest`**, that is
 the repository's only commit point. Every object is in a pack: nothing is
 written loose. The manifest names the live packs (with their
@@ -40,7 +40,7 @@ format and the argument.
 | **Ranged pack reads** | A pack is read through HTTP range requests, so resolving one object pulls a bounded extent, not a gigabyte pack. Concurrent fetches of one extent are one request. |
 | **Pack cache** | Packs are content-addressed and immutable, so fetched extents are cached on local disk and in memory with no invalidation protocol. |
 | **Membership index** | "Does the repository have this?" — which a fetch negotiation mostly asks about objects it does not — is answered from each pack's binary-fuse filter, without reading a pack index or asking the store. Answers are negative-only: a "maybe" always goes on to the exact lookup. A pack's index is read when a read first needs it. |
-| **Compaction, retirement, sweep** | Small packs are merged geometrically (as `git repack --geometric` does), committed by one swap that adds the new pack and retires the merged ones. Two compactions racing need no lock: the loser's change refuses and it deletes what it uploaded. A retired pack is deleted an hour after its retirement. Uploads and reference snapshots no manifest names are swept once they have lain there as long — packs by way of the retired list, because a pack's name is its content's digest and may be uploaded again. Nothing a manifest names is ever deleted. |
+| **Compaction, retirement, sweep** | Small packs are merged geometrically (as `git repack --geometric` does), committed by one swap that adds the new pack and retires the merged ones. Two compactions racing need no lock: the loser's change refuses and it deletes what it uploaded. A retired pack is deleted an hour after its retirement. A manifest epoch fences orphan uploads before reclamation. Every stored instance has unique keys. A reference snapshot is swept once its sequence is too old for publication and its grace has passed. |
 | **Outage behaviour** | Every store call runs under a timeout derived from the server's context and a circuit breaker whose open state is a transient error, never "not found", so an outage cannot be mistaken for a deleted ref. |
 
 The object store is reached only through [`objstore.Bucket`](objstore/objstore.go):
@@ -214,6 +214,11 @@ as well when `OBJSTORE_GCS_TEST_ENDPOINT` and `_BUCKET` are set. That is
 fake-gcs-server, which checks neither credentials nor signatures — so the test
 brings a throwaway key and a token endpoint of its own, and `gcsfake` remains
 the only place short of the service where a signed URL is verified.
+
+## Formal verification
+
+The [storage models and proofs](formal/README.md) cover pack and snapshot
+reclamation, the manifest rename fence, and request budgets.
 
 ## Measuring it
 

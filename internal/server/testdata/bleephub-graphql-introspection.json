@@ -11822,6 +11822,7 @@
       "kind": "ENUM",
       "enum_values": [
         "COMPLETED",
+        "DUPLICATE",
         "NOT_PLANNED",
         "REOPENED"
       ]
@@ -15146,6 +15147,12 @@
             "input": "SetOrganizationInteractionLimitInput!"
           }
         },
+        "setPullRequestStatus": {
+          "type": "SetPullRequestStatusPayload",
+          "args": {
+            "input": "SetPullRequestStatusInput!"
+          }
+        },
         "setRepositoryCustomPropertyValues": {
           "type": "SetRepositoryCustomPropertyValuesPayload",
           "args": {
@@ -15775,6 +15782,7 @@
         "PendingLabelSuggestion",
         "PendingTypeSuggestion",
         "PinnedEvent",
+        "PlanningStatus",
         "Project",
         "ProjectCard",
         "ProjectColumn",
@@ -18245,6 +18253,15 @@
         "pinnedItemsRemaining": {
           "type": "Int!"
         },
+        "planningStatuses": {
+          "type": "PlanningStatusConnection",
+          "args": {
+            "after": "String",
+            "before": "String",
+            "first": "Int",
+            "last": "Int"
+          }
+        },
         "project": {
           "type": "Project",
           "args": {
@@ -19949,6 +19966,68 @@
         },
         "node": {
           "type": "PinnedIssue"
+        }
+      }
+    },
+    "PlanningStatus": {
+      "kind": "OBJECT",
+      "fields": {
+        "category": {
+          "type": "PlanningStatusCategory!"
+        },
+        "id": {
+          "type": "ID!"
+        },
+        "name": {
+          "type": "String!"
+        }
+      },
+      "interfaces": [
+        "Node"
+      ]
+    },
+    "PlanningStatusCategory": {
+      "kind": "OBJECT",
+      "fields": {
+        "key": {
+          "type": "String!"
+        },
+        "name": {
+          "type": "String!"
+        },
+        "state": {
+          "type": "IssueState!"
+        },
+        "stateReason": {
+          "type": "IssueStateReason"
+        }
+      }
+    },
+    "PlanningStatusConnection": {
+      "kind": "OBJECT",
+      "fields": {
+        "edges": {
+          "type": "[PlanningStatusEdge]"
+        },
+        "nodes": {
+          "type": "[PlanningStatus]"
+        },
+        "pageInfo": {
+          "type": "PageInfo!"
+        },
+        "totalCount": {
+          "type": "Int!"
+        }
+      }
+    },
+    "PlanningStatusEdge": {
+      "kind": "OBJECT",
+      "fields": {
+        "cursor": {
+          "type": "String!"
+        },
+        "node": {
+          "type": "PlanningStatus"
         }
       }
     },
@@ -22729,6 +22808,9 @@
         "permalink": {
           "type": "URI!"
         },
+        "planningStatus": {
+          "type": "PlanningStatus"
+        },
         "potentialMergeCommit": {
           "type": "Commit"
         },
@@ -22933,6 +23015,9 @@
           "type": "Boolean!"
         },
         "viewerCanReopen": {
+          "type": "Boolean!"
+        },
+        "viewerCanSetPlanningStatus": {
           "type": "Boolean!"
         },
         "viewerCanSubscribe": {
@@ -27630,6 +27715,15 @@
         "planFeatures": {
           "type": "RepositoryPlanFeatures!"
         },
+        "planningStatuses": {
+          "type": "PlanningStatusConnection",
+          "args": {
+            "after": "String",
+            "before": "String",
+            "first": "Int",
+            "last": "Int"
+          }
+        },
         "primaryLanguage": {
           "type": "Language"
         },
@@ -30537,6 +30631,25 @@
         },
         "organization": {
           "type": "Organization"
+        }
+      }
+    },
+    "SetPullRequestStatusInput": {
+      "kind": "INPUT_OBJECT",
+      "input_fields": {
+        "clientMutationId": "String",
+        "pullRequestId": "ID!",
+        "statusId": "ID!"
+      }
+    },
+    "SetPullRequestStatusPayload": {
+      "kind": "OBJECT",
+      "fields": {
+        "clientMutationId": {
+          "type": "String"
+        },
+        "pullRequest": {
+          "type": "PullRequest"
         }
       }
     },
@@ -35935,6 +36048,15 @@
         },
         "pinnedItemsRemaining": {
           "type": "Int!"
+        },
+        "planningStatuses": {
+          "type": "PlanningStatusConnection",
+          "args": {
+            "after": "String",
+            "before": "String",
+            "first": "Int",
+            "last": "Int"
+          }
         },
         "project": {
           "type": "Project",

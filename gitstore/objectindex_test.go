@@ -86,7 +86,7 @@ func TestAPackWithoutAFilterCannotHideAnObject(t *testing.T) {
 		if !ok || pack.FilterBytes == 0 {
 			t.Fatalf("premise: pack %s has sidecar %v and a filter of %d bytes", pack.Name, ok, pack.FilterBytes)
 		}
-		stripped := encodeSidecar(sidecar[:pack.IndexBytes], nil, plumbing.NewHash(strings.TrimPrefix(pack.Name, "pack-")))
+		stripped := encodeSidecar(sidecar[:pack.IndexBytes], nil, plumbing.NewHash(strings.TrimPrefix(packContentName(pack.Name), "pack-")))
 		fake.Put(key, stripped)
 		stored.Packs[at].FilterBytes, stored.Packs[at].SidecarBytes = 0, int64(len(stripped))
 	}

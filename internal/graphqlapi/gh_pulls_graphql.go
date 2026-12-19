@@ -1604,18 +1604,22 @@ func (s *Resolver) addPullRequestFieldsToSchema(userType, issueType, milestoneTy
 				return nil, gqlMissingNodeType("PullRequest")
 			}
 
-			priorState := pr.State
+			closed := false
 			s.store.UpdatePullRequest(pr.ID, func(p *store.PullRequest) {
+				if p.State != "OPEN" {
+					return
+				}
 				p.State = "CLOSED"
-				now := time.Now()
+				now := s.store.CurrentTime()
 				p.ClosedAt = &now
+				closed = true
 			})
-			if priorState == "OPEN" {
+			if closed {
 				s.store.RecordPullRequestEvent(pr.RepoID, pr.ID, user.ID, "closed", "", 0)
 			}
 
 			updated := s.store.GetPullRequest(pr.ID)
-			s.emitPullRequestAction(updated, user, "closed", priorState == "OPEN")
+			s.emitPullRequestAction(updated, user, "closed", closed)
 			return map[string]interface{}{
 				"pullRequest": pullRequestToGQL(updated, s.store),
 			}, nil
@@ -1733,15 +1737,17 @@ func (s *Resolver) addPullRequestFieldsToSchema(userType, issueType, milestoneTy
 				return nil, gqlMissingNodeType("PullRequest")
 			}
 
-			if pr.State == "MERGED" {
+			var priorState string
+			s.store.UpdatePullRequest(pr.ID, func(p *store.PullRequest) {
+				priorState = p.State
+				if priorState == "CLOSED" {
+					p.State = "OPEN"
+					p.ClosedAt = nil
+				}
+			})
+			if priorState == "MERGED" {
 				return nil, fmt.Errorf("pull request is merged and cannot be reopened")
 			}
-
-			priorState := pr.State
-			s.store.UpdatePullRequest(pr.ID, func(p *store.PullRequest) {
-				p.State = "OPEN"
-				p.ClosedAt = nil
-			})
 			if priorState == "CLOSED" {
 				s.store.RecordPullRequestEvent(pr.RepoID, pr.ID, user.ID, "reopened", "", 0)
 			}
@@ -2339,7 +2345,21 @@ func (s *Resolver) addPullRequestFieldsToSchema(userType, issueType, milestoneTy
 			if before == nil {
 				return nil, gqlMissingNodeType("PullRequest")
 			}
+			state, _ := input["state"].(string)
+			var stateAction string
+			var merged bool
 			s.store.UpdatePullRequest(pr.ID, func(p *store.PullRequest) {
+				if state == "OPEN" && p.State == "MERGED" {
+					merged = true
+					return
+				}
+				switch {
+				case state == "CLOSED" && p.State == "OPEN":
+					now := s.store.CurrentTime()
+					p.State, p.ClosedAt, stateAction = "CLOSED", &now, "closed"
+				case state == "OPEN" && p.State == "CLOSED":
+					p.State, p.ClosedAt, stateAction = "OPEN", nil, "reopened"
+				}
 				if v, ok := input["title"].(string); ok {
 					p.Title = v
 				}
@@ -2348,6 +2368,9 @@ func (s *Resolver) addPullRequestFieldsToSchema(userType, issueType, milestoneTy
 				}
 				if v, ok := input["baseRefName"].(string); ok {
 					p.BaseRefName = v
+				}
+				if v, ok := input["maintainerCanModify"].(bool); ok {
+					p.MaintainerCanModify = v
 				}
 				if labelIDs != nil {
 					p.LabelIDs = *labelIDs
@@ -2359,6 +2382,9 @@ func (s *Resolver) addPullRequestFieldsToSchema(userType, issueType, milestoneTy
 					p.MilestoneID = *milestoneID
 				}
 			})
+			if merged {
+				return nil, fmt.Errorf("pull request is merged and cannot be reopened")
+			}
 
 			updated := s.store.GetPullRequest(pr.ID)
 			// The only route to a PR's assignees and milestone, so it owns the assigned/unassigned and milestoned/demilestoned actions.
@@ -2382,6 +2408,9 @@ func (s *Resolver) addPullRequestFieldsToSchema(userType, issueType, milestoneTy
 			user := s.ghUserFromContext(p.Context)
 			// Record retitle/retarget timeline events here as well as on REST PATCH, so history is client-independent.
 			if user != nil {
+				if stateAction != "" {
+					s.store.RecordPullRequestEvent(repo.ID, pr.ID, user.ID, stateAction, "", 0)
+				}
 				if change.TitleFrom != nil {
 					s.store.RecordIssueOrPREvent(repo.ID, updated.Number, user.ID, "renamed", map[string]interface{}{
 						"rename_from": *change.TitleFrom,
@@ -2395,6 +2424,7 @@ func (s *Resolver) addPullRequestFieldsToSchema(userType, issueType, milestoneTy
 					})
 				}
 			}
+			s.emitPullRequestAction(updated, user, stateAction, stateAction != "")
 			s.emitPullRequestChanges(repo, updated, user, change)
 			return map[string]interface{}{
 				"pullRequest": pullRequestToGQL(updated, s.store),
@@ -2780,6 +2810,7 @@ func pullRequestToGQL(pr *store.PullRequest, st *store.Store) map[string]interfa
 		"title":            pr.Title,
 		"body":             pr.Body,
 		"state":            pr.State,
+		"planningStatus":   pullRequestPlanningStatus(pr),
 		"isDraft":          pr.IsDraft,
 		"url":              url,
 		"resourcePath":     resourcePath,

@@ -211,6 +211,7 @@ func (t *pushTransaction) Commit(updates []ReferenceUpdate, atomic bool) ([]erro
 	if err != nil {
 		return nil, err
 	}
+	defer t.withdraw(uploaded)
 	results := make([]error, len(updates))
 	state, err := t.commits.commit(func(d *draft) error {
 		applied, refused := 0, 0
@@ -232,7 +233,6 @@ func (t *pushTransaction) Commit(updates []ReferenceUpdate, atomic bool) ([]erro
 		return nil
 	})
 	if errors.Is(err, errPushRefused) {
-		t.withdraw(uploaded)
 		for i := range results {
 			if results[i] == nil {
 				results[i] = ErrPushAborted
@@ -241,7 +241,6 @@ func (t *pushTransaction) Commit(updates []ReferenceUpdate, atomic bool) ([]erro
 		return results, nil
 	}
 	if err != nil {
-		t.withdraw(uploaded)
 		return nil, err
 	}
 	if len(uploaded) > 0 {

@@ -13,7 +13,6 @@ import (
 	"os/exec"
 	"path"
 	"path/filepath"
-	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -352,13 +351,17 @@ func TestRenameRepositoryMovesLiveObjectsToTheNewName(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	var wantNew []string
 	liveContents := make(map[string][]byte)
+	objectKind := func(key string) string {
+		if strings.HasPrefix(key, "objects/refs/") {
+			return "snapshot"
+		}
+		return path.Ext(key)
+	}
 	for _, key := range listS3RawKeys(t, objects, oldPrefix) {
 		relative := strings.TrimPrefix(key, oldPrefix)
-		wantNew = append(wantNew, newPrefix+relative)
 		if relative != "manifest" {
-			liveContents[relative] = getS3RawObject(t, objects, key)
+			liveContents[objectKind(relative)] = getS3RawObject(t, objects, key)
 		}
 	}
 	putS3RawObject(t, objects, oldPrefix+"objects/pack/unpublished.pack", []byte("unpublished"))
@@ -372,13 +375,19 @@ func TestRenameRepositoryMovesLiveObjectsToTheNewName(t *testing.T) {
 		t.Fatalf("old repo keys survived rename: %v", oldKeys)
 	}
 	newKeys := listS3RawKeys(t, objects, newPrefix)
-	if !slices.Equal(newKeys, wantNew) {
-		t.Fatalf("new repo keys = %v, want %v", newKeys, wantNew)
+	if len(newKeys) != 4 {
+		t.Fatalf("new repo keys = %v, want a manifest, snapshot, pack and sidecar", newKeys)
 	}
-	for relative, content := range liveContents {
-		if got := getS3RawObject(t, objects, newPrefix+relative); !bytes.Equal(got, content) {
+	for _, key := range newKeys {
+		relative := strings.TrimPrefix(key, newPrefix)
+		if relative == "manifest" {
+			continue
+		}
+		kind := objectKind(relative)
+		if content, ok := liveContents[kind]; !ok || !bytes.Equal(getS3RawObject(t, objects, key), content) {
 			t.Errorf("renamed object %s changed bytes", relative)
 		}
+		delete(liveContents, kind)
 	}
 	kept := listS3RawKeys(t, objects, "git/owner/other/")
 	if len(kept) != 1 || kept[0] != "git/owner/other/manifest" {

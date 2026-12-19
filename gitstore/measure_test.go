@@ -398,3 +398,35 @@ func clearPackCache(tb testing.TB, dir string) {
 	}
 	packCaches.Delete(dir)
 }
+
+// BenchmarkBulkReferenceChanges isolates the CPU cost before the manifest
+// and reference snapshot writes. Reverse order exercises the slice shifts
+// required when every update is applied separately.
+func BenchmarkBulkReferenceChanges(b *testing.B) {
+	const count = 20_000
+	refs := make([]*plumbing.Reference, count)
+	for i := range refs {
+		name := plumbing.NewTagReferenceName(fmt.Sprintf("release-%05d", count-i))
+		refs[i] = plumbing.NewHashReference(name, hashOf(i+1))
+	}
+	b.Run("grouped", func(b *testing.B) {
+		b.ReportAllocs()
+		for b.Loop() {
+			d := draft{}
+			if err := d.setAll(refs); err != nil {
+				b.Fatal(err)
+			}
+		}
+	})
+	b.Run("individual", func(b *testing.B) {
+		b.ReportAllocs()
+		for b.Loop() {
+			d := draft{}
+			for _, ref := range refs {
+				if err := d.set(ref); err != nil {
+					b.Fatal(err)
+				}
+			}
+		}
+	})
+}

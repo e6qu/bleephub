@@ -223,7 +223,8 @@ func (s *Store) forget(fullNames ...string) {
 //
 // The manifest names the live packs and reference snapshot to copy. Compaction
 // keeps them available for existing readers during its grace period. Publish
-// the destination manifest after the copies succeed.
+// the destination manifest after the copies succeed. The caller must reserve
+// newFull against concurrent creation, deletion and rename.
 func (s *Store) CopyRepository(oldFull, newFull string) error {
 	for _, fullName := range []string{oldFull, newFull} {
 		if err := ValidateRepoStorageFullName(fullName); err != nil {
@@ -244,25 +245,40 @@ func (s *Store) CopyRepository(oldFull, newFull string) error {
 	if oldPrefix == newPrefix {
 		return nil
 	}
+	if _, err := s.shared.head(ctx, newPrefix+manifestName); err == nil {
+		return fmt.Errorf("copy %s: destination %s exists: %w", oldFull, newFull, objstore.ErrConditionNotMet)
+	} else if !errors.Is(err, objstore.ErrNotFound) {
+		return err
+	}
 	source, err := decodeManifest(held)
 	if err != nil {
 		return err
+	}
+	snapshot := source.Refs.Snapshot
+	if snapshot != "" {
+		source.Refs.Snapshot, err = newRefSnapshotKey(source.Sequence)
+		if err != nil {
+			return err
+		}
 	}
 	// Server-side copies, as many at once as a fork's are: a repository of many
 	// packs is a round trip each, and a rename waited out every one of them.
 	var copies errgroup.Group
 	copies.SetLimit(copyPackParallelism)
-	for _, pack := range source.Packs {
+	for i, pack := range source.Packs {
+		name := newStoredPackName(pack.Name, 0)
 		for _, suffix := range packKeySuffixes {
-			key := path.Join("objects", "pack", pack.Name+suffix)
+			from := oldPrefix + path.Join("objects", "pack", pack.Name+suffix)
+			to := newPrefix + path.Join("objects", "pack", name+suffix)
 			copies.Go(func() error {
-				return s.shared.copyObject(ctx, oldPrefix+key, newPrefix+key)
+				return s.shared.copyObject(ctx, from, to)
 			})
 		}
+		source.Packs[i].Name = name
 	}
-	if key := source.Refs.Snapshot; key != "" {
+	if snapshot != "" {
 		copies.Go(func() error {
-			return s.shared.copyObject(ctx, oldPrefix+key, newPrefix+key)
+			return s.shared.copyObject(ctx, oldPrefix+snapshot, newPrefix+source.Refs.Snapshot)
 		})
 	}
 	for _, key := range []string{"config", "index", "shallow"} {
@@ -280,11 +296,13 @@ func (s *Store) CopyRepository(oldFull, newFull string) error {
 	source.Retired = nil
 	source.RenameTarget = ""
 	source.Generation = rand.Text()
+	source.Format = manifestFormat
+	source.PackEpoch = 0
 	held, err = source.encode()
 	if err != nil {
 		return err
 	}
-	if _, err := s.shared.put(ctx, storeWriteTimeout, newPrefix+manifestName, bytes.NewReader(held), int64(len(held)), objstore.Always); err != nil {
+	if _, err := s.shared.put(ctx, storeWriteTimeout, newPrefix+manifestName, bytes.NewReader(held), int64(len(held)), objstore.IfAbsent()); err != nil {
 		return err
 	}
 	s.forget(newFull)

@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+model_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$model_dir"
+jar="${1:?pass the path to tla2tools.jar}"
+scratch="$(mktemp -d)"
+trap 'rm -rf "$scratch"' EXIT
+
+run_model() {
+  local model="$1" config="$2" invariant="${3:-}" status=0
+  local output="$scratch/$config.log"
+  java -Xmx192m -XX:ActiveProcessorCount=1 -cp "$jar" tlc2.TLC -workers 1 \
+    -metadir "$scratch/$config" -config "$config.cfg" "$model.tla" >"$output" 2>&1 || status=$?
+  cat "$output"
+  if [[ -z "$invariant" ]]; then
+    [[ "$status" -eq 0 ]]
+    grep -Fq 'Model checking completed. No error has been found.' "$output"
+  else
+    [[ "$status" -eq 12 ]]
+    grep -Fq "Invariant $invariant is violated." "$output"
+  fi
+}
+
+run_model PackLifecycle PackLifecycleLegacy LivePacksExist
+run_model ReferenceSnapshot ReferenceSnapshotLegacy CurrentSnapshotExists
+run_model PackLifecycle PackLifecycle
+run_model ReferenceSnapshot ReferenceSnapshot
+run_model RenamePublication RenamePublication

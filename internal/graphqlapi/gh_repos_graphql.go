@@ -1297,6 +1297,7 @@ var graphqlMutationAuthz = map[string]mutationRule{
 	"submitPullRequestReview":       repoRule{scope: store.ScopePullRequests, level: mutationReadRepo, authorMayAct: true, target: mutationTargetReview("pullRequestReviewId")},
 	"dismissPullRequestReview":      repoRule{scope: store.ScopePullRequests, level: mutationPushRepo, target: mutationTargetReview("pullRequestReviewId")},
 	"closePullRequest":              repoRule{scope: store.ScopePullRequests, level: mutationPushRepo, authorMayAct: true, target: mutationTargetPullRequest("pullRequestId")},
+	"setPullRequestStatus":          repoRule{scope: store.ScopePullRequests, level: mutationPushRepo, authorMayAct: true, target: mutationTargetPullRequest("pullRequestId")},
 	"reopenPullRequest":             repoRule{scope: store.ScopePullRequests, level: mutationPushRepo, authorMayAct: true, target: mutationTargetPullRequest("pullRequestId")},
 	"updatePullRequest":             repoRule{scope: store.ScopePullRequests, level: mutationPushRepo, authorMayAct: true, target: mutationTargetPullRequest("pullRequestId")},
 	"markPullRequestReadyForReview": repoRule{scope: store.ScopePullRequests, level: mutationPushRepo, authorMayAct: true, target: mutationTargetPullRequest("pullRequestId")},

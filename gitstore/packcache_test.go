@@ -16,6 +16,28 @@ import (
 	gitStorage "github.com/go-git/go-git/v5/storage"
 )
 
+func TestOversizedPackPublicationKeepsCachedExtents(t *testing.T) {
+	fake := newFakeS3(t)
+	fake.opts.CacheBytes = 512
+	fake.opts.MemoryCacheBytes = 512
+	fake.opts.ChunkBytes = 256
+	stor := testPackedStorage(t, fake)
+	cache := stor.shared.packCache()
+	bucket := stor.shared.bucket.Name()
+	keep := bytes.Repeat([]byte("k"), int(fake.opts.ChunkBytes))
+	cache.store(bucket, "existing.pack", fake.opts.ChunkBytes, 0, keep)
+
+	body := bytes.Repeat([]byte("p"), 4096)
+	built := &builtPack{stagingDir: t.TempDir(), packFile: "staged.pack", packSize: int64(len(body))}
+	if err := os.WriteFile(filepath.Join(built.stagingDir, built.packFile), body, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	stor.seedPackCache(stor.manifests.extents("new.pack", built.packSize), built)
+	if got := cache.load(bucket, "existing.pack", fake.opts.ChunkBytes, 0); !bytes.Equal(got, keep) {
+		t.Fatalf("oversized publication evicted an existing extent (%d bytes)", len(got))
+	}
+}
+
 func TestStoredPackStreamsFromBucketAfterScratchLoss(t *testing.T) {
 	fake := newFakeS3(t)
 	scratch := t.TempDir()

@@ -159,9 +159,9 @@ func startPackIngest(spool *os.File, built *builtPack, publish func(*packIngest,
 // commitPack makes an uploaded pack live, and asks for a compaction if that
 // leaves the repository due one.
 func (r *repository) commitPack(uploaded *uploadedPack, source string) error {
+	defer r.manifests.withdraw(uploaded.stored.name)
 	state, err := r.commits.commit(func(d *draft) error { return d.addPack(uploaded.entry(source)) })
 	if err != nil {
-		r.manifests.withdraw(uploaded.stored.name)
 		return err
 	}
 	r.notePackWritten(len(state.packs))

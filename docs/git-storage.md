@@ -51,8 +51,8 @@ measured, what other systems do, and why this is the design that was chosen.
 ```
 <prefix>/<owner>/<repo>/
   manifest                          the only commit point (JSON)
-  objects/pack/pack-<sha>.pack      ordinary, self-contained git packs
-  objects/pack/pack-<sha>.sidecar   the pack's index, its membership filter, a footer
+  objects/pack/<instance>.pack      ordinary, self-contained Git packs
+  objects/pack/<instance>.sidecar   the pack's index, its membership filter, a footer
   objects/refs/<sequence>-<nonce>   reference snapshots the manifests have named
   config, shallow, index            git's small files, where a caller wrote them
   objects/bundle/…, and the like    auxiliary objects the server keeps beside them
@@ -71,12 +71,13 @@ packs are the repository is the **manifest** (`manifest.go`):
 
 ```json
 {
-  "format": 2,
+  "format": 3,
   "sequence": 42,
-  "packs": [{"name": "pack-<sha>", "bytes": 950611, "sidecar_bytes": 47792,
+  "pack_epoch": 7,
+  "packs": [{"name": "pack-<sha>-<epoch>-<nonce>", "bytes": 950611, "sidecar_bytes": 47792,
              "index_bytes": 45676, "filter_bytes": 2072,
              "objects": 1593, "source": "push", "added": "2026-09-21T10:00:00Z"}],
-  "retired": [{"name": "pack-<sha>", "retired": "2026-09-21T09:30:00Z", "orphan": false}],
+  "retired": [{"name": "pack-<sha>-<epoch>-<nonce>", "retired": "2026-09-21T09:30:00Z", "orphan": false}],
   "refs": {
     "snapshot": "objects/refs/0000000000000029-9f2c4e6a1b3d5f70",
     "changes": [{"name": "HEAD", "value": "ref: refs/heads/main"},
@@ -86,9 +87,11 @@ packs are the repository is the **manifest** (`manifest.go`):
 }
 ```
 
-- `format` is the only format the engine reads; any other number is an error,
-  for reads and writes alike. There is no migration code in the engine (see
-  *Upgrading a store written by an earlier bleephub*, below).
+- Format 3 assigns a fresh physical name to each upload or server-side copy.
+  The name contains the Git pack checksum, the upload epoch, and a random
+  suffix. The checksum and pack bytes retain their Git format.
+- `pack_epoch` fences uploads before their keys can be reclaimed. A delayed
+  writer may reuse already-live identical content or stage a fresh upload.
 - `sequence` increases by one with every successful swap.
 - `packs` are the live packs, with the sizes that let a reader address a pack,
   and the index and filter within its sidecar, by extent without asking the
@@ -233,24 +236,22 @@ nothing is arbitrated by a lock.
   in the repository's size. A compaction commits by ONE swap that adds the new
   pack and retires the ones it merged. Two compactions racing need no lock: the loser's mutation finds
   the packs it merged no longer live, refuses, and the loser deletes the pack it
-  uploaded (unless it is the winner's pack, byte for byte and so name for name).
-  The same run sweeps: retired packs are deleted a grace period (an hour) after
-  their retirement, keys first and manifest entry after; reference snapshots no
-  manifest names are deleted once they have lain there a grace period; and
-  uploaded packs no manifest names, as old, are entered in `retired` as orphans
-  and deleted a grace period after *that*. The detour matters because pack names
-  are digests of their contents — a push that was refused and is made again
-  uploads the same name — so an orphan is deleted only once the manifest has
-  said, for a whole grace period, that it is going to be; a commit that wants
-  the name back in the first half of that period takes it back, and after that
-  is refused. Nothing a manifest names, live or retired within grace, is ever
-  deleted. The engine asks for a compaction when a write leaves the repository
+  uploaded under its own immutable keys.
+  Retired packs retain their grace period. Before an orphan can be reclaimed,
+  a manifest CAS records its retirement and advances the epoch, so a writer
+  holding that upload can no longer publish it after the tombstone is gone.
+  A delayed delete still targets the same physical instance. An unused
+  reference snapshot is eligible after grace once the manifest sequence has
+  reached or passed the sequence in the snapshot key.
+  The engine asks for a compaction when a write leaves the repository
   more than `Options.CompactAfterPacks` (eight) live packs, and the server runs
   it in the background; the library owns no goroutines. The listing a compaction
   opens with is the only one the engine takes, and only for the sweep.
-- **Copy, rename, delete** (`store.go`, `copy.go`) — a rename reads the
-  manifest first, copies every other key, and writes the manifest last, so the
-  copy names only what the listing showed and becomes a repository in one step.
+- **Copy, rename, delete** (`store.go`, `copy.go`) — a rename fences writes at
+  the source, copies each live pack pair and current reference snapshot under
+  fresh destination keys, then creates the destination manifest conditionally.
+  The application reserves the destination namespace, changes its routing
+  after the copy completes and removes the old prefix after routing changes.
   Taking in another repository's objects — a fork, a pull request from a fork
   merged into its parent, a branch updated from its parent —
   (`gitstore.CopyObjects`) copies the source's packs and sidecars server-side
@@ -417,6 +418,11 @@ to share for git:
 
 ## Upgrading a store written by an earlier bleephub
 
+Format 2 manifests and their pack keys remain readable. The next ordinary
+manifest commit writes format 3. Upgrade all replicas sharing a bucket before
+resuming writes. Existing pack bytes and sidecars stay
+in place until normal compaction retires them.
+
 Two earlier layouts are not read. Before the manifest, a repository in the
 bucket kept every reference as an object of its own (`refs/**`, `HEAD`, a
 read-only `packed-refs`) and said which packs were live by which keys lay beside
@@ -436,7 +442,7 @@ are those with a `.pack` and an `.idx` and no `.superseded` marker, superseded
 ones become `retired` at their marker's time, references come from `refs/**`,
 `HEAD` and `packed-refs` with git's precedence — writes each live pack's sidecar
 from its `.idx` and `.bfilter`, packs every loose object into one pack, and
-writes the format-2 manifest on the condition that the manifest is still the one
+writes the current manifest on the condition that the manifest is still the one
 it read (`IfVersion`), or that there is none (`IfAbsent`). It refuses a
 repository already in the current layout, reports what it did for each, handles
 submodule repositories, and deletes nothing. `bleephub adopt -remove-old-layout`

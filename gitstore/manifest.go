@@ -3,10 +3,14 @@ package gitstore
 import (
 	"bufio"
 	"bytes"
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -39,11 +43,10 @@ import (
 const (
 	// manifestName is the manifest's key within the repository.
 	manifestName = "manifest"
-	// manifestFormat is the only format this engine reads or writes. Format 1
-	// kept a pack's index and filter as objects of their own, and objects written
-	// through the API loose beside the packs; Adopt converts a repository
-	// written that way.
-	manifestFormat = 2
+	// Format 3 gives each upload its own keys and fences orphan collection.
+	// Format 2 remains readable and upgrades on the first manifest write.
+	manifestFormat       = 3
+	legacyManifestFormat = 2
 	// refSnapshotDirectory holds the reference snapshots. It is under objects/ so
 	// that the one listing a compaction takes shows the snapshots no manifest
 	// names any more beside the packs of which that is true.
@@ -94,6 +97,7 @@ type manifest struct {
 	// its old token back.
 	Sequence     uint64         `json:"sequence"`
 	Generation   string         `json:"generation,omitempty"`
+	PackEpoch    uint64         `json:"pack_epoch,omitempty"`
 	RenameTarget string         `json:"rename_target,omitempty"`
 	Packs        []manifestPack `json:"packs"`
 	Retired      []retiredPack  `json:"retired"`
@@ -150,11 +154,11 @@ func decodeManifest(data []byte) (*manifest, error) {
 	if err := json.Unmarshal(data, &header); err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrManifestFormat, err)
 	}
-	if header.Format > 0 && header.Format < manifestFormat {
-		return nil, fmt.Errorf("%w: format %d, and this engine reads format %d only", ErrManifestOutdated, header.Format, manifestFormat)
+	if header.Format == 1 {
+		return nil, fmt.Errorf("%w: format %d", ErrManifestOutdated, header.Format)
 	}
-	if header.Format != manifestFormat {
-		return nil, fmt.Errorf("%w: format %d, and this engine reads format %d only", ErrManifestFormat, header.Format, manifestFormat)
+	if header.Format != manifestFormat && header.Format != legacyManifestFormat {
+		return nil, fmt.Errorf("%w: format %d", ErrManifestFormat, header.Format)
 	}
 	decoded := &manifest{}
 	decoder := json.NewDecoder(bytes.NewReader(data))
@@ -163,14 +167,14 @@ func decodeManifest(data []byte) (*manifest, error) {
 		return nil, fmt.Errorf("%w: %w", ErrManifestFormat, err)
 	}
 	for _, pack := range decoded.Packs {
-		if !validPackName(pack.Name) || pack.Bytes <= 0 || pack.IndexBytes <= 0 || pack.FilterBytes < 0 ||
+		if !validStoredPackName(pack.Name) || pack.Bytes <= 0 || pack.IndexBytes <= 0 || pack.FilterBytes < 0 ||
 			pack.SidecarBytes != sidecarBytes(pack.IndexBytes, pack.FilterBytes) {
 			return nil, fmt.Errorf("%w: live pack %q of %d bytes, sidecar %d holding index %d and filter %d",
 				ErrManifestFormat, pack.Name, pack.Bytes, pack.SidecarBytes, pack.IndexBytes, pack.FilterBytes)
 		}
 	}
 	for _, pack := range decoded.Retired {
-		if !validPackName(pack.Name) {
+		if !validStoredPackName(pack.Name) {
 			return nil, fmt.Errorf("%w: retired pack %q", ErrManifestFormat, pack.Name)
 		}
 	}
@@ -183,6 +187,36 @@ func decodeManifest(data []byte) (*manifest, error) {
 		}
 	}
 	return decoded, nil
+}
+
+func newStoredPackName(content string, epoch uint64) string {
+	return fmt.Sprintf("%s-%016x-%s", packContentName(content), epoch, rand.Text())
+}
+
+func packContentName(name string) string {
+	return name[:min(len(name), len("pack-")+40)]
+}
+
+// packInstanceEpoch parses a format-3 physical name. The fixed alphabet keeps
+// names safe as path components, and the nonce keeps a delayed DELETE tied to
+// one upload even if the same bytes are uploaded again after reclamation.
+func packInstanceEpoch(name string) (uint64, bool) {
+	const baseLength = len("pack-") + 40
+	if len(name) != baseLength+1+16+1+26 || name[baseLength] != '-' || name[baseLength+17] != '-' || !validPackName(name[:baseLength]) {
+		return 0, false
+	}
+	for _, r := range name[baseLength+18:] {
+		if (r < 'A' || r > 'Z') && (r < '2' || r > '7') {
+			return 0, false
+		}
+	}
+	epoch, err := strconv.ParseUint(name[baseLength+1:baseLength+17], 16, 64)
+	return epoch, err == nil
+}
+
+func validStoredPackName(name string) bool {
+	_, instance := packInstanceEpoch(name)
+	return instance || validPackName(name)
 }
 
 // encode writes the manifest as JSON. A list that holds nothing is written as
@@ -257,6 +291,23 @@ func validRefSnapshotKey(key string) bool {
 		}
 	}
 	return true
+}
+
+func newRefSnapshotKey(sequence uint64) (string, error) {
+	nonce := make([]byte, 8)
+	if _, err := rand.Read(nonce); err != nil {
+		return "", fmt.Errorf("name a reference snapshot: %w", err)
+	}
+	return fmt.Sprintf("%s%016x-%s", refSnapshotDirectory, sequence, hex.EncodeToString(nonce)), nil
+}
+
+func refSnapshotSequence(key string) (uint64, bool) {
+	name, ok := strings.CutPrefix(key, refSnapshotDirectory)
+	if !ok || len(name) != 33 || name[16] != '-' || !validRefSnapshotKey(key) {
+		return 0, false
+	}
+	sequence, err := strconv.ParseUint(name[:16], 16, 64)
+	return sequence, err == nil
 }
 
 // refSnapshot is a parsed snapshot object: every reference the repository had
@@ -401,14 +452,42 @@ func (d *draft) putChange(change refChange) {
 
 // set writes a reference into the draft.
 func (d *draft) set(ref *plumbing.Reference) error {
-	if err := checkSafeRefName(ref.Name()); err != nil {
-		return err
-	}
-	value, err := referenceValue(ref)
+	change, err := changeForReference(ref)
 	if err != nil {
 		return err
 	}
-	d.putChange(refChange{Name: ref.Name().String(), Value: value})
+	d.putChange(change)
+	return nil
+}
+
+func changeForReference(ref *plumbing.Reference) (refChange, error) {
+	if err := checkSafeRefName(ref.Name()); err != nil {
+		return refChange{}, err
+	}
+	value, err := referenceValue(ref)
+	return refChange{Name: ref.Name().String(), Value: value}, err
+}
+
+// setAll sorts once and keeps the last update for each name, including any
+// changes already on the draft. Large ref batches avoid repeated slice shifts.
+func (d *draft) setAll(refs []*plumbing.Reference) error {
+	changes := slices.Grow(d.manifest.Refs.Changes, len(refs))
+	for _, ref := range refs {
+		change, err := changeForReference(ref)
+		if err != nil {
+			return err
+		}
+		changes = append(changes, change)
+	}
+	slices.SortStableFunc(changes, func(a, b refChange) int { return strings.Compare(a.Name, b.Name) })
+	unique := changes[:0]
+	for i, change := range changes {
+		if i+1 == len(changes) || changes[i+1].Name != change.Name {
+			unique = append(unique, change)
+		}
+	}
+	clear(changes[len(unique):])
+	d.manifest.Refs.Changes = unique
 	return nil
 }
 
@@ -444,32 +523,19 @@ func (d *draft) retiredIndex(name string) int {
 	return -1
 }
 
-// errPackBeingSwept refuses the addition of a pack whose name the manifest has
-// listed as an orphan for so long that a sweep may be deleting its keys. Pack
-// names are digests of their contents, so this is someone pushing, byte for
-// byte, a pack that was uploaded and never committed more than a grace period
-// ago; the push is refused rather than let it name keys that are about to go.
-var errPackBeingSwept = errors.New("gitstore: a pack of this name is being swept as an orphan; push again once it has gone")
+var errPackBeingSwept = errors.New("gitstore: pack publication crossed a cleanup fence; retry the operation")
 
-// addPack makes a pack live. A pack that is live already is left as it is. One a
-// compaction retired is not brought back: a retired pack's objects are all in
-// the pack that replaced it, so the repository already holds what is being
-// added. One retired as an orphan holds objects that may be nowhere else, and is
-// brought back if its retirement is young enough that no sweep can be deleting
-// it — a sweep deletes only what has been retired a whole grace period.
+// addPack publishes a fresh instance, or reuses identical live content. The
+// epoch check survives removal of the retirement entry after deletion.
 func (d *draft) addPack(pack manifestPack) error {
-	if d.livePack(pack.Name) {
-		return nil
-	}
-	if at := d.retiredIndex(pack.Name); at >= 0 {
-		retired := d.manifest.Retired[at]
-		if !retired.Orphan {
+	content := packContentName(pack.Name)
+	for _, live := range d.manifest.Packs {
+		if packContentName(live.Name) == content {
 			return nil
 		}
-		if d.now.Sub(retired.Retired) >= retiredPackGrace/2 {
-			return fmt.Errorf("%w: %s", errPackBeingSwept, pack.Name)
-		}
-		d.manifest.Retired = append(d.manifest.Retired[:at], d.manifest.Retired[at+1:]...)
+	}
+	if epoch, valid := packInstanceEpoch(pack.Name); !valid || epoch != d.manifest.PackEpoch || d.retiredIndex(pack.Name) >= 0 {
+		return fmt.Errorf("%w: %s", errPackBeingSwept, pack.Name)
 	}
 	pack.Added = d.now.UTC()
 	d.manifest.Packs = append(d.manifest.Packs, pack)

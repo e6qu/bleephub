@@ -731,6 +731,13 @@ var gqlMutationCases = []gqlMutationCase{
 		},
 	},
 	{
+		name: "setPullRequestStatus",
+		doc:  `mutation($input:SetPullRequestStatusInput!){setPullRequestStatus(input:$input){pullRequest{state}}}`,
+		input: func(f *gqlAuthzFixture) map[string]interface{} {
+			return map[string]interface{}{"pullRequestId": f.pr.NodeID, "statusId": "PS_5"}
+		},
+	},
+	{
 		name: "reopenPullRequest",
 		doc:  `mutation($input:ReopenPullRequestInput!){reopenPullRequest(input:$input){pullRequest{state}}}`,
 		input: func(f *gqlAuthzFixture) map[string]interface{} {

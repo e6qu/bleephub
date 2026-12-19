@@ -99,7 +99,7 @@ func (s *Server) handleCreateIssue(w http.ResponseWriter, r *http.Request) {
 			store.WriteGHValidationError(w, "Issue", "status", "invalid")
 			return
 		}
-		if state, _ := status.issueState(); state != "open" {
+		if state, _ := status.IssueState(); state != "open" {
 			store.WriteGHValidationError(w, "Issue", "status", "invalid")
 			return
 		}
@@ -1546,7 +1546,7 @@ func issueToJSON(issue *store.Issue, st *store.Store, baseURL, repoFullName stri
 	rawState := issue.State
 	// StateReason is stored upper-case (GraphQL form); REST is lower-case (PAR-010).
 	stateReason := strings.ToLower(issue.StateReason)
-	var status *planningStatus
+	var status *store.PlanningStatus
 	if repo != nil && repo.HasIssues {
 		status = issuePlanningStatus(issue)
 	}

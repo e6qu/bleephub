@@ -3750,6 +3750,10 @@ func (r *Registry) definePullRequest() {
 				Type:        graphql.NewNonNull(r.t("URI")),
 				Description: "The permalink to the pull request.",
 			},
+			"planningStatus": {
+				Type:        r.t("PlanningStatus"),
+				Description: "The assigned planning status of this pull request, or null when it has none.\nPlanning statuses are in public preview and subject to change.",
+			},
 			"potentialMergeCommit": {
 				Type:        r.t("Commit"),
 				Description: "The commit that GitHub automatically generated to test if this pull request\ncould be merged. This field will not return a value if the pull request is\nmerged, or if the test merge commit is still being generated. See the\n`mergeable` field for more details on the mergeability of the pull request.",
@@ -4219,6 +4223,10 @@ func (r *Registry) definePullRequest() {
 			"viewerCanReopen": {
 				Type:        graphql.NewNonNull(r.t("Boolean")),
 				Description: "Indicates if the object can be reopened by the viewer.",
+			},
+			"viewerCanSetPlanningStatus": {
+				Type:        graphql.NewNonNull(r.t("Boolean")),
+				Description: "Whether the viewer can set this pull request's planning status.",
 			},
 			"viewerCanSubscribe": {
 				Type:        graphql.NewNonNull(r.t("Boolean")),

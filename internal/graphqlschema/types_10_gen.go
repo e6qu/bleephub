@@ -3458,7 +3458,7 @@ func (r *Registry) defineRepository() {
 			},
 			"planningStatuses": {
 				Type:        r.t("PlanningStatusConnection"),
-				Description: "The planning statuses issues in this repository can be in, or null when issue\nstatuses aren't available for this repository or viewer. Planning statuses are\nreturned in display order. Issue statuses are in public preview and subject to\nchange. They're rolling out gradually, so they might not be available in your\nrepositories yet.",
+				Description: "The planning statuses issues in this repository can be in. Planning statuses\nare returned in display order. Issue statuses are in public preview and\nsubject to change.",
 				Args: graphql.FieldConfigArgument{
 					"after": {
 						Type:        r.t("String"),
