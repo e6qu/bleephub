@@ -1,11 +1,25 @@
 import StorageSafety
 
--- Keep the required statements independent of their implementations so a
--- proof cannot pass the audit by changing a theorem to an easier claim.
-example (state : StorageSafety.State) (events : List StorageSafety.Event)
+private theorem prefixRetainsArtifacts (events : List StorageSafety.Event) (n : Nat)
+    (state : StorageSafety.State) (intact : StorageSafety.IntactPrefixes state events) :
+    let afterPrefix := (events.take n).foldl StorageSafety.apply state
+    ∀ key ∈ afterPrefix.required, key ∈ afterPrefix.present := by
+  induction events generalizing n state with
+  | nil => simpa [StorageSafety.IntactPrefixes, StorageSafety.Intact] using intact
+  | cons event rest ih =>
+    cases n with
+    | zero =>
+      have here : StorageSafety.Intact state := intact.1
+      simpa [StorageSafety.Intact] using here
+    | succ n =>
+      simpa [List.take, List.foldl] using ih n (StorageSafety.apply state event) intact.2
+
+-- State the public contract using arbitrary prefixes and direct membership.
+example (state : StorageSafety.State) (events : List StorageSafety.Event) (n : Nat)
     (accepted : StorageSafety.verify state events = .ok ()) :
-    StorageSafety.IntactPrefixes state events :=
-  StorageSafety.verifySound state events accepted
+    let afterPrefix := (events.take n).foldl StorageSafety.apply state
+    ∀ key ∈ afterPrefix.required, key ∈ afterPrefix.present :=
+  prefixRetainsArtifacts events n state (StorageSafety.verifySound state events accepted)
 
 example (sequence observed current : Nat) (eligible : sequence ≤ observed)
     (later : observed ≤ current) : sequence ≠ current + 1 :=
