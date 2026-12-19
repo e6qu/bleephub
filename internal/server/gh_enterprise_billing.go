@@ -160,8 +160,9 @@ func (s *Server) validateEnterpriseBudget(w http.ResponseWriter, budget *store.O
 	case "cost_center", "multi_user_cost_center":
 		s.store.Mu.RLock()
 		center := s.store.EnterpriseSettings.EnterpriseCostCenters[budget.BudgetEntityName]
+		active := center != nil && center.State == "active"
 		s.store.Mu.RUnlock()
-		if center == nil || center.State != "active" {
+		if !active {
 			store.WriteGHValidationError(w, "Budget", "budget_entity_name", "invalid")
 			return false
 		}
