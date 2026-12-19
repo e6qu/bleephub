@@ -141,6 +141,7 @@ func (r *repository) commit(mutate mutation) (*repoState, error) {
 	if batch == nil {
 		return r.commits.commit(mutate)
 	}
+	defer r.manifests.withdraw(batch.uploaded.stored.name)
 	state, err := r.commits.commit(func(d *draft) error {
 		if err := d.addPack(batch.uploaded.entry(packSourceWrite)); err != nil {
 			return err
@@ -148,7 +149,6 @@ func (r *repository) commit(mutate mutation) (*repoState, error) {
 		return mutate(d)
 	})
 	if err != nil {
-		r.manifests.withdraw(batch.uploaded.stored.name)
 		return nil, err
 	}
 	r.pending.packed(batch.objects)
@@ -167,9 +167,9 @@ func (r *repository) FlushObjects() error {
 	if err != nil || batch == nil {
 		return err
 	}
+	defer r.manifests.withdraw(batch.uploaded.stored.name)
 	state, err := r.commits.commit(func(d *draft) error { return d.addPack(batch.uploaded.entry(packSourceWrite)) })
 	if err != nil {
-		r.manifests.withdraw(batch.uploaded.stored.name)
 		return err
 	}
 	r.pending.packed(batch.objects)

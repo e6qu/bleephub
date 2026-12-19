@@ -2,9 +2,9 @@
 # Refresh GitHub's official public GraphQL schema behind an explicit digest pin.
 set -euo pipefail
 
-PIN_SHA256="a316aa7571df9c4e455e18a3d9c985f105e3ca674074b16634aac57be64bb18a"
+PIN_SHA256="eaa0503910c1b5f7e03eae4cd0835d5e3c11fb7b27feebd04285ec365e634992"
 # Cached docs edges can still serve the previous reviewed schema during rollout.
-ROLLOUT_SHA256="2ac035457a29da13138c5172e38f66d8ab23b24170de7d8584dc7cb9af88d831"
+ROLLOUT_SHA256="a316aa7571df9c4e455e18a3d9c985f105e3ca674074b16634aac57be64bb18a"
 SOURCE_URL="https://docs.github.com/public/fpt/schema.docs.graphql"
 
 usage() {

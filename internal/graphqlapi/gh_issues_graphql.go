@@ -16,7 +16,7 @@ func (s *Resolver) addIssueFieldsToSchema(userType, repoType, mutationType, quer
 	dateTime := s.graphQLStringScalar("DateTime")
 	uri := s.graphQLStringScalar("URI")
 	lockReasonEnum := s.graphQLEnum("LockReason", "OFF_TOPIC", "RESOLVED", "SPAM", "TOO_HEATED")
-	issueStateReasonEnum := s.graphQLEnum("IssueStateReason", "COMPLETED", "NOT_PLANNED", "REOPENED")
+	issueStateReasonEnum := s.graphQLEnum("IssueStateReason", "COMPLETED", "DUPLICATE", "NOT_PLANNED", "REOPENED")
 	issueStateEnum := s.sharedEnum("IssueState", "OPEN", "CLOSED")
 	issueClosedStateReasonEnum := graphql.NewEnum(graphql.EnumConfig{
 		Name: "IssueClosedStateReason",

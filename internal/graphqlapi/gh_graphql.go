@@ -279,6 +279,7 @@ func (s *Resolver) initGraphQLSchema() {
 
 	pullRequestType := s.addPullRequestFieldsToSchema(userType, issueType, milestoneType, repoType, mutationType, queryType, nodeInterface)
 	nodeTypes["PullRequest"] = pullRequestType
+	s.addPlanningStatusFields(userType, orgType, repoType, pullRequestType, mutationType, nodeInterface, nodeTypes)
 	s.addNodeFieldsToSchema(queryType, nodeInterface)
 
 	s.addDiscussionFieldsToSchema(userType, repoType, mutationType)
@@ -453,6 +454,9 @@ func (s *Resolver) addNodeFieldsToSchema(queryType *graphql.Object, nodeInterfac
 }
 
 func (s *Resolver) graphQLNodeByID(ctx context.Context, nodeID string) interface{} {
+	if status, ok := planningStatusByNodeID(nodeID); ok {
+		return planningStatusToGQL(status)
+	}
 	if field := s.projectV2FieldNodeByID(ctx, nodeID); field != nil {
 		return field
 	}

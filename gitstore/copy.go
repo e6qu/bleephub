@@ -11,8 +11,8 @@ import (
 
 // Copying every object of one repository into another — a fork, a pull request
 // from a fork merged into its parent, a branch updated from its parent — is
-// what the store's packs make cheap: they are named by their contents, so a
-// repository's objects are copied by copying its packs and sidecars as the
+// what the store's packs make cheap: a repository's objects are copied by
+// copying its packs and sidecars as the
 // store holds them, under the other repository's prefix, and naming them in
 // one swap of its manifest. Nothing is decoded, re-encoded or downloaded, and
 // a pack the destination already holds is not copied again. On the
@@ -72,14 +72,22 @@ func (r *repository) CopyObjectsFrom(src gitStorage.Storer) error {
 	var copies errgroup.Group
 	copies.SetLimit(copyPackParallelism)
 	ctx := r.shared.baseContext()
+	known := make(map[string]bool, len(held.packs))
+	for _, pack := range held.packs {
+		known[packContentName(pack.name)] = true
+	}
 	for _, pack := range source.manifest.Packs {
-		if held.pack(pack.Name) != nil {
+		content := packContentName(pack.Name)
+		if known[content] {
 			continue
 		}
+		known[content] = true
+		name := newStoredPackName(content, held.manifest.PackEpoch)
 		for _, suffix := range packKeySuffixes {
-			from, to := from.manifests.extents(pack.Name+suffix, 0).key, r.manifests.extents(pack.Name+suffix, 0).key
+			from, to := from.manifests.extents(pack.Name+suffix, 0).key, r.manifests.extents(name+suffix, 0).key
 			copies.Go(func() error { return r.shared.copyObject(ctx, from, to) })
 		}
+		pack.Name = name
 		pack.Source = packSourceCopy
 		copied = append(copied, pack)
 	}
@@ -173,12 +181,7 @@ func (r *repository) SetReferences(refs []*plumbing.Reference) error {
 		return nil
 	}
 	_, err := r.commit(func(d *draft) error {
-		for _, ref := range refs {
-			if err := d.set(ref); err != nil {
-				return err
-			}
-		}
-		return nil
+		return d.setAll(refs)
 	})
 	return err
 }

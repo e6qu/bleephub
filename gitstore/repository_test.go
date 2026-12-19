@@ -165,7 +165,13 @@ func TestTheBucketHoldsGitsOwnObjects(t *testing.T) {
 		if err != nil {
 			t.Fatalf("sidecar %s: %v", key, err)
 		}
-		index := filepath.Join(out, filepath.FromSlash(strings.TrimPrefix(name, "prefix/"+written+"/")+".idx"))
+		dir := filepath.Join(out, "objects", "pack")
+		instance := filepath.Base(name)
+		content := packContentName(instance)
+		if err := os.Rename(filepath.Join(dir, instance+".pack"), filepath.Join(dir, content+".pack")); err != nil {
+			t.Fatal(err)
+		}
+		index := filepath.Join(dir, content+".idx")
 		if err := os.WriteFile(index, sidecar[:footer.indexBytes], 0o600); err != nil {
 			t.Fatalf("write %s: %v", index, err)
 		}

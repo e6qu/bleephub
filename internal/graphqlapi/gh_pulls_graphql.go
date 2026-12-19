@@ -2780,6 +2780,7 @@ func pullRequestToGQL(pr *store.PullRequest, st *store.Store) map[string]interfa
 		"title":            pr.Title,
 		"body":             pr.Body,
 		"state":            pr.State,
+		"planningStatus":   pullRequestPlanningStatus(pr),
 		"isDraft":          pr.IsDraft,
 		"url":              url,
 		"resourcePath":     resourcePath,

@@ -30,6 +30,7 @@ type PullRequest struct {
 	Title                   string
 	Body                    string
 	State                   string // "OPEN", "CLOSED", "MERGED"
+	PlanningStatusID        int    `json:"planning_status_id,omitempty"`
 	IsDraft                 bool
 	HeadRefName             string // source branch name
 	HeadRepoID              int    // source repository; zero on legacy rows means RepoID

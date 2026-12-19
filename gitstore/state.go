@@ -286,12 +286,25 @@ func (m *manifestStore) build(decoded *manifest, version objstore.Version, at ti
 	if !m.generation.CompareAndSwap(nil, &decoded.Generation) && *m.generation.Load() != decoded.Generation {
 		return nil, errRepositoryReplaced
 	}
+	if previous != nil && slices.Equal(previous.manifest.Packs, decoded.Packs) {
+		state.packs = previous.packs
+		return state, nil
+	}
+	var previousByName map[string]*storedPack
+	if previous != nil && len(previous.packs) > defaultCompactAfterPacks {
+		previousByName = make(map[string]*storedPack, len(previous.packs))
+		for _, pack := range previous.packs {
+			previousByName[pack.name] = pack
+		}
+	}
 
 	m.publishedMu.Lock()
 	defer m.publishedMu.Unlock()
 	for _, pack := range decoded.Packs {
 		var stored *storedPack
-		if previous != nil {
+		if previousByName != nil {
+			stored = previousByName[pack.Name]
+		} else if previous != nil {
 			stored = previous.pack(pack.Name)
 		}
 		if stored == nil {

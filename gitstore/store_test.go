@@ -278,8 +278,8 @@ func TestCopyingARepositoryCopiesItsObjectsAtOnce(t *testing.T) {
 	holding, holds := 0, 0
 	reached := make(chan struct{})
 	var once sync.Once
-	fake.SetOnRequest(func(_, key string) {
-		if !strings.Contains(key, "octocat/destination/") {
+	fake.SetOnRequest(func(method, key string) {
+		if method != "PUT" || !strings.Contains(key, "octocat/destination/") {
 			return
 		}
 		mu.Lock()

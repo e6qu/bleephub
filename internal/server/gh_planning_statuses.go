@@ -7,24 +7,6 @@ import (
 	"github.com/e6qu/bleephub/internal/store"
 )
 
-// GitHub defines stable status IDs and a fixed display order shared by all
-// repositories that accept issues.
-type planningStatus struct {
-	ID       int    `json:"id"`
-	Name     string `json:"name"`
-	Category string `json:"category"`
-}
-
-var issuePlanningStatuses = [...]planningStatus{
-	{ID: 2, Name: "Backlog", Category: "backlog"},
-	{ID: 3, Name: "Todo", Category: "planned"},
-	{ID: 4, Name: "In progress", Category: "started"},
-	{ID: 8, Name: "In review", Category: "started"},
-	{ID: 5, Name: "Done", Category: "completed"},
-	{ID: 6, Name: "Not planned", Category: "not_planned"},
-	{ID: 7, Name: "Duplicate", Category: "duplicate"},
-}
-
 func (s *Server) handleListPlanningStatuses(w http.ResponseWriter, r *http.Request) {
 	repo := s.lookupReadableRepoFromPath(w, r)
 	if repo == nil {
@@ -34,11 +16,11 @@ func (s *Server) handleListPlanningStatuses(w http.ResponseWriter, r *http.Reque
 		writeGHError(w, http.StatusNotFound, "Not Found")
 		return
 	}
-	writeJSON(w, http.StatusOK, issuePlanningStatuses[:])
+	writeJSON(w, http.StatusOK, store.PlanningStatuses[:])
 }
 
-func planningStatusByName(name string) *planningStatus {
-	for _, status := range issuePlanningStatuses {
+func planningStatusByName(name string) *store.PlanningStatus {
+	for _, status := range store.PlanningStatuses {
 		if strings.EqualFold(status.Name, name) {
 			return &status
 		}
@@ -46,20 +28,7 @@ func planningStatusByName(name string) *planningStatus {
 	return nil
 }
 
-func (status *planningStatus) issueState() (state, reason string) {
-	switch status.Category {
-	case "completed":
-		return "closed", "completed"
-	case "not_planned":
-		return "closed", "not_planned"
-	case "duplicate":
-		return "closed", "duplicate"
-	default:
-		return "open", ""
-	}
-}
-
-func issuePlanningStatus(issue *store.Issue) *planningStatus {
+func issuePlanningStatus(issue *store.Issue) *store.PlanningStatus {
 	if issue.State == "CLOSED" {
 		switch issue.StateReason {
 		case "NOT_PLANNED":
@@ -70,7 +39,7 @@ func issuePlanningStatus(issue *store.Issue) *planningStatus {
 			return planningStatusByName("Done")
 		}
 	}
-	for _, status := range issuePlanningStatuses {
+	for _, status := range store.PlanningStatuses {
 		if status.ID == issue.PlanningStatusID {
 			return &status
 		}
@@ -78,8 +47,8 @@ func issuePlanningStatus(issue *store.Issue) *planningStatus {
 	return planningStatusByName("Backlog")
 }
 
-func (s *Server) resolveIssuePlanningUpdate(w http.ResponseWriter, r *http.Request, repo *store.Repo, issue *store.Issue, req map[string]interface{}) (*planningStatus, int, bool) {
-	var status *planningStatus
+func (s *Server) resolveIssuePlanningUpdate(w http.ResponseWriter, r *http.Request, repo *store.Repo, issue *store.Issue, req map[string]interface{}) (*store.PlanningStatus, int, bool) {
+	var status *store.PlanningStatus
 	state, _ := req["state"].(string)
 	reason, _ := req["state_reason"].(string)
 	if value, present := req["status"]; present && repo.HasIssues {
@@ -93,7 +62,7 @@ func (s *Server) resolveIssuePlanningUpdate(w http.ResponseWriter, r *http.Reque
 			store.WriteGHValidationError(w, "Issue", "status", "invalid")
 			return nil, 0, false
 		}
-		expectedState, expectedReason := status.issueState()
+		expectedState, expectedReason := status.IssueState()
 		if (state != "" && state != expectedState) ||
 			(reason != "" && reason != expectedReason && !(expectedState == "open" && reason == "reopened")) {
 			store.WriteGHValidationError(w, "Issue", "status", "invalid")

@@ -4251,7 +4251,7 @@ func (r *Registry) defineMutation() {
 			},
 			"setIssueStatus": {
 				Type:        r.t("SetIssueStatusPayload"),
-				Description: "Sets the status of an issue, closing or reopening it when the status calls for\nit. Issue statuses are in public preview and subject to change. They're\nrolling out gradually, so they might not be available in your repositories yet.",
+				Description: "Sets the status of an issue, closing or reopening it when the status calls for\nit. Issue statuses are in public preview and subject to change.",
 				Args: graphql.FieldConfigArgument{
 					"input": {
 						Type:        graphql.NewNonNull(r.t("SetIssueStatusInput")),
@@ -4266,6 +4266,16 @@ func (r *Registry) defineMutation() {
 					"input": {
 						Type:        graphql.NewNonNull(r.t("SetOrganizationInteractionLimitInput")),
 						Description: "Parameters for SetOrganizationInteractionLimit",
+					},
+				},
+			},
+			"setPullRequestStatus": {
+				Type:        r.t("SetPullRequestStatusPayload"),
+				Description: "Sets the planning status of a pull request. For example, selecting a status in a closed\ncategory closes an open pull request without merging it, while selecting a status in an\nopen category reopens a closed, unmerged pull request. These transitions require the\ncorresponding native permissions and must satisfy native pull request checks. Merged pull\nrequests accept only Done. Planning status changes do not change draft or ready-for-review\nstate. Planning statuses are in public preview and subject to change.",
+				Args: graphql.FieldConfigArgument{
+					"input": {
+						Type:        graphql.NewNonNull(r.t("SetPullRequestStatusInput")),
+						Description: "Parameters for SetPullRequestStatus",
 					},
 				},
 			},

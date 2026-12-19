@@ -118,17 +118,19 @@ func TestSettingManyReferencesIsOneWrite(t *testing.T) {
 	target := plumbing.NewHash("1111111111111111111111111111111111111111")
 	refs := make([]*plumbing.Reference, 0, 1000)
 	for i := range 1000 {
-		refs = append(refs, plumbing.NewHashReference(plumbing.NewTagReferenceName(fmt.Sprintf("v%d", i)), target))
+		refs = append(refs, plumbing.NewHashReference(plumbing.NewTagReferenceName(fmt.Sprintf("v%04d", 999-i)), target))
 	}
+	// An earlier duplicate must lose to the later value in the input batch.
+	refs = append([]*plumbing.Reference{plumbing.NewHashReference(refs[0].Name(), hashOf(1))}, refs...)
 	before := fake.Snapshot()
 	if err := SetReferences(stor, refs); err != nil {
 		t.Fatal(err)
 	}
-	if spent := fake.Snapshot().Sub(before); spent.Put != 2 {
+	if spent := fake.Snapshot().Sub(before); spent.Put != 2 || spent.Total() != 2 {
 		t.Fatalf("setting 1,000 references cost %s, want the manifest and its snapshot", spent)
 	}
 	replica := testPackedStorage(t, fake)
-	for _, ref := range refs {
+	for _, ref := range refs[1:] {
 		got, err := replica.Reference(ref.Name())
 		if err != nil || got.Hash() != target {
 			t.Fatalf("%s reads as %v (%v) on another replica", ref.Name(), got, err)

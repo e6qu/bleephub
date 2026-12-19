@@ -1129,7 +1129,7 @@ func (r *Registry) defineIssue() {
 			},
 			"status": {
 				Type:        r.t("PlanningStatus"),
-				Description: "The status of this issue, or null when it has none or issue statuses aren't\navailable in the repository. Issue statuses are in public preview and subject\nto change. They're rolling out gradually, so they might not be available in\nyour repositories yet.",
+				Description: "The status of this issue, or null when it has none. Issue statuses are in public preview and subject to change.",
 			},
 			"subIssues": {
 				Type:        graphql.NewNonNull(r.t("IssueConnection")),
@@ -1370,7 +1370,7 @@ func (r *Registry) defineIssue() {
 			},
 			"viewerCanSetStatus": {
 				Type:        graphql.NewNonNull(r.t("Boolean")),
-				Description: "Whether the viewer can set this issue's status. Issue statuses are in public\npreview and subject to change. They're rolling out gradually, so they might\nnot be available in your repositories yet.",
+				Description: "Whether the viewer can set this issue's status. Issue statuses are in public preview and subject to change.",
 			},
 			"viewerCanSubscribe": {
 				Type:        graphql.NewNonNull(r.t("Boolean")),

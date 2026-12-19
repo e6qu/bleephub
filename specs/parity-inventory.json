@@ -412,17 +412,17 @@
   "graphql": {
     "compatibility_gap_count": 9,
     "coverage": {
-      "bleephub_types": 1826,
+      "bleephub_types": 1832,
       "compatibility_gap_count": 9,
-      "implemented_fields": 8403,
-      "official_fields": 8561,
-      "official_types": 1870,
-      "shared_types": 1819,
-      "signature_exact_fields": 8402
+      "implemented_fields": 8427,
+      "official_fields": 8569,
+      "official_types": 1872,
+      "shared_types": 1825,
+      "signature_exact_fields": 8426
     },
-    "introspection_snapshot_sha256": "6e47bc7fb6980cad48d6c7f71b46681b28c8bb332ef99526175befaa3b9ac883",
+    "introspection_snapshot_sha256": "d5c9adffbf5e86733f27fb86311dc03c8710d719255b2f934149f4fb30d2b28f",
     "official_schema": {
-      "content_sha256": "a316aa7571df9c4e455e18a3d9c985f105e3ca674074b16634aac57be64bb18a",
+      "content_sha256": "eaa0503910c1b5f7e03eae4cd0835d5e3c11fb7b27feebd04285ec365e634992",
       "source": "https://docs.github.com/public/fpt/schema.docs.graphql"
     },
     "resolver_files": [
@@ -480,6 +480,7 @@
       "internal/graphqlapi/gh_orgs_graphql.go",
       "internal/graphqlapi/gh_orgs_surface_graphql.go",
       "internal/graphqlapi/gh_pinned_items_graphql.go",
+      "internal/graphqlapi/gh_planning_status_graphql.go",
       "internal/graphqlapi/gh_projects_classic_graphql.go",
       "internal/graphqlapi/gh_projects_v2_fields_graphql.go",
       "internal/graphqlapi/gh_projects_v2_graphql.go",

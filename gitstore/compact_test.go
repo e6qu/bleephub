@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -723,8 +724,7 @@ func TestAFullyPackedRepositoryIsNeverListedOnTheReadPath(t *testing.T) {
 // used to prevent and the manifest now arbitrates. Two replicas merge the same
 // packs at once: both upload, one commits, and the other's commit finds the
 // packs it merged no longer live. It must refuse, and must not leave its upload
-// behind as a pack nothing names — nor delete the winner's, which, holding the
-// same objects, has the same name.
+// behind as a pack nothing names — nor delete the winner's, which holds the same objects under different keys.
 func TestTwoCompactionsRacingLeaveOneMergeAndNoDebris(t *testing.T) {
 	fake := newFakeS3(t)
 	fake.opts.CompactAfterPacks = -1
@@ -772,56 +772,103 @@ func TestTwoCompactionsRacingLeaveOneMergeAndNoDebris(t *testing.T) {
 	}
 }
 
-// TestAnOrphanThatIsPushedAgainComesBack covers the one way a swept name can be
-// wanted: a pack is named by the digest of its contents, so a push that was
-// refused and is made again uploads the same name. While the orphan's entry in
-// the retired list is young no sweep can be deleting it, and the push takes the
-// name back; its objects must then be safe from the sweep for good.
-func TestAnOrphanThatIsPushedAgainComesBack(t *testing.T) {
+// A stalled publisher must stay fenced after the retired entry has been
+// deleted. A retry of the same pack can publish under a new physical name.
+func TestReclaimedUploadCannotBePublished(t *testing.T) {
 	fake := newFakeS3(t)
 	fake.clock = newTestClock()
 	stor := testPackedStorage(t, fake)
 	seedObjects(t, stor, 1)
 	pack, hashes := pushPack(t, 20)
 	tip := hashes[len(hashes)-1]
-
-	refusals, err := pushThrough(t, stor, pack).Commit([]ReferenceUpdate{{Name: "refs/heads/topic", Old: hashOf(7), New: tip}}, false)
-	if err != nil || refusals[0] == nil {
-		t.Fatalf("premise: the first push was not refused: %v, %v", refusals, err)
+	updates := []ReferenceUpdate{{Name: "refs/heads/topic", New: tip}}
+	stalled := pushThrough(t, stor, pack)
+	peer := testPackedStorage(t, fake)
+	fake.clock.Advance(retiredPackGrace + time.Minute)
+	orphaned, err := peer.Compact(context.Background())
+	if err != nil || len(orphaned.Orphans) != 1 {
+		t.Fatalf("mark orphan: %+v, %v", orphaned, err)
 	}
 	fake.clock.Advance(retiredPackGrace + time.Minute)
-	if result, err := stor.Compact(context.Background()); err != nil || len(result.Orphans) != 1 {
-		t.Fatalf("premise: the sweep listed %v as orphans (%v)", result.Orphans, err)
+	removed, err := peer.Compact(context.Background())
+	if err != nil || !slices.Equal(removed.RetiredPacks, orphaned.Orphans) {
+		t.Fatalf("reclaim orphan: %+v, %v", removed, err)
 	}
-
-	refusals, err = pushThrough(t, stor, pack).Commit([]ReferenceUpdate{{Name: "refs/heads/topic", New: tip}}, false)
-	if err != nil || refusals[0] != nil {
-		t.Fatalf("the push made again: %v, %v", refusals, err)
+	if _, err := stalled.Commit(updates, true); !errors.Is(err, errPackBeingSwept) {
+		t.Fatalf("stalled commit = %v, want the publication fence", err)
 	}
-	// Live: the seeded pack and the pushed one, taken back from the retired list.
-	if stored := storedManifest(t, fake); len(stored.Retired) != 0 || len(stored.Packs) != 2 {
-		t.Fatalf("after the push the manifest holds %d live and %d retired packs, want the pack live again beside the seeded one", len(stored.Packs), len(stored.Retired))
+	if _, err := peer.Reference(updates[0].Name); !errors.Is(err, plumbing.ErrReferenceNotFound) {
+		t.Fatalf("the refused commit exposed a reference: %v", err)
 	}
-	fake.clock.Advance(3 * retiredPackGrace)
-	if result, err := stor.Compact(context.Background()); err != nil || len(result.RetiredPacks) != 0 || len(result.Orphans) != 0 {
-		t.Fatalf("a sweep long after took the live pack for debris: %+v, %v", result, err)
+	results, err := pushThrough(t, peer, pack).Commit(updates, true)
+	if err != nil || len(results) != 1 || results[0] != nil {
+		t.Fatalf("retry: %v, %v", results, err)
 	}
 	readObjects(t, testPackedStorage(t, fake), hashes)
+}
 
-	// Past half its grace period an orphan's entry may be mid-deletion, and the
-	// name is refused rather than handed keys that are about to go.
-	other, otherHashes := pushPack(t, 21)
-	if refusals, err := pushThrough(t, stor, other).Commit([]ReferenceUpdate{{Name: "refs/heads/other", Old: hashOf(7), New: otherHashes[0]}}, false); err != nil || refusals[0] == nil {
-		t.Fatalf("premise: %v, %v", refusals, err)
-	}
+func TestDelayedReclaimerCannotDeleteRetriedPack(t *testing.T) {
+	fake := newFakeS3(t)
+	fake.clock = newTestClock()
+	stor := testPackedStorage(t, fake)
+	seedObjects(t, stor, 1)
+	pack, hashes := pushPack(t, 20)
+	pushThrough(t, stor, pack).Abort()
 	fake.clock.Advance(retiredPackGrace + time.Minute)
-	if result, err := stor.Compact(context.Background()); err != nil || len(result.Orphans) != 1 {
-		t.Fatalf("premise: the sweep listed %v as orphans (%v)", result.Orphans, err)
+	marked, err := stor.Compact(context.Background())
+	if err != nil || len(marked.Orphans) != 1 {
+		t.Fatalf("mark orphan: %+v, %v", marked, err)
 	}
-	fake.clock.Advance(retiredPackGrace/2 + time.Minute)
-	if _, err := pushThrough(t, stor, other).Commit([]ReferenceUpdate{{Name: "refs/heads/other", New: otherHashes[len(otherHashes)-1]}}, false); !errors.Is(err, errPackBeingSwept) {
-		t.Fatalf("a push of a name that may be mid-deletion answered %v, want it refused", err)
+	key := "prefix/" + testRepo + "/objects/pack/" + marked.Orphans[0] + ".pack"
+	fake.clock.Advance(retiredPackGrace + time.Minute)
+	peer := testPackedStorage(t, fake)
+	var racedErr error
+	var results []error
+	fake.SetOnRequest(func(method, object string) {
+		if method == "DELETE" && object == key {
+			fake.SetOnRequest(nil)
+			if _, racedErr = peer.Compact(context.Background()); racedErr == nil {
+				results, racedErr = pushThrough(t, peer, pack).Commit([]ReferenceUpdate{{Name: "refs/heads/retry", New: hashes[0]}}, true)
+			}
+		}
+	})
+	t.Cleanup(func() { fake.SetOnRequest(nil) })
+	if _, err := stor.Compact(context.Background()); err != nil || racedErr != nil || len(results) != 1 || results[0] != nil {
+		t.Fatalf("delayed delete and concurrent retry: %v, %v, %v", err, racedErr, results)
 	}
+	readObjects(t, testPackedStorage(t, fake), hashes)
+}
+
+func TestSweepLeavesSnapshotThatCanStillCommit(t *testing.T) {
+	fake := newFakeS3(t)
+	fake.clock = newTestClock()
+	writer := testPackedStorage(t, fake)
+	if err := writer.SetReference(plumbing.NewSymbolicReference(plumbing.HEAD, testBranch)); err != nil {
+		t.Fatal(err)
+	}
+	peer := testPackedStorage(t, fake)
+	var swept CompactionResult
+	var sweepErr error
+	fake.SetOnRequest(func(method, key string) {
+		if method == "PUT" && key == manifestKey {
+			fake.SetOnRequest(nil)
+			fake.clock.Advance(retiredPackGrace + time.Minute)
+			swept, sweepErr = peer.Compact(context.Background())
+		}
+	})
+	t.Cleanup(func() { fake.SetOnRequest(nil) })
+	updates := make([]ReferenceUpdate, 0, refChangeBound+1)
+	for i := range refChangeBound + 1 {
+		updates = append(updates, ReferenceUpdate{Name: plumbing.NewTagReferenceName(fmt.Sprint(i)), New: hashOf(i)})
+	}
+	transaction, err := writer.BeginPush()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := transaction.Commit(updates, true); err != nil || sweepErr != nil || swept.SweptSnapshots != 0 {
+		t.Fatalf("publication raced sweep: commit %v, sweep %+v, %v", err, swept, sweepErr)
+	}
+	resolvesTo(t, "after the sweep", testPackedStorage(t, fake), updates[0].Name, updates[0].New)
 }
 
 // TestASweepRemovesOnlySnapshotsNoManifestNames covers the reference snapshots a

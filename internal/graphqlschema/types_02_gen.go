@@ -967,7 +967,7 @@ func (r *Registry) defineCreateIssueInput() {
 			},
 			"statusId": {
 				Type:        r.t("ID"),
-				Description: "The Node ID of the planning status the issue starts in. It must be an open one\nlisted in the owner's planningStatuses. If you don't have permission to set\nthe status, it's ignored and the issue starts in Backlog. Issue statuses are\nin public preview and subject to change. They're rolling out gradually, so\nthey might not be available in your repositories yet.",
+				Description: "The Node ID of the planning status the issue starts in. It must be an open one\nlisted in the owner's planningStatuses. If you don't have permission to set\nthe status, it's ignored and the issue starts in Backlog. Issue statuses are\nin public preview and subject to change.",
 			},
 			"title": {
 				Type:        graphql.NewNonNull(r.t("String")),

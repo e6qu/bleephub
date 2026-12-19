@@ -6,12 +6,12 @@ package graphqlschema
 // Counts of the generated type universe, used to presize the registry's
 // maps and asserted by the completeness ratchet.
 const (
-	generatedTypeCount      = 1870
-	generatedObjectCount    = 1053
+	generatedTypeCount      = 1872
+	generatedObjectCount    = 1054
 	generatedInterfaceCount = 50
 	generatedUnionCount     = 48
 	generatedEnumCount      = 274
-	generatedInputCount     = 432
+	generatedInputCount     = 433
 	generatedScalarCount    = 13
 	generatedAbstractCount  = 98
 )
@@ -1505,6 +1505,8 @@ func (r *Registry) defineAllTypes() {
 	r.defineSetIssueStatusPayload()
 	r.defineSetOrganizationInteractionLimitInput()
 	r.defineSetOrganizationInteractionLimitPayload()
+	r.defineSetPullRequestStatusInput()
+	r.defineSetPullRequestStatusPayload()
 	r.defineSetRepositoryCustomPropertyValuesInput()
 	r.defineSetRepositoryCustomPropertyValuesPayload()
 	r.defineSetRepositoryInteractionLimitInput()

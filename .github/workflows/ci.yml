@@ -156,6 +156,32 @@ jobs:
       - name: Check the generated GraphQL schema types
         run: ./scripts/check-graphql-schema-types-drift.sh
 
+  storage-formal:
+    name: Git storage models and proofs
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check TLA+ safety models and legacy counterexamples
+        run: |
+          jar="$RUNNER_TEMP/tla2tools.jar"
+          curl --fail --location --silent --show-error --retry 3 --max-time 120 \
+            https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar -o "$jar"
+          echo "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88  $jar" | sha256sum --check
+          bash gitstore/formal/check-tlc.sh "$jar"
+      - name: Check Lean proofs
+        working-directory: gitstore/formal
+        env:
+          ELAN_HOME: ${{ runner.temp }}/elan
+        run: |
+          archive="$RUNNER_TEMP/elan.tar.gz"
+          curl --fail --location --silent --show-error --retry 3 --max-time 120 \
+            https://github.com/leanprover/elan/releases/download/v4.5.0/elan-x86_64-unknown-linux-gnu.tar.gz -o "$archive"
+          echo "797beeb1244d07a6887942f85b32b5c03339c5a69adbb24ffa6ca747eb6bd5e4  $archive" | sha256sum --check
+          tar -xf "$archive" -C "$RUNNER_TEMP" elan-init
+          "$RUNNER_TEMP/elan-init" -y --no-modify-path --default-toolchain none
+          "$ELAN_HOME/bin/elan" run "$(cat lean-toolchain)" lean -DwarningAsError=true StorageSafety.lean
+
   security:
     name: Security analysis
     runs-on: ubuntu-latest
@@ -398,6 +424,8 @@ jobs:
         run: cd gcsclient && go test -race -count=1 -timeout 10m ./...
       - name: Test the gitstore library under the race detector
         run: cd gitstore && go test -race -count=1 -timeout 10m -coverprofile="$RUNNER_TEMP/gitstore-coverage.out" ./...
+      - name: Measure bulk Git reference updates
+        run: go -C gitstore test -run '^$' -bench '^BenchmarkBulkReferenceChanges$' -benchtime=3x .
       # A skipped emulator run would look like a pass. The driver's test says
       # which it did, and this step refuses the skip.
       - name: Require that every driver ran against its emulator

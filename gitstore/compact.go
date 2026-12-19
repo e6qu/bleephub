@@ -47,19 +47,15 @@ import (
 //
 // CONCURRENCY. No lock is held, in process or out. Two replicas may compact one
 // repository at once. Both mutations retire the same packs, and the one that
-// commits second finds them no longer live: it refuses, and that replica
-// deletes the pack it uploaded — unless the two packs are the same pack, named
-// alike because they hold the same objects, in which case it is live and stays.
+// commits second finds them no longer live and can discard its own upload.
+// The winner has different physical keys even when both generated the same bytes.
 //
 // WHAT IS NEVER DELETED. A pack the manifest names as live. A pack it names as
 // retired, until a grace period after the retirement. An upload it does not
 // name, until it has lain there a grace period — it may be a push that is about
-// to commit — and then only by way of the retired list: pack names are digests
-// of their contents, so the same pack may be uploaded again, and a delete that
-// raced such an upload's commit would remove a live pack. Listing the orphan as
-// retired first makes the manifest say what is going to be deleted a grace
-// period before it is; a commit that wants the name back in that time takes it
-// back (draft.addPack), and after that is refused.
+// to commit. A manifest swap retires orphan keys and fences old publications
+// before deletion can begin. A later upload of identical content has its own
+// physical keys.
 
 const (
 	// compactionPackWindow is the delta window the pack encoder searches.
@@ -239,38 +235,23 @@ func (r *repository) Compact(ctx context.Context) (CompactionResult, error) {
 	if err != nil {
 		return result, err
 	}
-	retiring := slices.DeleteFunc(existing, func(name string) bool { return name == built.name })
+	defer r.manifests.withdraw(uploaded.stored.name)
+	retiring := slices.DeleteFunc(existing, func(name string) bool { return packContentName(name) == built.name })
 	if _, err := r.commits.commit(func(d *draft) error {
 		if err := d.retire(retiring, false); err != nil {
 			return err
 		}
 		return d.addPack(uploaded.entry(packSourceCompaction))
 	}); err != nil {
-		r.manifests.withdraw(built.name)
 		if errors.Is(err, errCompactionLostRace) {
-			return result, r.discardUpload(ctx, uploaded)
+			return result, r.deletePackKeys(ctx, uploaded.stored.name)
 		}
 		return result, err
 	}
-	result.PackName = built.name
+	result.PackName = uploaded.stored.name
 	result.PackBytes = built.packSize
 	result.FilterBytes = built.filterBits / 8
 	return result, nil
-}
-
-// discardUpload removes the pack of a compaction that lost its race, unless the
-// manifest names a pack of that name: the winner merged the same packs into the
-// same objects, so the same pack, and its keys are the winner's.
-func (r *repository) discardUpload(ctx context.Context, uploaded *uploadedPack) error {
-	state, err := r.manifests.revalidate()
-	if err != nil {
-		return err
-	}
-	name := uploaded.stored.name
-	if state.pack(name) != nil || slices.ContainsFunc(state.manifest.Retired, func(pack retiredPack) bool { return pack.Name == name }) {
-		return nil
-	}
-	return r.deletePackKeys(ctx, name)
 }
 
 // packKeySuffixes are the objects a pack is made of. The pack goes first when
@@ -316,7 +297,7 @@ func (r *repository) sweep(ctx context.Context, state *repoState, listing *objec
 	for key, entry := range listing.packDirectory {
 		for _, suffix := range packKeySuffixes {
 			name, isPackKey := strings.CutSuffix(key, suffix)
-			if !isPackKey || !validPackName(name) || named[name] {
+			if !isPackKey || !validStoredPackName(name) || named[name] {
 				continue
 			}
 			if entry.modified.After(youngest[name]) {
@@ -334,7 +315,8 @@ func (r *repository) sweep(ctx context.Context, state *repoState, listing *objec
 
 	var snapshots []string
 	for key, entry := range listing.refSnapshots {
-		if key != state.manifest.Refs.Snapshot && now.Sub(entry.modified) > retiredPackGrace {
+		sequence, valid := refSnapshotSequence(key)
+		if valid && sequence <= state.manifest.Sequence && key != state.manifest.Refs.Snapshot && now.Sub(entry.modified) > retiredPackGrace {
 			snapshots = append(snapshots, r.prefix+key)
 		}
 	}
@@ -345,6 +327,28 @@ func (r *repository) sweep(ctx context.Context, state *repoState, listing *objec
 		result.SweptSnapshots = len(snapshots)
 	}
 
+	if len(orphans) != 0 || expiredInEpoch(expired, state.manifest.PackEpoch) {
+		// Advance before any deletion. The epoch survives removal of the
+		// retirement entry and prevents an old publication from reviving it.
+		fenced, err := r.commits.commit(func(d *draft) error {
+			advance := expiredInEpoch(expired, d.manifest.PackEpoch)
+			for _, name := range orphans {
+				if !d.livePack(name) && d.retiredIndex(name) < 0 {
+					d.manifest.Retired = append(d.manifest.Retired, retiredPack{Name: name, Retired: d.now.UTC(), Orphan: true})
+					advance = true
+				}
+			}
+			if advance {
+				d.manifest.PackEpoch++
+			}
+			return nil
+		})
+		if err != nil {
+			return nil, err
+		}
+		state = fenced
+	}
+	result.Orphans = orphans
 	for _, pack := range expired {
 		if err := r.deletePackKeys(ctx, pack.Name); err != nil {
 			return nil, err
@@ -352,7 +356,7 @@ func (r *repository) sweep(ctx context.Context, state *repoState, listing *objec
 		result.RetiredPacks = append(result.RetiredPacks, pack.Name)
 	}
 	sort.Strings(result.RetiredPacks)
-	if len(expired) == 0 && len(orphans) == 0 {
+	if len(expired) == 0 {
 		return state, nil
 	}
 	committed, err := r.commits.commit(func(d *draft) error {
@@ -363,18 +367,19 @@ func (r *repository) sweep(ctx context.Context, state *repoState, listing *objec
 				d.manifest.Retired = append(d.manifest.Retired[:at], d.manifest.Retired[at+1:]...)
 			}
 		}
-		for _, name := range orphans {
-			if !d.livePack(name) && d.retiredIndex(name) < 0 {
-				d.manifest.Retired = append(d.manifest.Retired, retiredPack{Name: name, Retired: d.now.UTC(), Orphan: true})
-			}
-		}
 		return nil
 	})
 	if err != nil {
 		return nil, err
 	}
-	result.Orphans = orphans
 	return committed, nil
+}
+
+func expiredInEpoch(packs []retiredPack, epoch uint64) bool {
+	return slices.ContainsFunc(packs, func(pack retiredPack) bool {
+		instanceEpoch, valid := packInstanceEpoch(pack.Name)
+		return valid && instanceEpoch == epoch
+	})
 }
 
 // livePack is a reader-visible pack no merge has yet rewritten. A superseded
@@ -646,11 +651,20 @@ func (u *uploadedPack) entry(source string) manifestPack {
 // neither this handle nor the next one on this replica downloads what has just
 // been uploaded.
 func (r *repository) uploadPack(ctx context.Context, built *builtPack) (*uploadedPack, error) {
+	state, err := r.manifests.held()
+	if err != nil {
+		return nil, err
+	}
+	return r.uploadPackAt(ctx, built, state.manifest.PackEpoch)
+}
+
+func (r *repository) uploadPackAt(ctx context.Context, built *builtPack, epoch uint64) (*uploadedPack, error) {
+	name := newStoredPackName(built.name, epoch)
 	stored := &storedPack{
-		name:        built.name,
+		name:        name,
 		objects:     built.objects,
-		pack:        r.manifests.extents(built.name+".pack", built.packSize),
-		sidecar:     r.manifests.extents(built.name+sidecarSuffix, int64(len(built.sidecar))),
+		pack:        r.manifests.extents(name+".pack", built.packSize),
+		sidecar:     r.manifests.extents(name+sidecarSuffix, int64(len(built.sidecar))),
 		indexBytes:  built.indexBytes,
 		filterBytes: built.filterBytes,
 	}

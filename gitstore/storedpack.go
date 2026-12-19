@@ -75,7 +75,7 @@ func (p *storedPack) loadIndex() (*idxfile.MemoryIndex, error) {
 	if err != nil {
 		return nil, fmt.Errorf("sidecar of %s: %w", p.name, err)
 	}
-	if "pack-"+footer.pack.String() != p.name || footer.indexBytes != p.indexBytes || footer.filterBytes != p.filterBytes {
+	if "pack-"+footer.pack.String() != packContentName(p.name) || footer.indexBytes != p.indexBytes || footer.filterBytes != p.filterBytes {
 		return nil, fmt.Errorf("sidecar of %s: %w: it describes pack-%s with an index of %d bytes and a filter of %d, the manifest an index of %d and a filter of %d",
 			p.name, errSidecar, footer.pack, footer.indexBytes, footer.filterBytes, p.indexBytes, p.filterBytes)
 	}
@@ -87,7 +87,7 @@ func (p *storedPack) loadIndex() (*idxfile.MemoryIndex, error) {
 	if err := idxfile.NewDecoder(bytes.NewReader(raw)).Decode(index); err != nil {
 		return nil, fmt.Errorf("decode index of %s: %w", p.name, err)
 	}
-	if "pack-"+plumbing.Hash(index.PackfileChecksum).String() != p.name {
+	if "pack-"+plumbing.Hash(index.PackfileChecksum).String() != packContentName(p.name) {
 		return nil, fmt.Errorf("index of %s: %w: it indexes pack-%s", p.name, errSidecar, plumbing.Hash(index.PackfileChecksum))
 	}
 	p.parsed.Store(index)

@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"crypto/rand"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"math/big"
@@ -218,11 +217,10 @@ func (c *committer) write(ctx context.Context, held *repoState, working *draft) 
 		if err != nil {
 			return nil, err
 		}
-		nonce := make([]byte, 8)
-		if _, err := rand.Read(nonce); err != nil {
-			return nil, fmt.Errorf("name a reference snapshot: %w", err)
+		folded.key, err = newRefSnapshotKey(held.manifest.Sequence + 1)
+		if err != nil {
+			return nil, err
 		}
-		folded.key = fmt.Sprintf("%s%016x-%s", refSnapshotDirectory, held.manifest.Sequence+1, hex.EncodeToString(nonce))
 		if _, err := shared.put(ctx, storeWriteTimeout, c.manifests.prefix+folded.key, bytes.NewReader(encoded), int64(len(encoded)), objstore.IfAbsent()); err != nil {
 			return nil, fmt.Errorf("write reference snapshot: %w", err)
 		}

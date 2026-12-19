@@ -44,8 +44,8 @@ func oldLayoutPack(t *testing.T, fake *fakeS3, repo string, objects int, seed st
 		data, _ := fake.Get(key)
 		base := key[strings.LastIndex(key, "/")+1:]
 		if trimmed, isPack := strings.CutSuffix(base, ".pack"); isPack {
-			name = trimmed
-			fake.Put(directory+base, data)
+			name = packContentName(trimmed)
+			fake.Put(directory+name+".pack", data)
 			continue
 		}
 		trimmed, isSidecar := strings.CutSuffix(base, sidecarSuffix)
@@ -56,8 +56,9 @@ func oldLayoutPack(t *testing.T, fake *fakeS3, repo string, objects int, seed st
 		if err != nil {
 			t.Fatalf("scratch sidecar: %v", err)
 		}
-		fake.Put(directory+trimmed+".idx", data[:footer.indexBytes])
-		fake.Put(directory+trimmed+".bfilter", data[footer.indexBytes:footer.indexBytes+footer.filterBytes])
+		content := packContentName(trimmed)
+		fake.Put(directory+content+".idx", data[:footer.indexBytes])
+		fake.Put(directory+content+".bfilter", data[footer.indexBytes:footer.indexBytes+footer.filterBytes])
 	}
 	return name, hashes
 }
