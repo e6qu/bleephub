@@ -2,12 +2,168 @@ package bleephub
 
 import (
 	"errors"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/e6qu/bleephub/internal/gitbackend"
 	"github.com/e6qu/bleephub/internal/store"
+	"github.com/go-git/go-git/v5/plumbing"
 )
+
+func TestObjectStoreRenamePreservesUnregisteredDestinationBytes(t *testing.T) {
+	for _, tc := range []struct {
+		name, destination string
+		manifest          bool
+	}{
+		{"repository", "admin/target", true},
+		{"wiki", "admin/target.wiki.git", true},
+		{"no manifest", "admin/target", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			objects := newFakeObjectStoreForTest(t)
+			t.Setenv("BLEEPHUB_GIT_BUCKET", "bleephub-test")
+			t.Setenv("BLEEPHUB_GIT_DIR", "")
+			resetGitObjectStoreForTest(t)
+			gitbackend.StoreCache.Mu.Lock()
+			gitbackend.StoreCache.Store = objects
+			gitbackend.StoreCache.Inited = true
+			gitbackend.StoreCache.Mu.Unlock()
+			p := openTestPersistence(t, t.TempDir())
+			t.Cleanup(func() { _ = p.Close() })
+			st := store.NewStore()
+			if err := st.SetPersistence(p); err != nil {
+				t.Fatal(err)
+			}
+			st.SeedDefaultUser()
+			if st.CreateRepo(st.LookupUserByLogin("admin"), "source", "", false) == nil {
+				t.Fatal("create source")
+			}
+			if _, err := objects.OpenOrInitRepository("admin/source.wiki.git"); err != nil {
+				t.Fatal(err)
+			}
+			if tc.manifest {
+				if _, err := objects.OpenOrInitRepository(tc.destination); err != nil {
+					t.Fatal(err)
+				}
+			}
+			key := "git/" + tc.destination + "/objects/pack/unregistered.pack"
+			putS3RawObject(t, objects, key, []byte("pre-existing object"))
+			if st.RenameRepo("admin", "source", "target") {
+				t.Fatal("rename accepted a populated destination")
+			}
+			if got := string(getS3RawObject(t, objects, key)); got != "pre-existing object" {
+				t.Fatalf("existing destination content = %q", got)
+			}
+			if raw, err := p.Get(store.PendingRenamesBucket, store.PendingRepoRenameKey("admin/target")); err != nil || len(raw) != 0 {
+				t.Fatalf("destination check created a cleanup intent: %q, %v", raw, err)
+			}
+			old, err := objects.ExistingRepository("admin/source")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := old.SetReference(plumbing.NewSymbolicReference(plumbing.HEAD, "refs/heads/unchanged")); err != nil {
+				t.Fatalf("source was frozen after refusing the rename: %v", err)
+			}
+			if !st.RenameRepo("admin", "source", "free") {
+				t.Fatal("refused rename left the source reserved")
+			}
+		})
+	}
+}
+
+func TestGroupCommitRepoDeleteKeepsGitBytesAfterMetadataFailure(t *testing.T) {
+	t.Setenv("BLEEPHUB_GROUP_COMMIT", "true")
+	t.Setenv("BLEEPHUB_GIT_BUCKET", "")
+	gitDir := t.TempDir()
+	t.Setenv("BLEEPHUB_GIT_DIR", gitDir)
+	p := openTestPersistence(t, t.TempDir())
+	t.Cleanup(func() { _ = p.Close() })
+	st := store.NewStore()
+	if err := st.SetPersistence(p); err != nil {
+		t.Fatal(err)
+	}
+	st.SeedDefaultUser()
+	if st.CreateRepo(st.LookupUserByLogin("admin"), "source", "", false) == nil {
+		t.Fatal("create repository")
+	}
+	if err := p.WaitDurable(t.Context(), p.EnqueuedSeq()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := p.Db.Exec(`CREATE TRIGGER reject_purge BEFORE INSERT ON kv WHEN NEW.bucket = 'pending_deletions' BEGIN SELECT RAISE(ABORT, 'delete commit rejected'); END`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := st.DeleteRepo("admin", "source"); err == nil {
+		t.Fatal("delete succeeded after the transaction failed")
+	}
+	if _, err := os.Stat(filepath.Join(gitDir, "admin", "source", "HEAD")); err != nil {
+		t.Fatalf("durable repository lost its Git bytes: %v", err)
+	}
+}
+
+func TestGroupCommitRenameProtectsObjectsUntilMetadataIsDurable(t *testing.T) {
+	for _, stage := range []string{"intent", "cutover"} {
+		t.Run(stage, func(t *testing.T) {
+			t.Setenv("BLEEPHUB_GROUP_COMMIT", "true")
+			p := openTestPersistence(t, t.TempDir())
+			t.Cleanup(func() { _ = p.Close() })
+			if !p.GroupCommitActive() {
+				t.Fatal("group commit is disabled")
+			}
+			st := store.NewStore()
+			if err := st.SetPersistence(p); err != nil {
+				t.Fatal(err)
+			}
+			st.SeedDefaultUser()
+			if st.CreateRepo(st.LookupUserByLogin("admin"), "source", "", false) == nil {
+				t.Fatal("create repository")
+			}
+			if err := p.WaitDurable(t.Context(), p.EnqueuedSeq()); err != nil {
+				t.Fatal(err)
+			}
+			rejectIntent := `CREATE TRIGGER reject_rename BEFORE INSERT ON kv WHEN NEW.bucket = 'pending_renames' BEGIN SELECT RAISE(ABORT, 'intent commit rejected'); END`
+			rejectCutover := `CREATE TRIGGER reject_rename BEFORE UPDATE ON kv WHEN NEW.bucket = 'pending_renames' BEGIN SELECT RAISE(ABORT, 'cutover commit rejected'); END`
+			if stage == "intent" {
+				if _, err := p.Db.Exec(rejectIntent); err != nil {
+					t.Fatal(err)
+				}
+			}
+			copied := false
+			st.RepoPrefixCopy = func(_, _ string) error {
+				copied = true
+				raw, err := p.Get(store.PendingRenamesBucket, store.PendingRepoRenameKey("admin/target"))
+				if err != nil || len(raw) == 0 {
+					t.Fatalf("copy started without a durable intent: %q, %v", raw, err)
+				}
+				_, err = p.Db.Exec(rejectCutover)
+				return err
+			}
+			st.RepoPrefixDelete = func(prefix string) error {
+				t.Fatalf("purged %q after a failed metadata commit", prefix)
+				return nil
+			}
+			var failure any
+			func() {
+				defer func() { failure = recover() }()
+				if st.RenameRepo("admin", "source", "target") {
+					t.Fatal("rename reported success after a failed commit")
+				}
+			}()
+			if stage == "intent" {
+				if copied || failure != nil {
+					t.Fatalf("failed intent started copy = %v, panic = %v", copied, failure)
+				}
+			} else if _, ok := failure.(*store.PersistenceFailure); !copied || !ok {
+				t.Fatalf("failed cutover copied = %v, panic = %v", copied, failure)
+			}
+			if st.GetRepoByFullName("admin/source") == nil || st.GetRepoByFullName("admin/target") != nil {
+				t.Fatal("failed persistence changed the live route")
+			}
+		})
+	}
+}
 
 // TestRenameRepoObjectCopyDoesNotHoldStoreLock proves the STORE-013 property for
 // rename: the slow object-prefix copy runs outside the global store lock, an

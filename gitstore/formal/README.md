@@ -13,6 +13,7 @@ instances contain the same Git pack bytes.
 | [ReferenceSnapshot](ReferenceSnapshot.tla) | The manifest's current snapshot exists. A sweeper that selects an unreferenced snapshot at or behind the observed sequence cannot race its future publication. | `committer.write`, `refSnapshotSequence`, `repository.sweep` and [the pending snapshot race](../compact_test.go). Lean proves the sequence inequality for arbitrary natural numbers. |
 | [RenamePublication](RenamePublication.tla) | The destination becomes active after a source write fence and a complete copy. An aborted copy can remain while the source accepts writes again. A new fence reserves a sequence for rollback. | `Store.PrepareRename`, `Store.copyManifest`, and the application's pending-rename protocol. [Rename regressions](../rename_recovery_test.go) · [Application rename test](../../internal/server/object_store_test.go) |
 | [RenameAcknowledgement](RenameAcknowledgement.tla) | A reported success identifies the manifest this attempt published. A readable, applied PUT can be confirmed after a lost response. | `storeShared.putRenameManifest`, with [lost acknowledgements and a competing manifest](../rename_recovery_test.go). |
+| [RenameJournal](RenameJournal.tla) | Recovery preserves existing destination objects, retains an intent for unpublished copies, and keeps bytes at the durable metadata route. | `moveObjectStoreRepo`, its prefix check and persistence waits, and [the failed-commit and occupied-prefix regressions](../../internal/server/store_repos_rename_lock_test.go). |
 | [OptionalRepositoryMove](OptionalRepositoryMove.tla) | An acknowledged first wiki write reaches the destination even when creation races an initially missing source. | `Store.PrepareOptionalRename` and the competing conditional creation in `OpenOrInitRepository`. [Wiki and submodule move regressions](../rename_recovery_test.go) |
 | [StorageRecovery](StorageRecovery.tla) | An accepted manifest write keeps its pack and sidecar when a response is lost and a retry is refused. A partially reclaimed pack retains the retirement record necessary to resume cleanup. | `committer.swap`, `repository.Compact`, `repository.sweep`, and [the Go recovery test](../recovery_test.go). |
 | [StorageSafety](StorageSafety.lean) | The executable replay accepts a trace only when every prefix retains all artifacts required by the manifest. Publication and physical existence advance independently, so the checker represents and rejects a bad delete. | [The Go recovery test](../recovery_test.go) supplies the raw manifest from the actual successful bucket PUT. A fresh replica reads Git objects and resolves a folded reference after both injected failures. |
@@ -32,6 +33,8 @@ object copies and shows that routing alone does not establish completeness.
 The exhausted-thaw variant consumes the sequence needed for rollback. The
 acknowledgement controls show what happens when the writer skips verification
 or accepts any existing destination instead of comparing the manifest bytes.
+The journal controls skip the destination check, start copying before the
+intent commits, or purge the source before the metadata cutover commits.
 
 ## Assumptions and limits
 
@@ -59,6 +62,10 @@ or accepts any existing destination instead of comparing the manifest bytes.
   materialized submodules have their own manifest fences. The optional wiki
   model follows initialization through the metadata cutover. It does not model
   clients that address a retired name after routing and cleanup.
+  The journal model starts with both names reserved under the owner lease.
+  A prefix listing must observe existing destination bytes, including
+  objects without a manifest. Independent writers cannot create new objects
+  in the reserved destination between its inspection and cleanup.
   The retirement grace period protects readers holding an older
   manifest. The model can select a retired or abandoned instance without waiting
   for a wall clock. It does not claim that readers holding pre-retirement
@@ -71,6 +78,9 @@ or accepts any existing destination instead of comparing the manifest bytes.
   acknowledgement model follows one conditional publication and includes a
   read that cannot confirm the outcome. The optional-wiki model has one
   possible first write and one mover.
+  The journal model follows one mover, one recovery, and a crash at any
+  queued or durable step. A destination copy stands for any durable bytes.
+  State transitions distinguish an enqueued metadata write from its commit.
   The recovery model follows one pack
   pair through upload, publication, and collection. The configurations that
   disable deadlock checking explore safety with stopped workers or completed

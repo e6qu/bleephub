@@ -4503,13 +4503,10 @@ func (st *Store) finishInterruptedRenames(owners map[string]bool) error {
 				return fmt.Errorf("resume repository rename %s -> %s: purge %s: %w", rec.From, rec.To, stale, err)
 			}
 		}
-		if err := st.Persist.Delete(PendingRenamesBucket, key); err != nil {
+		if err := st.clearRenameIntent(key); err != nil {
 			return fmt.Errorf("resume repository rename %s -> %s: clear intent: %w", rec.From, rec.To, err)
 		}
-		st.Mu.Lock()
-		st.releaseRepoNameLocked(rec.From)
-		st.releaseRepoNameLocked(rec.To)
-		st.Mu.Unlock()
+		st.releaseRenameNames(rec)
 	}
 	return nil
 }
