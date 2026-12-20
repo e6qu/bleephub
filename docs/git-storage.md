@@ -260,8 +260,11 @@ nothing is arbitrated by a lock.
   clearing. If a rename manifest PUT returns an error, a read of the exact
   attempted manifest confirms whether it took effect.
   Callers coordinate new module creation with a move. The application reserves
-  the destination namespace, routes after the copy completes and removes the
-  old prefix after routing changes. An absent wiki gets an empty conditional
+  both names and checks the destination repository and wiki prefixes for any
+  existing objects before recording a cleanup intent. It waits for the intent
+  before copying and for the metadata cutover before publishing the route or
+  removing the old prefix, including with SQLite group commit.
+  An absent wiki gets an empty conditional
   fence at its old name, so a first write either precedes the freeze and moves
   with the wiki or is refused. Derived bundles can be regenerated at the new
   name.

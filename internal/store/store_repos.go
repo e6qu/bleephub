@@ -792,10 +792,9 @@ func (st *Store) renameRepoUnderLock(owner, name, newName string) bool {
 }
 
 // moveObjectStoreRepo moves a repo when its object-prefix copy is too slow to hold the
-// lock. Under the lock it reserves the target and records an intent; outside it
-// copies the object graph (both prefixes coexist, so old-name readers keep
-// working); under the lock it swaps the metadata; outside it purges the old
-// prefix. A crash at any point is finished by finishInterruptedRenames.
+// lock. It reserves both names, verifies the destination is empty, and records
+// a durable intent before copying. The metadata and cleanup decision become
+// durable together before the old prefix is purged.
 func (st *Store) moveObjectStoreRepo(owner, name, newOwner, newName string) bool {
 	st.Mu.Lock()
 	// Resolve the source case-insensitively; the target must not collide with a
@@ -832,14 +831,20 @@ func (st *Store) moveObjectStoreRepo(owner, name, newOwner, newName string) bool
 	st.reserveRepoNameLocked(oldFull)
 	st.reserveRepoNameLocked(newFull)
 	intent := PendingRename{From: oldFull, To: newFull, Stale: newFull, StartedAt: st.CurrentTime()}
-	if err := st.Persist.Put(PendingRenamesBucket, PendingRepoRenameKey(newFull), intent); err != nil {
-		st.releaseRepoNameLocked(oldFull)
-		st.releaseRepoNameLocked(newFull)
-		st.Mu.Unlock()
+	st.Mu.Unlock()
+
+	if st.RepoPrefixCopy == nil && gitbackend.GitStorageIsObjectStore() {
+		if err := checkObjectStoreRenameDestination(newFull); err != nil {
+			st.releaseRenameNames(intent)
+			st.Logger.Error().Str("to", newFull).Err(err).Msg("rename repo: destination check failed")
+			return false
+		}
+	}
+	if err := st.recordRenameIntent(intent); err != nil {
+		st.releaseRenameNames(intent)
 		st.Logger.Error().Str("from", oldFull).Str("to", newFull).Err(err).Msg("rename repo: record intent failed")
 		return false
 	}
-	st.Mu.Unlock()
 
 	// Copy the object graph outside the lock; the source stays intact, so an
 	// old-name reader during the copy still finds its bytes.
@@ -885,10 +890,27 @@ func (st *Store) moveObjectStoreRepo(owner, name, newOwner, newName string) bool
 		stor = reopened
 	}
 
-	live.Name = newName
-	live.FullName = newFull
-	live.UpdatedAt = st.CurrentTime()
-	setRepoTransferOwner(live, newOwnerUser, newOwnerOrg)
+	moved := *live
+	moved.Name = newName
+	moved.FullName = newFull
+	moved.UpdatedAt = st.CurrentTime()
+	setRepoTransferOwner(&moved, newOwnerUser, newOwnerOrg)
+	batch := NewPersistBatch(st.Persist)
+	batch.Put("repos", strconv.Itoa(moved.ID), &moved)
+	st.moveRepoKeyLocked(batch, oldFull, newFull)
+	intent.Stale = oldFull
+	batch.Put(PendingRenamesBucket, PendingRepoRenameKey(newFull), intent)
+	err := batch.Commit()
+	if err == nil {
+		// A queued group commit must finish before the new route becomes
+		// visible or cleanup can remove the source of the durable route.
+		err = st.Persist.waitForDurableWrites()
+	}
+	if err != nil {
+		st.Mu.Unlock()
+		panic(&PersistenceFailure{Op: "batch", Bucket: "repos", Err: err})
+	}
+	*live = moved
 	st.ReposByName[newFull] = live
 	st.IndexRepoNameLocked(newFull)
 	delete(st.ReposByName, oldFull)
@@ -899,18 +921,24 @@ func (st *Store) moveObjectStoreRepo(owner, name, newOwner, newName string) bool
 		delete(st.GitStorages, oldFull)
 		st.RekeyWikiGitStorage(oldFull, newFull)
 	}
-	batch := NewPersistBatch(st.Persist)
-	batch.Put("repos", strconv.Itoa(live.ID), live)
-	st.moveRepoKeyLocked(batch, oldFull, newFull)
-	intent.Stale = oldFull
-	batch.Put(PendingRenamesBucket, PendingRepoRenameKey(newFull), intent)
-	if err := batch.Commit(); err != nil {
-		panic(&PersistenceFailure{Op: "batch", Bucket: "repos", Err: err})
-	}
 	st.Mu.Unlock()
 
 	st.finishRenameReservation(intent)
 	return true
+}
+
+func (st *Store) recordRenameIntent(intent PendingRename) error {
+	if err := st.Persist.Put(PendingRenamesBucket, PendingRepoRenameKey(intent.To), intent); err != nil {
+		return err
+	}
+	return st.Persist.waitForDurableWrites()
+}
+
+func (st *Store) clearRenameIntent(key string) error {
+	if err := st.Persist.Delete(PendingRenamesBucket, key); err != nil {
+		return err
+	}
+	return st.Persist.waitForDurableWrites()
 }
 
 // finishRenameReservation keeps the unused name reserved until the intent and
@@ -918,12 +946,16 @@ func (st *Store) moveObjectStoreRepo(owner, name, newOwner, newName string) bool
 func (st *Store) finishRenameReservation(intent PendingRename) {
 	err := st.cleanupRenameBytes(intent, intent.Stale)
 	if err == nil {
-		err = st.Persist.Delete(PendingRenamesBucket, PendingRepoRenameKey(intent.To))
+		err = st.clearRenameIntent(PendingRepoRenameKey(intent.To))
 	}
 	if err != nil {
 		st.Logger.Warn().Str("repo", intent.Stale).Err(err).Msg("rename repo: cleanup will be retried")
 		return
 	}
+	st.releaseRenameNames(intent)
+}
+
+func (st *Store) releaseRenameNames(intent PendingRename) {
 	st.Mu.Lock()
 	st.releaseRepoNameLocked(intent.From)
 	st.releaseRepoNameLocked(intent.To)
@@ -954,6 +986,9 @@ func (st *Store) deleteRepo(owner, name string) (bool, error) {
 // and clears its deletion intent. Nothing can reach the repo now, so the
 // object-store round trip needs no lock.
 func (st *Store) PurgeDeletedRepoBytes(fullName string, fallback PendingDeletion) error {
+	if err := st.Persist.waitForDurableWrites(); err != nil {
+		return fmt.Errorf("delete repo %s: commit deletion intent: %w", fullName, err)
+	}
 	raw, err := st.Persist.Get(PendingDeletionsBucket, PendingRepoDeletionKey(fullName))
 	if err != nil {
 		return fmt.Errorf("delete repo %s: load deletion intent: %w", fullName, err)
@@ -975,6 +1010,9 @@ func (st *Store) PurgeDeletedRepoBytes(fullName string, fallback PendingDeletion
 	}
 	if err := st.Persist.Delete(PendingDeletionsBucket, PendingRepoDeletionKey(fullName)); err != nil {
 		return fmt.Errorf("delete repo %s: clear deletion intent: %w", fullName, err)
+	}
+	if err := st.Persist.waitForDurableWrites(); err != nil {
+		return fmt.Errorf("delete repo %s: commit cleared intent: %w", fullName, err)
 	}
 	st.Mu.Lock()
 	st.releaseRepoNameLocked(fullName)
@@ -1639,6 +1677,17 @@ func (st *Store) deleteRepoPrefixBytes(fullName string) error {
 		return st.RepoPrefixDelete(fullName)
 	}
 	return deleteRepoGitStorageS3(fullName)
+}
+
+func checkObjectStoreRenameDestination(fullName string) error {
+	objectStore, err := gitbackend.GetStore(context.Background())
+	if err != nil || objectStore == nil {
+		return err
+	}
+	if err := objectStore.RequireEmptyRepository(fullName); err != nil {
+		return err
+	}
+	return objectStore.RequireEmptyRepository(WikiStorageName(fullName))
 }
 
 func (st *Store) cleanupRenameBytes(intent PendingRename, stale string) error {

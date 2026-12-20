@@ -7,6 +7,7 @@ WORKLOAD_ALPINE_NAME="alpine:3.24"
 WORKLOAD_ALPINE_PIN="mirror.gcr.io/library/alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e"
 WORKLOAD_NGINX_NAME="nginx:alpine"
 WORKLOAD_NGINX_PIN="mirror.gcr.io/library/nginx:alpine@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8"
+ECS_ENI_HELPER_PIN="mirror.gcr.io/library/busybox:1.37.0@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028"
 
 log() { echo "=== [bleephub-test] $*"; }
 fail() {
@@ -282,6 +283,14 @@ provision_ecs() {
     # simulator's seeded bootstrap credential (access key/secret "test"/"test").
     export AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test AWS_REGION=us-east-1
     SIM_ADDR="127.0.0.1:4566"
+
+    # The simulator uses a local image when it finds its ENI helper. Stage
+    # the pinned copy under that alias so a public ECR quota cannot stop jobs.
+    log "Staging the ECS network helper into the host daemon"
+    if ! docker image inspect "$ECS_ENI_HELPER_PIN" >/dev/null 2>&1; then
+        docker pull -q "$ECS_ENI_HELPER_PIN" || fail "pull ECS network helper"
+    fi
+    docker tag "$ECS_ENI_HELPER_PIN" public.ecr.aws/docker/library/busybox:latest || fail "tag ECS network helper"
 
     log "Starting simulator-aws on $SIM_ADDR"
     LOG_DIR="$SIM_EFS_DATA_DIR/logs"

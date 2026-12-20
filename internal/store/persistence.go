@@ -390,6 +390,12 @@ func (p *Persistence) WaitDurable(ctx context.Context, seq int64) error {
 	return p.gc.waitDurable(ctx, seq)
 }
 
+// waitForDurableWrites gates external side effects that cannot be replayed
+// from memory after a lost group commit.
+func (p *Persistence) waitForDurableWrites() error {
+	return p.WaitDurable(context.Background(), p.EnqueuedSeq())
+}
+
 // PutBatch commits related records in one transaction. Callers update their
 // in-memory indexes only after it returns successfully.
 func (p *Persistence) PutBatch(entries ...PersistencePut) error {

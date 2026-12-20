@@ -359,6 +359,20 @@ func (s *Store) RenameRepository(oldFull, newFull string) error {
 	return s.DeleteRepository(oldFull)
 }
 
+// RequireEmptyRepository checks the whole prefix, including objects without a
+// manifest. Callers hold the namespace reservation from here through cleanup.
+func (s *Store) RequireEmptyRepository(fullName string) error {
+	if err := ValidateRepoStorageFullName(fullName); err != nil {
+		return err
+	}
+	prefix := s.repositoryPrefix(fullName)
+	return s.shared.call(s.shared.baseContext(), storeListTimeout, func(ctx context.Context) error {
+		return s.shared.bucket.List(ctx, prefix, func(objstore.Entry) error {
+			return fmt.Errorf("destination %s contains objects: %w", fullName, objstore.ErrConditionNotMet)
+		})
+	})
+}
+
 // DeleteRepository removes every object of a repository, the manifest first:
 // with it gone the repository is gone, in one step, and what is left is keys
 // nothing names.
