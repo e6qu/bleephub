@@ -6,6 +6,7 @@ import (
 	"crypto/rand"
 	"errors"
 	"fmt"
+	"math"
 	"slices"
 	"strings"
 
@@ -59,17 +60,17 @@ func (s *Store) CancelRename(oldFull, newFull string) error {
 		return nil
 	}
 	oldPrefix := s.repositoryPrefix(oldFull)
-	modules, err := s.modulePaths(s.shared.baseContext(), oldPrefix)
-	if err != nil {
-		return err
-	}
+	modules, listErr := s.modulePaths(s.shared.baseContext(), oldPrefix)
+	var failures []error
 	for _, module := range modules {
 		if _, err := s.setRenameTarget(oldPrefix+module, newFull+"/"+module, clearFence); err != nil {
-			return err
+			failures = append(failures, err)
 		}
 	}
-	_, err = s.setRenameTarget(oldPrefix, newFull, clearFence)
-	return err
+	// An inaccessible child keeps the cleanup intent pending. The root can
+	// still accept writes while that child awaits recovery.
+	_, rootErr := s.setRenameTarget(oldPrefix, newFull, clearFence)
+	return errors.Join(append(failures, listErr, rootErr)...)
 }
 
 func validateMoveNames(oldFull, newFull string) error {
@@ -127,7 +128,7 @@ func (s *Store) setRenameTarget(prefix, target string, mode renameFence) (bool, 
 				if err != nil {
 					return false, err
 				}
-				_, err = s.shared.put(ctx, storeWriteTimeout, key, bytes.NewReader(body), int64(len(body)), objstore.IfAbsent())
+				err = s.shared.putRenameManifest(ctx, key, body, objstore.IfAbsent())
 				if errors.Is(err, objstore.ErrConditionNotMet) {
 					continue
 				}
@@ -155,20 +156,39 @@ func (s *Store) setRenameTarget(prefix, target string, mode renameFence) (bool, 
 			if held.RenameTarget != "" {
 				return false, ErrRepositoryRenaming
 			}
+			if held.Sequence >= math.MaxUint64-1 {
+				return false, fmt.Errorf("%w: sequence needs room to cancel the rename", errManifestCounterExhausted)
+			}
 			held.RenameTarget = target
 		}
-		held.Sequence, err = nextManifestCounter(held.Sequence, "sequence")
-		if err != nil {
-			return false, err
+		// An older mover could consume the last sequence with a fence. Remove
+		// that fence without changing its sequence or allowing a data commit.
+		if held.Sequence < math.MaxUint64 {
+			held.Sequence++
 		}
 		data, err = held.encode()
 		if err != nil {
 			return false, err
 		}
-		_, err = s.shared.put(ctx, storeWriteTimeout, key, bytes.NewReader(data), int64(len(data)), objstore.IfVersion(info.Version))
+		err = s.shared.putRenameManifest(ctx, key, data, objstore.IfVersion(info.Version))
 		if !errors.Is(err, objstore.ErrConditionNotMet) {
 			return true, err
 		}
 	}
 	return false, fmt.Errorf("%s: %w", prefix, ErrCommitContended)
+}
+
+// putRenameManifest confirms ambiguous acknowledgements using the bytes that
+// this call attempted to install. A competing destination has its own fresh
+// generation, so its existence alone cannot confirm publication.
+func (s *storeShared) putRenameManifest(ctx context.Context, key string, body []byte, condition objstore.Condition) error {
+	_, err := s.put(ctx, storeWriteTimeout, key, bytes.NewReader(body), int64(len(body)), condition)
+	if err == nil {
+		return nil
+	}
+	observed, _, readErr := s.getAll(ctx, key)
+	if readErr == nil && bytes.Equal(observed, body) {
+		return nil
+	}
+	return err
 }

@@ -11,7 +11,8 @@ instances contain the same Git pack bytes.
 | --- | --- | --- |
 | [PackLifecycle](PackLifecycle.tla) | A delayed delete cannot target a live pack or remove its bytes after physical key reuse. Upload completion, epoch fencing, retirement, and deletion are separate actions. | `uploadPackAt`, `draft.addPack`, `repository.sweep` and [the fenced-upload and delayed-reclaimer tests](../compact_test.go). |
 | [ReferenceSnapshot](ReferenceSnapshot.tla) | The manifest's current snapshot exists. A sweeper that selects an unreferenced snapshot at or behind the observed sequence cannot race its future publication. | `committer.write`, `refSnapshotSequence`, `repository.sweep` and [the pending snapshot race](../compact_test.go). Lean proves the sequence inequality for arbitrary natural numbers. |
-| [RenamePublication](RenamePublication.tla) | The destination becomes active after a source write fence and a complete copy. An aborted copy can remain while the source accepts writes again. | `Store.PrepareRename`, `Store.copyManifest`, and the application's pending-rename protocol. [Partial copy regression](../rename_recovery_test.go) · [Application rename test](../../internal/server/object_store_test.go) |
+| [RenamePublication](RenamePublication.tla) | The destination becomes active after a source write fence and a complete copy. An aborted copy can remain while the source accepts writes again. A new fence reserves a sequence for rollback. | `Store.PrepareRename`, `Store.copyManifest`, and the application's pending-rename protocol. [Rename regressions](../rename_recovery_test.go) · [Application rename test](../../internal/server/object_store_test.go) |
+| [RenameAcknowledgement](RenameAcknowledgement.tla) | A reported success identifies the manifest this attempt published. A readable, applied PUT can be confirmed after a lost response. | `storeShared.putRenameManifest`, with [lost acknowledgements and a competing manifest](../rename_recovery_test.go). |
 | [OptionalRepositoryMove](OptionalRepositoryMove.tla) | An acknowledged first wiki write reaches the destination even when creation races an initially missing source. | `Store.PrepareOptionalRename` and the competing conditional creation in `OpenOrInitRepository`. [Wiki and submodule move regressions](../rename_recovery_test.go) |
 | [StorageRecovery](StorageRecovery.tla) | An accepted manifest write keeps its pack and sidecar when a response is lost and a retry is refused. A partially reclaimed pack retains the retirement record necessary to resume cleanup. | `committer.swap`, `repository.Compact`, `repository.sweep`, and [the Go recovery test](../recovery_test.go). |
 | [StorageSafety](StorageSafety.lean) | The executable replay accepts a trace only when every prefix retains all artifacts required by the manifest. Publication and physical existence advance independently, so the checker represents and rejects a bad delete. | [The Go recovery test](../recovery_test.go) supplies the raw manifest from the actual successful bucket PUT. A fresh replica reads Git objects and resolves a folded reference after both injected failures. |
@@ -28,6 +29,9 @@ that every completed copy leaves its source frozen. The real rollback sequence
 violates that claim while preserving the active source route. The early-cutover
 variant allows the destination's manifest PUT to precede completion of its
 object copies and shows that routing alone does not establish completeness.
+The exhausted-thaw variant consumes the sequence needed for rollback. The
+acknowledgement controls show what happens when the writer skips verification
+or accepts any existing destination instead of comparing the manifest bytes.
 
 ## Assumptions and limits
 
@@ -41,7 +45,9 @@ object copies and shows that routing alone does not establish completeness.
   identifies one instance. Git digests are treated as opaque content identities.
   Version sequences increase within an active repository generation, and pack
   epochs increase when fencing current uploads. Go refuses to wrap either
-  counter. The snapshot collector lists candidates before it reads the
+  counter. A copied repository starts a new generation with fresh object keys.
+  Clearing a legacy fence at an exhausted sequence changes only the fence.
+  The snapshot collector lists candidates before it reads the
   manifest. Cloud providers do not independently overwrite or delete live
   objects. The checks establish presence. The Go regression also reads the
   promised Git objects and resolves a reference across replica restart.
@@ -62,7 +68,9 @@ object copies and shows that routing alone does not establish completeness.
   The pack model has two keys, two workers, and two epoch increments.
   The snapshot model has one writer and bounded sequences. Rename bounds
   manifest versions and distinguishes cutover from rollback cleanup. The
-  optional-wiki model has one possible first write and one mover.
+  acknowledgement model follows one conditional publication and includes a
+  read that cannot confirm the outcome. The optional-wiki model has one
+  possible first write and one mover.
   The recovery model follows one pack
   pair through upload, publication, and collection. The configurations that
   disable deadlock checking explore safety with stopped workers or completed

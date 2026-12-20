@@ -32,7 +32,7 @@ type recoveryBucket struct {
 	objstore.Bucket
 	mu                   sync.Mutex
 	events               []durableEvent
-	loseManifestResponse bool
+	loseManifestResponse string
 	failDelete           string
 }
 
@@ -52,8 +52,8 @@ func (b *recoveryBucket) Put(ctx context.Context, key string, body io.Reader, si
 		return version, err
 	}
 	b.record("put", key, manifest.Bytes())
-	if key == manifestKey && b.loseManifestResponse {
-		b.loseManifestResponse = false
+	if key == b.loseManifestResponse {
+		b.loseManifestResponse = ""
 		return "", objstore.ErrConditionNotMet
 	}
 	return version, nil
@@ -115,8 +115,8 @@ func TestStorageRecoveryTrace(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	bucket.loseManifestResponse = true
-	if _, err := writer.Compact(t.Context()); err != nil || bucket.loseManifestResponse {
+	bucket.loseManifestResponse = manifestKey
+	if _, err := writer.Compact(t.Context()); err != nil || bucket.loseManifestResponse != "" {
 		t.Fatalf("compact with an accepted manifest and a lost response: %v", err)
 	}
 	committed := storedManifest(t, fake)

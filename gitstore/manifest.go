@@ -92,10 +92,10 @@ var ErrNoManifest = errors.New("gitstore: the repository has no manifest")
 // modified; a commit edits a copy (see draft).
 type manifest struct {
 	Format int `json:"format"`
-	// Sequence increases by one with every successful swap. It also makes every
-	// manifest's bytes differ from every earlier one's, which matters on a store
-	// whose version token is a digest of the content: there, A→B→A would give A
-	// its old token back.
+	// Sequence increases by one with every successful swap. It makes manifest
+	// bytes differ from earlier versions, which prevents version reuse on stores
+	// whose token is a digest. A legacy rename fence can be cleared at the last
+	// sequence, when the counter prevents all further data writes.
 	Sequence     uint64         `json:"sequence"`
 	Generation   string         `json:"generation,omitempty"`
 	PackEpoch    uint64         `json:"pack_epoch,omitempty"`

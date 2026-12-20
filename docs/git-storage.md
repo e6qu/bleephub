@@ -92,7 +92,9 @@ packs are the repository is the **manifest** (`manifest.go`):
   suffix. The checksum and pack bytes retain their Git format.
 - `pack_epoch` fences uploads before their keys can be reclaimed. A delayed
   writer may reuse already-live identical content or stage a fresh upload.
-- `sequence` increases by one with every successful swap.
+- `sequence` starts at one in a new generation and increases with each
+  successful swap. Recovery can clear a legacy rename fence at the last
+  sequence even though further data commits are refused.
 - `packs` are the live packs, with the sizes that let a reader address a pack,
   and the index and filter within its sidecar, by extent without asking the
   store about them, the object count, and what wrote it: `push`, `write` (an
@@ -253,6 +255,10 @@ nothing is arbitrated by a lock.
   fresh destination keys, then creates the destination manifest conditionally.
   A listing under `modules/` finds materialized submodules. Their manifests are
   fenced individually, and the copy publishes them before the destination root.
+  A new fence reserves a sequence for undoing it. Rollback tries the root and
+  every discovered submodule, and keeps the intent if any fence still needs
+  clearing. If a rename manifest PUT returns an error, a read of the exact
+  attempted manifest confirms whether it took effect.
   Callers coordinate new module creation with a move. The application reserves
   the destination namespace, routes after the copy completes and removes the
   old prefix after routing changes. An absent wiki gets an empty conditional
