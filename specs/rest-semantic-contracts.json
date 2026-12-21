@@ -85630,7 +85630,7 @@
   ],
   "schema_version": 1,
   "source": "third_party/github-openapi.json.gz",
-  "source_sha256": "92e4ed2443a9ae172be0a3d855debd5844121cc387f127a00a63cad17690c5fd",
+  "source_sha256": "7e0ba23041f8428096146d9cb71c9fad70c2b213bb3db0754e8eb57f73db8466",
   "summary": {
     "operations": 1307,
     "state_changing": 632,

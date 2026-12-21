@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -319,6 +320,11 @@ func (st *Store) CreatePackageVersion(ownerType, ownerKey, pkgType, pkgName, ver
 			Data:        data,
 		})
 	}
+	if len(decodedFiles) > 0 && st.ObjectByteStore == nil {
+		if err := os.MkdirAll(vdir, 0o750); err != nil {
+			return nil, fmt.Errorf("mkdir %s: %w", vdir, err)
+		}
+	}
 	now := st.CurrentTime()
 	id := st.NextPackageVersionID
 	v := &PackageVersion{
@@ -363,17 +369,21 @@ func (st *Store) CreatePackageVersion(ownerType, ownerKey, pkgType, pkgName, ver
 				return nil, fmt.Errorf("write package file %s: %w", fin.Name, err)
 			}
 			writtenBlobs = append(writtenBlobs, pf.StoragePath)
-		} else if vdir != "" {
-			pf.StoragePath = filepath.Join(vdir, sanitizePackagePathSegment(fin.Name))
-			if err := os.MkdirAll(vdir, 0o750); err != nil {
+		} else {
+			// A deleted version can be republished while its old files are
+			// still restorable or waiting for owner cleanup.
+			file, err := os.CreateTemp(vdir, "file-*")
+			if err != nil {
 				cleanupWrittenBlobs()
-				return nil, fmt.Errorf("mkdir %s: %w", vdir, err)
+				return nil, fmt.Errorf("create package file %s: %w", fin.Name, err)
 			}
-			if err := os.WriteFile(pf.StoragePath, fin.Data, 0o600); err != nil {
+			pf.StoragePath = file.Name()
+			writtenBlobs = append(writtenBlobs, pf.StoragePath)
+			_, writeErr := file.Write(fin.Data)
+			if err := errors.Join(writeErr, file.Close()); err != nil {
 				cleanupWrittenBlobs()
 				return nil, fmt.Errorf("write file %s: %w", pf.StoragePath, err)
 			}
-			writtenBlobs = append(writtenBlobs, pf.StoragePath)
 		}
 		persistedFiles = append(persistedFiles, pf)
 	}

@@ -304,21 +304,16 @@ func (st *Store) DeleteOrg(login string) bool {
 // repositories. Repos are part of the cascade: an org row that goes away while
 // its repos remain makes every later start reject them as an unknown owner.
 func (st *Store) DeleteOrgWithError(login string) (bool, error) {
-	release, err := st.BeginRepoOwnerMutation(login)
+	release, err := st.BeginAccountDeletion(login)
 	if err != nil {
 		return false, err
 	}
 	defer release()
-	return st.deleteOrgWithError(login)
+	return st.deleteOrgWithError(login, nil)
 }
 
-func (st *Store) deleteOrgWithError(login string) (bool, error) {
-	// Canonicalize up front so the intent recorded by deleteOrgMetadata and the
-	// one cleared below use the same key.
-	if org := st.GetOrg(login); org != nil {
-		login = org.Login
-	}
-	repoIntents, orgIntent, deleted, err := st.deleteOrgMetadata(login)
+func (st *Store) deleteOrgWithError(login string, resume *PendingDeletion) (bool, error) {
+	repoIntents, orgIntent, deleted, err := st.deleteOrgMetadata(login, resume)
 	if err != nil || !deleted {
 		return deleted, err
 	}
@@ -328,18 +323,15 @@ func (st *Store) deleteOrgWithError(login string) (bool, error) {
 		}
 	}
 	// Reclaim the org's directly-owned package bytes (runs without st.Mu).
-	if err := st.CleanupDeletedRepo(orgIntent); err != nil {
+	if err := st.finishOwnerDeletion(PendingOrgDeletionKey(orgIntent.Name), orgIntent); err != nil {
 		return true, fmt.Errorf("delete organization %s external data: %w", login, err)
-	}
-	if err := st.Persist.Delete(PendingDeletionsBucket, PendingOrgDeletionKey(login)); err != nil {
-		return true, fmt.Errorf("delete organization %s: clear deletion intent: %w", login, err)
 	}
 	return true, nil
 }
 
 // deleteOrgMetadata purges the org from memory and, in one transaction, from the
 // database. It returns the repositories whose bytes the caller must still destroy.
-func (st *Store) deleteOrgMetadata(login string) ([]PendingDeletion, PendingDeletion, bool, error) {
+func (st *Store) deleteOrgMetadata(login string, resume *PendingDeletion) ([]PendingDeletion, PendingDeletion, bool, error) {
 	st.Mu.Lock()
 	defer st.Mu.Unlock()
 
@@ -347,12 +339,26 @@ func (st *Store) deleteOrgMetadata(login string) ([]PendingDeletion, PendingDele
 	if org == nil {
 		return nil, PendingDeletion{}, false, nil
 	}
+	if resume != nil {
+		if resume.OrgID != 0 && resume.OrgID != org.ID ||
+			resume.OrgID == 0 && (org.CreatedAt.IsZero() || !org.CreatedAt.Before(resume.StartedAt)) {
+			return nil, PendingDeletion{}, false, nil
+		}
+	}
 	login = org.Login
+	if st.repoInitializations[FoldName(login)] > 0 {
+		return nil, PendingDeletion{}, false, errRepoOwnerBusy
+	}
 
 	// Schedule the file bytes of packages owned directly by the org (not via a
 	// repo) for external cleanup, else they orphan when the org row goes away
 	// (STORE-028). The package rows drop from st.Packages in the batch below.
-	orgIntent := PendingDeletion{Kind: "org", Name: login, StartedAt: st.CurrentTime()}
+	orgIntent := PendingDeletion{Kind: "org", Name: login, OrgID: org.ID, StartedAt: st.CurrentTime()}
+	if resume != nil {
+		orgIntent.StartedAt = resume.StartedAt
+		orgIntent.ObjectKeys = slices.Clone(resume.ObjectKeys)
+		orgIntent.LocalFiles = slices.Clone(resume.LocalFiles)
+	}
 	addPackageFile := func(path string) {
 		if path == "" {
 			return
@@ -377,6 +383,8 @@ func (st *Store) deleteOrgMetadata(login string) ([]PendingDeletion, PendingDele
 	}
 	sort.Strings(orgIntent.ObjectKeys)
 	sort.Strings(orgIntent.LocalFiles)
+	orgIntent.ObjectKeys = slices.Compact(orgIntent.ObjectKeys)
+	orgIntent.LocalFiles = slices.Compact(orgIntent.LocalFiles)
 
 	if err := st.Persist.Put(PendingDeletionsBucket, PendingOrgDeletionKey(login), orgIntent); err != nil {
 		return nil, PendingDeletion{}, true, fmt.Errorf("delete organization %s: record deletion intent: %w", login, err)
@@ -475,6 +483,9 @@ func (st *Store) deleteOrgMetadata(login string) ([]PendingDeletion, PendingDele
 // memberships, mirroring the org cascade so no orphaned rows or object bytes
 // remain (STORE-028). Caller holds st.Mu; returns the repo and package-byte intents to drain after releasing the lock.
 func (st *Store) DeleteUserOwnedResourcesLocked(u *User) ([]PendingDeletion, PendingDeletion, error) {
+	if st.repoInitializations[FoldName(u.Login)] > 0 {
+		return nil, PendingDeletion{}, errRepoOwnerBusy
+	}
 	var repoNames []string
 	for fullName, repo := range st.ReposByName {
 		if repo.OwnerType == "User" && repo.OwnerID == u.ID {

@@ -25313,7 +25313,7 @@ export interface components {
              */
             organization_copilot_agent_settings?: "read" | "write";
             /**
-             * @description The level of permission to grant the access token to make Copilot requests billed to the organization where the app is installed. This property is in public preview and is subject to change.
+             * @description The level of permission to grant the access token to make Copilot requests billed to the organization where the app is installed.
              * @enum {string}
              */
             organization_copilot_requests?: "read";

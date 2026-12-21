@@ -16,10 +16,45 @@ var errRepoOwnerBusy = errors.New("repository namespace is busy")
 // replicas and protects object-store cleanup in local SQLite deployments.
 // Shared replicas refresh while holding the lease to see completed operations.
 func (st *Store) BeginRepoOwnerMutation(owners ...string) (func(), error) {
+	return st.beginRepoOwnerMutation(false, owners...)
+}
+
+// BeginAccountDeletion reserves the login before recovery or cleanup can touch
+// its bytes. The local reservation also covers repository initialization when
+// that path does not need a database lease.
+func (st *Store) BeginAccountDeletion(owner string) (func(), error) {
+	key := FoldName(owner)
+	st.Mu.Lock()
+	if st.accountDeletions[key] || st.repoInitializations[key] > 0 {
+		st.Mu.Unlock()
+		return nil, errRepoOwnerBusy
+	}
+	if st.accountDeletions == nil {
+		st.accountDeletions = make(map[string]bool)
+	}
+	st.accountDeletions[key] = true
+	st.Mu.Unlock()
+	releaseLocal := func() {
+		st.Mu.Lock()
+		delete(st.accountDeletions, key)
+		st.Mu.Unlock()
+	}
+	release, err := st.beginRepoOwnerMutation(true, owner)
+	if err != nil {
+		releaseLocal()
+		return nil, err
+	}
+	return func() {
+		release()
+		releaseLocal()
+	}, nil
+}
+
+func (st *Store) beginRepoOwnerMutation(includeExclusive bool, owners ...string) (func(), error) {
 	st.Mu.RLock()
 	persist := st.Persist
 	st.Mu.RUnlock()
-	if !st.usesRepoOwnerLease(persist) {
+	if persist == nil || !includeExclusive && !st.usesRepoOwnerLease(persist) {
 		return func() {}, nil
 	}
 	release, err := st.acquireRepoOwnerLease(persist, owners...)

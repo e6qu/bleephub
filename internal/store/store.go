@@ -7,7 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -632,10 +631,13 @@ type Store struct {
 	// Folded case-insensitive secondary indexes (name_fold.go): FoldName(key) →
 	// canonical primary-map key. Maintained by Index*/Unindex*Locked on every
 	// create, rename, transfer, delete and load.
-	foldedUserLogins map[string]string // FoldName(login) → UsersByLogin key
-	foldedOrgLogins  map[string]string // FoldName(login) → OrgsByLogin key
-	foldedRepoNames  map[string]string // FoldName("owner/name") → ReposByName key
-	replicaRefreshMu sync.Mutex
+	foldedUserLogins    map[string]string // FoldName(login) → UsersByLogin key
+	foldedOrgLogins     map[string]string // FoldName(login) → OrgsByLogin key
+	foldedRepoNames     map[string]string // FoldName("owner/name") → ReposByName key
+	orphanedOrgRepos    []orphanedOrgRepo // legacy rows excluded from the loaded routes
+	repoInitializations map[string]int    // active repository creation or fork per folded owner
+	accountDeletions    map[string]bool   // active account deletion per folded login
+	replicaRefreshMu    sync.Mutex
 	// mu guards the Store's maps and counters. RWMutex read locks are NOT
 	// reentrant: once a writer queues on Lock, new RLock calls block, so
 	// re-acquiring mu while holding it deadlocks. The invariants that prevent it:
@@ -1477,8 +1479,13 @@ func (st *Store) loadFromPersistence(recoverRepositoryBytes bool, reuseStorage f
 	if err != nil {
 		return err
 	}
-	orphanedRepoRows := NewPersistBatch(st.Persist)
-	var orphanedRepoNames []string
+	pendingOrgs := make(map[string]PendingDeletion)
+	for _, record := range pendingDeletions {
+		if record.Kind == "org" {
+			pendingOrgs[FoldName(record.Name)] = record
+		}
+	}
+	st.orphanedOrgRepos = nil
 	// Git-storage handles open concurrently after the record load; per-repo I/O
 	// makes a serial loop scale restart latency with repo count (STORE-054).
 	var reposToOpen []string
@@ -1710,9 +1717,11 @@ func (st *Store) loadFromPersistence(recoverRepositoryBytes bool, reuseStorage f
 				// An org delete interrupted after the org row went away leaves its
 				// repos behind; without the recorded intent this looks like
 				// corruption and fails every later boot.
-				if _, deleting := pendingDeletions[PendingOrgDeletionKey(ownerLogin)]; deleting {
-					orphanedRepoRows.Delete("repos", strconv.Itoa(r.ID))
-					orphanedRepoNames = append(orphanedRepoNames, r.FullName)
+				if record, deleting := pendingOrgs[FoldName(ownerLogin)]; deleting &&
+					(record.OrgID == 0 || record.OrgID == r.OwnerID) {
+					st.orphanedOrgRepos = append(st.orphanedOrgRepos, orphanedOrgRepo{
+						id: r.ID, orgID: r.OwnerID, owner: FoldName(ownerLogin), fullName: r.FullName,
+					})
 					return nil
 				}
 				return fmt.Errorf("repo %s: organization owner id=%d not found in loaded organizations", r.FullName, r.OwnerID)
@@ -1748,14 +1757,6 @@ func (st *Store) loadFromPersistence(recoverRepositoryBytes bool, reuseStorage f
 	}
 	if err := st.openRepoStoragesConcurrently(reposToOpen); err != nil {
 		return err
-	}
-	for _, fullName := range orphanedRepoNames {
-		if err := deleteRepoGitStorage(fullName); err != nil {
-			return fmt.Errorf("purge git storage of deleted organization repository %s: %w", fullName, err)
-		}
-	}
-	if err := orphanedRepoRows.Commit(); err != nil {
-		return fmt.Errorf("purge repositories of a deleted organization: %w", err)
 	}
 	// Load teams and memberships.
 	if err := st.loadBucket("teams", func(raw []byte) error {
@@ -4307,6 +4308,7 @@ type PendingDeletion struct {
 	Kind                string                    `json:"kind"`
 	Name                string                    `json:"name"`
 	RepoID              int                       `json:"repo_id,omitempty"`
+	OrgID               int                       `json:"org_id,omitempty"`
 	StartedAt           time.Time                 `json:"started_at"`
 	ObjectKeys          []string                  `json:"object_keys,omitempty"`
 	LocalFiles          []string                  `json:"local_files,omitempty"`
@@ -4403,7 +4405,7 @@ func (st *Store) finishInterruptedDeletions(owners map[string]bool) error {
 				record.RepoID == 0 && live.CreatedAt.After(record.StartedAt))
 			st.Mu.RUnlock()
 			if reused {
-				if err := st.Persist.Delete(PendingDeletionsBucket, key); err != nil {
+				if err := st.clearDeletionIntent(key); err != nil {
 					return fmt.Errorf("skip superseded repository deletion %s: %w", record.Name, err)
 				}
 				continue
@@ -4419,36 +4421,22 @@ func (st *Store) finishInterruptedDeletions(owners map[string]bool) error {
 				return fmt.Errorf("resume repository delete %s: %w", record.Name, err)
 			}
 		case "org":
-			existed, err := st.deleteOrgWithError(record.Name)
+			if err := st.recoverOrphanedOrgRepos(record, pending); err != nil {
+				return fmt.Errorf("resume organization delete %s repositories: %w", record.Name, err)
+			}
+			existed, err := st.deleteOrgWithError(record.Name, &record)
 			if err != nil {
 				return fmt.Errorf("resume organization delete %s: %w", record.Name, err)
 			}
 			if existed {
 				continue
 			}
-			if err := st.CleanupDeletedRepo(record); err != nil {
+			if err := st.finishOwnerDeletion(key, record); err != nil {
 				return fmt.Errorf("resume organization delete %s: %w", record.Name, err)
 			}
-			if err := st.Persist.Delete(PendingDeletionsBucket, key); err != nil {
-				return fmt.Errorf("resume organization delete %s: clear intent: %w", record.Name, err)
-			}
 		case "user":
-			// A legacy user intent can precede its package metadata commit.
-			// Keep any bytes still referenced by live package rows.
-			st.Mu.RLock()
-			livePaths := make(map[string]bool)
-			for _, file := range st.PackageFiles {
-				livePaths[file.StoragePath] = true
-			}
-			st.Mu.RUnlock()
-			keep := func(path string) bool { return livePaths[path] }
-			record.ObjectKeys = slices.DeleteFunc(record.ObjectKeys, keep)
-			record.LocalFiles = slices.DeleteFunc(record.LocalFiles, keep)
-			if err := st.CleanupDeletedRepo(record); err != nil {
+			if err := st.finishOwnerDeletion(key, record); err != nil {
 				return fmt.Errorf("resume user delete %s: %w", record.Name, err)
-			}
-			if err := st.Persist.Delete(PendingDeletionsBucket, key); err != nil {
-				return fmt.Errorf("resume user delete %s: clear intent: %w", record.Name, err)
 			}
 		default:
 			return fmt.Errorf("%s row %s has unknown kind %q", PendingDeletionsBucket, key, record.Kind)

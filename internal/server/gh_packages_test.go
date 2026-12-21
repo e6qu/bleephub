@@ -35,6 +35,42 @@ func TestPackageVersionGetReturnsDetachedSnapshot(t *testing.T) {
 	}
 }
 
+func TestLocalPackageRepublishPreservesDeletedVersionBytes(t *testing.T) {
+	st := store.NewStore()
+	st.PackageDataDir = t.TempDir()
+	pkg, _ := st.CreatePackage("User", "admin", "npm", "republished", "private")
+	publish := func(data string) *store.PackageVersion {
+		t.Helper()
+		v, err := st.CreatePackageVersion(pkg.OwnerType, pkg.OwnerKey, pkg.PackageType, pkg.Name, "1.0.0", "", nil,
+			[]store.PackageFileInput{{Name: "package.tgz", ContentBase64: base64.StdEncoding.EncodeToString([]byte(data))}})
+		if err != nil {
+			t.Fatalf("publish package version: %v", err)
+		}
+		return v
+	}
+	original := publish("original bytes")
+	if !st.DeletePackageVersion(original.ID) {
+		t.Fatal("delete original package version")
+	}
+	replacement := publish("replacement bytes")
+	if !st.DeletePackageVersion(replacement.ID) || !st.RestorePackageVersion(original.ID) {
+		t.Fatal("restore original package version")
+	}
+	for _, want := range []struct {
+		id   int
+		data string
+	}{{original.ID, "original bytes"}, {replacement.ID, "replacement bytes"}} {
+		files := st.ListPackageFiles(want.id)
+		if len(files) != 1 {
+			t.Fatalf("version %d files = %v, want one", want.id, files)
+		}
+		got, err := os.ReadFile(files[0].StoragePath)
+		if err != nil || string(got) != want.data {
+			t.Errorf("version %d bytes = %q, err = %v, want %q", want.id, got, err, want.data)
+		}
+	}
+}
+
 func TestPackageFixturesDoNotSeedContainerPackagesThroughInternalRoute(t *testing.T) {
 	for _, path := range []string{"gh_packages_test.go", "gh_packages_live_test.go", "gh_packages_user_surface_test.go"} {
 		source, err := os.ReadFile(path)
