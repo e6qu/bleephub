@@ -16,10 +16,20 @@ var errRepoOwnerBusy = errors.New("repository namespace is busy")
 // replicas and protects object-store cleanup in local SQLite deployments.
 // Shared replicas refresh while holding the lease to see completed operations.
 func (st *Store) BeginRepoOwnerMutation(owners ...string) (func(), error) {
+	return st.beginRepoOwnerMutation(false, owners...)
+}
+
+// BeginAccountDeletion serializes cleanup for a login even on a local SQLite
+// store, where another account may reuse the login before byte cleanup ends.
+func (st *Store) BeginAccountDeletion(owner string) (func(), error) {
+	return st.beginRepoOwnerMutation(true, owner)
+}
+
+func (st *Store) beginRepoOwnerMutation(includeExclusive bool, owners ...string) (func(), error) {
 	st.Mu.RLock()
 	persist := st.Persist
 	st.Mu.RUnlock()
-	if !st.usesRepoOwnerLease(persist) {
+	if persist == nil || !includeExclusive && !st.usesRepoOwnerLease(persist) {
 		return func() {}, nil
 	}
 	release, err := st.acquireRepoOwnerLease(persist, owners...)

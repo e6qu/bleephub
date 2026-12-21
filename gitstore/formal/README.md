@@ -14,6 +14,7 @@ instances contain the same Git pack bytes.
 | [RenamePublication](RenamePublication.tla) | The destination becomes active after a source write fence and a complete copy. An aborted copy can remain while the source accepts writes again. A new fence reserves a sequence for rollback. | `Store.PrepareRename`, `Store.copyManifest`, and the application's pending-rename protocol. [Rename regressions](../rename_recovery_test.go) · [Application rename test](../../internal/server/object_store_test.go) |
 | [RenameAcknowledgement](RenameAcknowledgement.tla) | A reported success identifies the manifest this attempt published. A readable, applied PUT can be confirmed after a lost response. | `storeShared.putRenameManifest`, with [lost acknowledgements and a competing manifest](../rename_recovery_test.go). |
 | [RenameJournal](RenameJournal.tla) | Recovery preserves existing destination objects, retains an intent for unpublished copies, and keeps bytes at the durable metadata route. | `moveObjectStoreRepo`, its prefix check and persistence waits, and [the failed-commit and occupied-prefix regressions](../../internal/server/store_repos_rename_lock_test.go). |
+| [OwnerDeletion](OwnerDeletion.tla) | A package with durable metadata retains its bytes, and replay leaves a replacement organization outside the old cascade. | `finishOwnerDeletion`, `deleteOrgMetadata`, and [the rejected commit, reused login, and replica recovery tests](../../internal/server/store_orgs_cascade_test.go). |
 | [OptionalRepositoryMove](OptionalRepositoryMove.tla) | An acknowledged first wiki write reaches the destination even when creation races an initially missing source. | `Store.PrepareOptionalRename` and the competing conditional creation in `OpenOrInitRepository`. [Wiki and submodule move regressions](../rename_recovery_test.go) |
 | [StorageRecovery](StorageRecovery.tla) | An accepted manifest write keeps its pack and sidecar when a response is lost and a retry is refused. A partially reclaimed pack retains the retirement record necessary to resume cleanup. | `committer.swap`, `repository.Compact`, `repository.sweep`, and [the Go recovery test](../recovery_test.go). |
 | [StorageSafety](StorageSafety.lean) | The executable replay accepts a trace only when every prefix retains all artifacts required by the manifest. Publication and physical existence advance independently, so the checker represents and rejects a bad delete. | [The Go recovery test](../recovery_test.go) supplies the raw manifest from the actual successful bucket PUT. A fresh replica reads Git objects and resolves a folded reference after both injected failures. |
@@ -35,6 +36,8 @@ acknowledgement controls show what happens when the writer skips verification
 or accepts any existing destination instead of comparing the manifest bytes.
 The journal controls skip the destination check, start copying before the
 intent commits, or purge the source before the metadata cutover commits.
+The owner deletion controls start byte cleanup on an enqueued transaction or
+resume a cascade against whichever organization occupies the old login.
 
 ## Assumptions and limits
 
@@ -81,6 +84,11 @@ intent commits, or purge the source before the metadata cutover commits.
   The journal model follows one mover, one recovery, and a crash at any
   queued or durable step. A destination copy stands for any durable bytes.
   State transitions distinguish an enqueued metadata write from its commit.
+  The owner deletion model follows one organization intent and one reuse of
+  its login. Owner identities are distinct. Legacy intents lack an owner ID,
+  so the implementation resumes against a live organization only if its
+  creation timestamp predates the intent. The Go tests cover the legacy
+  comparison and require shared refresh to leave cleanup to the owner lease.
   The recovery model follows one pack
   pair through upload, publication, and collection. The configurations that
   disable deadlock checking explore safety with stopped workers or completed

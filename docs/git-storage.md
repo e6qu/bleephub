@@ -264,6 +264,10 @@ nothing is arbitrated by a lock.
   existing objects before recording a cleanup intent. It waits for the intent
   before copying and for the metadata cutover before publishing the route or
   removing the old prefix, including with SQLite group commit.
+  Owner deletion waits for committed package metadata before reclaiming bytes.
+  Organization recovery uses the recorded ID when resuming a cascade and
+  journals stranded repository rows under the owner lease before purging Git
+  storage. Shared snapshot loading only observes those rows.
   An absent wiki gets an empty conditional
   fence at its old name, so a first write either precedes the freeze and moves
   with the wiki or is refused. Derived bundles can be regenerated at the new

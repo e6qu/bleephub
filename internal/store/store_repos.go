@@ -1002,17 +1002,14 @@ func (st *Store) PurgeDeletedRepoBytes(fullName string, fallback PendingDeletion
 	if record.Name == "" {
 		record.Name = fullName
 	}
-	if err := st.CleanupDeletedRepo(record); err != nil {
+	if err := st.cleanupDeletedRepo(record); err != nil {
 		return fmt.Errorf("delete repo %s external data: %w", fullName, err)
 	}
 	if err := deleteRepoGitStorage(fullName); err != nil {
 		return fmt.Errorf("delete repo %s git storage: %w", fullName, err)
 	}
-	if err := st.Persist.Delete(PendingDeletionsBucket, PendingRepoDeletionKey(fullName)); err != nil {
+	if err := st.clearDeletionIntent(PendingRepoDeletionKey(fullName)); err != nil {
 		return fmt.Errorf("delete repo %s: clear deletion intent: %w", fullName, err)
-	}
-	if err := st.Persist.waitForDurableWrites(); err != nil {
-		return fmt.Errorf("delete repo %s: commit cleared intent: %w", fullName, err)
 	}
 	st.Mu.Lock()
 	st.releaseRepoNameLocked(fullName)
@@ -1020,7 +1017,7 @@ func (st *Store) PurgeDeletedRepoBytes(fullName string, fallback PendingDeletion
 	return nil
 }
 
-func (st *Store) CleanupDeletedRepo(record PendingDeletion) error {
+func (st *Store) cleanupDeletedRepo(record PendingDeletion) error {
 	for _, runtime := range record.CodespaceRuntimes {
 		if runtime.ContainerID != "" {
 			ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)

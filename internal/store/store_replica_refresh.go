@@ -214,6 +214,7 @@ func (st *Store) RefreshFromPersistenceBeforeApply(force bool, beforeApply func(
 		// peer-created org/user/repo case-insensitively after a refresh.
 		st.rebuildFoldedNameIndexesLocked()
 		st.actionsKeyPair = candidate.actionsKeyPair
+		st.orphanedOrgRepos = candidate.orphanedOrgRepos
 		st.persistenceRevision = candidate.persistenceRevision
 		persist.localRevision.Store(candidate.persistenceRevision)
 		st.Mu.Unlock()

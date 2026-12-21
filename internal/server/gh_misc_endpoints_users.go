@@ -8,6 +8,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/e6qu/bleephub/internal/store"
@@ -207,7 +208,7 @@ func (s *Server) handleAdminDeleteUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	username := r.PathValue("username")
-	release, err := s.store.BeginRepoOwnerMutation(username)
+	release, err := s.store.BeginAccountDeletion(username)
 	if err != nil {
 		s.logger.Error().Err(err).Str("login", username).Msg("reserve account namespace for deletion")
 		writeGHError(w, http.StatusServiceUnavailable, "User resources could not be removed")
@@ -215,14 +216,16 @@ func (s *Server) handleAdminDeleteUser(w http.ResponseWriter, r *http.Request) {
 	}
 	defer release()
 	s.store.Mu.Lock()
+	unlock := sync.OnceFunc(s.store.Mu.Unlock)
+	defer unlock()
 	u := s.store.UserByLoginLocked(username)
 	if u == nil {
-		s.store.Mu.Unlock()
+		unlock()
 		writeGHError(w, http.StatusNotFound, "Not Found")
 		return
 	}
 	if u.ID == admin.ID {
-		s.store.Mu.Unlock()
+		unlock()
 		writeGHError(w, http.StatusForbidden, "You cannot delete your own account.")
 		return
 	}
@@ -230,7 +233,7 @@ func (s *Server) handleAdminDeleteUser(w http.ResponseWriter, r *http.Request) {
 	// repositories, package rows/bytes, or live Marketplace purchases (STORE-028).
 	repoIntents, userIntent, err := s.store.DeleteUserOwnedResourcesLocked(u)
 	if err != nil {
-		s.store.Mu.Unlock()
+		unlock()
 		s.logger.Error().Err(err).Msg("cascade user-owned resources")
 		writeGHError(w, http.StatusServiceUnavailable, "user resources could not be removed")
 		return
@@ -247,7 +250,7 @@ func (s *Server) handleAdminDeleteUser(w http.ResponseWriter, r *http.Request) {
 	if s.store.Persist != nil {
 		s.store.Persist.MustDelete("users", strconv.Itoa(u.ID))
 	}
-	s.store.Mu.Unlock()
+	unlock()
 
 	// Reclaim external bytes outside the lock.
 	for _, intent := range repoIntents {
@@ -257,13 +260,10 @@ func (s *Server) handleAdminDeleteUser(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	if err := s.store.CleanupDeletedRepo(userIntent); err != nil {
+	if err := s.store.FinishUserDeletion(userIntent); err != nil {
 		s.logger.Error().Err(err).Msg("reclaim deleted user's package bytes")
 		writeGHError(w, http.StatusServiceUnavailable, "user resources could not be removed")
 		return
-	}
-	if s.store.Persist != nil {
-		s.store.Persist.MustDelete(store.PendingDeletionsBucket, store.PendingUserDeletionKey(u.Login))
 	}
 
 	if err := s.store.DeleteLoginSessionsForUser(u.ID); err != nil {
