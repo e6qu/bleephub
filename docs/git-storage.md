@@ -268,6 +268,9 @@ nothing is arbitrated by a lock.
   Organization recovery uses the recorded ID when resuming a cascade and
   journals stranded repository rows under the owner lease before purging Git
   storage. Shared snapshot loading only observes those rows.
+  Account deletion checks for in-flight repository creation and forks before
+  removing the owner. Repository initialization checks the owner identity
+  before opening Git storage and again before publishing metadata.
   An absent wiki gets an empty conditional
   fence at its old name, so a first write either precedes the freeze and moves
   with the wiki or is refused. Derived bundles can be regenerated at the new

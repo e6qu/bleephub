@@ -120,6 +120,33 @@ func (st *Store) repoNameReservedLocked(fullName string) bool {
 	return st.PendingRepoCreations[FoldName(fullName)] != 0
 }
 
+func (st *Store) beginRepoInitializationLocked(owner, fullName string) {
+	if st.repoInitializations == nil {
+		st.repoInitializations = make(map[string]int)
+	}
+	st.repoInitializations[FoldName(owner)]++
+	st.reserveRepoNameLocked(fullName)
+}
+
+func (st *Store) finishRepoInitializationLocked(owner, fullName string) {
+	key := FoldName(owner)
+	if st.repoInitializations[key] <= 1 {
+		delete(st.repoInitializations, key)
+	} else {
+		st.repoInitializations[key]--
+	}
+	st.releaseRepoNameLocked(fullName)
+}
+
+func (st *Store) repoOwnerMatchesLocked(login string, ownerID int, ownerType string) bool {
+	if ownerType == "Organization" {
+		org := st.Orgs[ownerID]
+		return org != nil && org.Login == login
+	}
+	user := st.Users[ownerID]
+	return ownerType == "User" && user != nil && user.Login == login
+}
+
 func (st *Store) createRepo(fullName, name, description string, private bool, ownerID int, ownerType string, owner *User) *Repo {
 	ownerLogin, _, _ := strings.Cut(fullName, "/")
 	release, err := st.BeginRepoOwnerMutation(ownerLogin)
@@ -129,11 +156,12 @@ func (st *Store) createRepo(fullName, name, description string, private bool, ow
 	}
 	defer release()
 	st.Mu.Lock()
-	if st.RepoByNameLocked(fullName) != nil || st.repoNameReservedLocked(fullName) {
+	if !st.repoOwnerMatchesLocked(ownerLogin, ownerID, ownerType) ||
+		st.RepoByNameLocked(fullName) != nil || st.repoNameReservedLocked(fullName) {
 		st.Mu.Unlock()
 		return nil
 	}
-	st.reserveRepoNameLocked(fullName)
+	st.beginRepoInitializationLocked(ownerLogin, fullName)
 	st.Mu.Unlock()
 
 	// Storage init does filesystem/S3 I/O; run it outside the lock. The
@@ -145,7 +173,7 @@ func (st *Store) createRepo(fullName, name, description string, private bool, ow
 	stor, err := openStorage(context.Background(), fullName)
 	if err != nil {
 		st.Mu.Lock()
-		st.releaseRepoNameLocked(fullName)
+		st.finishRepoInitializationLocked(ownerLogin, fullName)
 		st.Mu.Unlock()
 		st.Logger.Error().Str("repo", fullName).Err(err).Msg("create repo: open git storage failed")
 		return nil
@@ -153,8 +181,8 @@ func (st *Store) createRepo(fullName, name, description string, private bool, ow
 
 	st.Mu.Lock()
 	defer st.Mu.Unlock()
-	st.releaseRepoNameLocked(fullName)
-	if st.RepoByNameLocked(fullName) != nil {
+	st.finishRepoInitializationLocked(ownerLogin, fullName)
+	if !st.repoOwnerMatchesLocked(ownerLogin, ownerID, ownerType) || st.RepoByNameLocked(fullName) != nil {
 		return nil
 	}
 	return st.createRepoLocked(nil, fullName, name, description, private, ownerID, ownerType, owner, stor)
@@ -305,15 +333,17 @@ func (st *Store) updateRepoLocked(current *Repo, fn func(*Repo)) {
 // ForkRepo forks sourceRepo under owner, copying git storage and recording
 // parent/source linkage. Returns nil if the source is gone or the name is taken.
 func (st *Store) ForkRepo(owner *User, sourceRepo *Repo, name string) *Repo {
-	release, err := st.BeginRepoOwnerMutation(owner.Login)
+	ownerLogin := owner.Login
+	release, err := st.BeginRepoOwnerMutation(ownerLogin)
 	if err != nil {
 		st.Logger.Warn().Err(err).Str("owner", owner.Login).Msg("reserve repository owner for fork")
 		return nil
 	}
 	defer release()
 	st.Mu.Lock()
-	fullName := owner.Login + "/" + name
-	if st.RepoByNameLocked(fullName) != nil || st.repoNameReservedLocked(fullName) {
+	fullName := ownerLogin + "/" + name
+	if !st.repoOwnerMatchesLocked(ownerLogin, owner.ID, "User") ||
+		st.RepoByNameLocked(fullName) != nil || st.repoNameReservedLocked(fullName) {
 		st.Mu.Unlock()
 		return nil
 	}
@@ -328,7 +358,7 @@ func (st *Store) ForkRepo(owner *User, sourceRepo *Repo, name string) *Repo {
 		return nil
 	}
 	source := cloneRepo(liveSource)
-	st.reserveRepoNameLocked(fullName)
+	st.beginRepoInitializationLocked(ownerLogin, fullName)
 	st.Mu.Unlock()
 
 	// Copying the object graph may hit S3, so run it outside the lock; the
@@ -343,23 +373,24 @@ func (st *Store) ForkRepo(owner *User, sourceRepo *Repo, name string) *Repo {
 	}
 	if err != nil {
 		st.Mu.Lock()
-		st.releaseRepoNameLocked(fullName)
+		st.finishRepoInitializationLocked(ownerLogin, fullName)
 		st.Mu.Unlock()
 		st.Logger.Error().Str("repo", fullName).Err(err).Msg("fork repo: copy git storage failed")
 		return nil
 	}
 
 	st.Mu.Lock()
-	if st.Repos[source.ID] != liveSource || st.RepoByNameLocked(fullName) != nil {
+	if !st.repoOwnerMatchesLocked(ownerLogin, owner.ID, "User") ||
+		st.Repos[source.ID] != liveSource || st.RepoByNameLocked(fullName) != nil {
 		st.Mu.Unlock()
 		_ = deleteRepoGitStorage(fullName)
 		st.Mu.Lock()
-		st.releaseRepoNameLocked(fullName)
+		st.finishRepoInitializationLocked(ownerLogin, fullName)
 		st.Mu.Unlock()
 		return nil
 	}
 	defer st.Mu.Unlock()
-	st.releaseRepoNameLocked(fullName)
+	st.finishRepoInitializationLocked(ownerLogin, fullName)
 
 	sourceID := source.ID
 	if source.SourceID != 0 {

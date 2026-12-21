@@ -1,14 +1,60 @@
 package bleephub
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"strconv"
+	"sync"
 	"testing"
 	"time"
 
+	"github.com/e6qu/bleephub/gitstore"
 	"github.com/e6qu/bleephub/internal/store"
+	gitStorage "github.com/go-git/go-git/v5/storage"
 )
+
+func TestDeleteOrgWaitsForRepositoryInitialization(t *testing.T) {
+	t.Setenv("BLEEPHUB_GIT_DIR", "")
+	t.Setenv("BLEEPHUB_GIT_BUCKET", "")
+	st := store.NewStore()
+	st.SeedDefaultUser()
+	user := st.LookupUserByLogin("admin")
+	org := st.CreateOrg(user, "initializing", "Initializing", "")
+	if org == nil {
+		t.Fatal("create organization")
+	}
+	started, blocked := make(chan struct{}), make(chan struct{})
+	release := sync.OnceFunc(func() { close(blocked) })
+	t.Cleanup(release)
+	st.RepoStorageOpen = func(_ context.Context, fullName string) (gitStorage.Storer, error) {
+		if fullName == org.Login+"/repo" {
+			close(started)
+			<-blocked
+		}
+		return gitstore.OpenMemory(fullName)
+	}
+	done := make(chan *store.Repo, 1)
+	go func() { done <- st.CreateOrgRepo(org, user, "repo", "", false) }()
+	select {
+	case <-started:
+	case <-time.After(5 * time.Second):
+		t.Fatal("repository creation never reached storage initialization")
+	}
+	if deleted, err := st.DeleteOrgWithError(org.Login); deleted || err == nil {
+		t.Fatalf("deletion raced ahead of repository initialization: %v, %v", deleted, err)
+	}
+	release()
+	if repo := <-done; repo == nil {
+		t.Fatal("repository creation failed")
+	}
+	if deleted, err := st.DeleteOrgWithError(org.Login); !deleted || err != nil {
+		t.Fatalf("delete organization after repository creation: %v, %v", deleted, err)
+	}
+	if repo := st.CreateOrgRepo(org, user, "late", "", false); repo != nil {
+		t.Fatal("created a repository for a deleted owner identity")
+	}
+}
 
 func createOwnerDeletionPackage(t *testing.T, st *store.Store, ownerType, owner string) string {
 	t.Helper()

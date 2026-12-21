@@ -346,6 +346,9 @@ func (st *Store) deleteOrgMetadata(login string, resume *PendingDeletion) ([]Pen
 		}
 	}
 	login = org.Login
+	if st.repoInitializations[FoldName(login)] > 0 {
+		return nil, PendingDeletion{}, false, errRepoOwnerBusy
+	}
 
 	// Schedule the file bytes of packages owned directly by the org (not via a
 	// repo) for external cleanup, else they orphan when the org row goes away
@@ -480,6 +483,9 @@ func (st *Store) deleteOrgMetadata(login string, resume *PendingDeletion) ([]Pen
 // memberships, mirroring the org cascade so no orphaned rows or object bytes
 // remain (STORE-028). Caller holds st.Mu; returns the repo and package-byte intents to drain after releasing the lock.
 func (st *Store) DeleteUserOwnedResourcesLocked(u *User) ([]PendingDeletion, PendingDeletion, error) {
+	if st.repoInitializations[FoldName(u.Login)] > 0 {
+		return nil, PendingDeletion{}, errRepoOwnerBusy
+	}
 	var repoNames []string
 	for fullName, repo := range st.ReposByName {
 		if repo.OwnerType == "User" && repo.OwnerID == u.ID {

@@ -631,11 +631,12 @@ type Store struct {
 	// Folded case-insensitive secondary indexes (name_fold.go): FoldName(key) →
 	// canonical primary-map key. Maintained by Index*/Unindex*Locked on every
 	// create, rename, transfer, delete and load.
-	foldedUserLogins map[string]string // FoldName(login) → UsersByLogin key
-	foldedOrgLogins  map[string]string // FoldName(login) → OrgsByLogin key
-	foldedRepoNames  map[string]string // FoldName("owner/name") → ReposByName key
-	orphanedOrgRepos []orphanedOrgRepo // legacy rows excluded from the loaded routes
-	replicaRefreshMu sync.Mutex
+	foldedUserLogins    map[string]string // FoldName(login) → UsersByLogin key
+	foldedOrgLogins     map[string]string // FoldName(login) → OrgsByLogin key
+	foldedRepoNames     map[string]string // FoldName("owner/name") → ReposByName key
+	orphanedOrgRepos    []orphanedOrgRepo // legacy rows excluded from the loaded routes
+	repoInitializations map[string]int    // active repository creation or fork per folded owner
+	replicaRefreshMu    sync.Mutex
 	// mu guards the Store's maps and counters. RWMutex read locks are NOT
 	// reentrant: once a writer queues on Lock, new RLock calls block, so
 	// re-acquiring mu while holding it deadlocks. The invariants that prevent it:
