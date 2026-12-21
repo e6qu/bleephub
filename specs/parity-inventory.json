@@ -24094,7 +24094,7 @@
         "source": "internal/server/gh_misc_endpoints.go"
       }
     ],
-    "vendored_openapi_sha256": "92e4ed2443a9ae172be0a3d855debd5844121cc387f127a00a63cad17690c5fd"
+    "vendored_openapi_sha256": "7e0ba23041f8428096146d9cb71c9fad70c2b213bb3db0754e8eb57f73db8466"
   },
   "schema_version": 1,
   "sources": {
