@@ -636,6 +636,7 @@ type Store struct {
 	foldedRepoNames     map[string]string // FoldName("owner/name") → ReposByName key
 	orphanedOrgRepos    []orphanedOrgRepo // legacy rows excluded from the loaded routes
 	repoInitializations map[string]int    // active repository creation or fork per folded owner
+	accountDeletions    map[string]bool   // active account deletion per folded login
 	replicaRefreshMu    sync.Mutex
 	// mu guards the Store's maps and counters. RWMutex read locks are NOT
 	// reentrant: once a writer queues on Lock, new RLock calls block, so

@@ -56,6 +56,46 @@ func TestDeleteOrgWaitsForRepositoryInitialization(t *testing.T) {
 	}
 }
 
+func TestReplacementOrgInitializationWaitsForOldOwnerCleanup(t *testing.T) {
+	st := store.NewStore()
+	st.ObjectByteStore = &flakyByteStore{}
+	st.SeedDefaultUser()
+	user := st.LookupUserByLogin("admin")
+	org := st.CreateOrg(user, "reused", "Original", "")
+	if org == nil {
+		t.Fatal("create original organization")
+	}
+	createOwnerDeletionPackage(t, st, "Organization", org.Login)
+	started, blocked := make(chan string, 1), make(chan struct{})
+	st.ObjectByteStore = &blockingDeleteByteStore{started: started, release: blocked}
+	release := sync.OnceFunc(func() { close(blocked) })
+	t.Cleanup(release)
+	done := make(chan error, 1)
+	go func() {
+		_, err := st.DeleteOrgWithError(org.Login)
+		done <- err
+	}()
+	select {
+	case <-started:
+	case <-time.After(5 * time.Second):
+		t.Fatal("organization deletion never reached byte cleanup")
+	}
+	replacement := st.CreateOrg(user, org.Login, "Replacement", "")
+	if replacement == nil {
+		t.Fatal("create replacement organization")
+	}
+	if repo := st.CreateOrgRepo(replacement, user, "repo", "", false); repo != nil {
+		t.Fatal("initialized a repository while the previous account's cleanup owned the namespace")
+	}
+	release()
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+	if repo := st.CreateOrgRepo(replacement, user, "repo", "", false); repo == nil {
+		t.Fatal("cleanup did not release the namespace")
+	}
+}
+
 func createOwnerDeletionPackage(t *testing.T, st *store.Store, ownerType, owner string) string {
 	t.Helper()
 	if _, ok := st.CreatePackage(ownerType, owner, "npm", "widget", "private"); !ok {

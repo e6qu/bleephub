@@ -139,6 +139,9 @@ func (st *Store) finishRepoInitializationLocked(owner, fullName string) {
 }
 
 func (st *Store) repoOwnerMatchesLocked(login string, ownerID int, ownerType string) bool {
+	if st.accountDeletions[FoldName(login)] {
+		return false
+	}
 	if ownerType == "Organization" {
 		org := st.Orgs[ownerID]
 		return org != nil && org.Login == login
