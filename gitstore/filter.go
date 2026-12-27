@@ -308,10 +308,11 @@ func decodeBinaryFuseFilter(raw []byte) (*binaryFuseFilter, error) {
 		segmentCount:  binary.LittleEndian.Uint32(raw[16:20]),
 	}
 	length := binary.LittleEndian.Uint32(raw[20:24])
-	if filter.segmentLength == 0 || uint64(header)+uint64(length) != uint64(len(raw)) {
+	if filter.segmentLength == 0 || filter.segmentLength&(filter.segmentLength-1) != 0 ||
+		filter.segmentCount == 0 || uint64(header)+uint64(length) != uint64(len(raw)) {
 		return nil, errBinaryFuseDecode
 	}
-	if uint64(filter.segmentCount+2)*uint64(filter.segmentLength) != uint64(length) {
+	if (uint64(filter.segmentCount)+2)*uint64(filter.segmentLength) != uint64(length) {
 		return nil, errBinaryFuseDecode
 	}
 	filter.segmentLengthMask = filter.segmentLength - 1

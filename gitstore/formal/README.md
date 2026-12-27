@@ -15,6 +15,7 @@ instances contain the same Git pack bytes.
 | [RenameAcknowledgement](RenameAcknowledgement.tla) | A reported success identifies the manifest this attempt published. A readable, applied PUT can be confirmed after a lost response. | `storeShared.putRenameManifest`, with [lost acknowledgements and a competing manifest](../rename_recovery_test.go). |
 | [RenameJournal](RenameJournal.tla) | Recovery preserves existing destination objects, retains an intent for unpublished copies, and keeps bytes at the durable metadata route. | `moveObjectStoreRepo`, its prefix check and persistence waits, and [the failed-commit and occupied-prefix regressions](../../internal/server/store_repos_rename_lock_test.go). |
 | [OwnerDeletion](OwnerDeletion.tla) | A package with durable metadata retains its bytes, and replay leaves a replacement organization outside the old cascade. | `finishOwnerDeletion`, `deleteOrgMetadata`, and [the rejected commit, reused login, and replica recovery tests](../../internal/server/store_orgs_cascade_test.go). |
+| [GroupedCommit](GroupedCommit.tla) | A group refuses a request once its reason is established by the committed state. A competing write that invalidates the first mutation can leave the second valid on retry. | `committer.swap` and [the grouped refusal regression](../manifest_test.go), which races two replicas through conditional bucket writes. |
 | [OptionalRepositoryMove](OptionalRepositoryMove.tla) | An acknowledged first wiki write reaches the destination even when creation races an initially missing source. | `Store.PrepareOptionalRename` and the competing conditional creation in `OpenOrInitRepository`. [Wiki and submodule move regressions](../rename_recovery_test.go) |
 | [StorageRecovery](StorageRecovery.tla) | An accepted manifest write keeps its pack and sidecar when a response is lost and a retry is refused. A partially reclaimed pack retains the retirement record necessary to resume cleanup. | `committer.swap`, `repository.Compact`, `repository.sweep`, and [the Go recovery test](../recovery_test.go). |
 | [StorageSafety](StorageSafety.lean) | The executable replay accepts a trace only when every prefix retains all artifacts required by the manifest. Publication and physical existence advance independently, so the checker represents and rejects a bad delete. | [The Go recovery test](../recovery_test.go) supplies the raw manifest from the actual successful bucket PUT. A fresh replica reads Git objects and resolves a folded reference after both injected failures. |
@@ -38,6 +39,8 @@ The journal controls skip the destination check, start copying before the
 intent commits, or purge the source before the metadata cutover commits.
 The owner deletion controls start byte cleanup on an enqueued transaction or
 resume a cascade against whichever organization occupies the old login.
+The grouped commit control allows a tentative refusal to reach its caller
+before the group's conditional write resolves.
 
 ## Assumptions and limits
 
@@ -75,6 +78,10 @@ resume a cascade against whichever organization occupies the old login.
   references forever continue to work. Requests and workers can stop at the
   modeled failure points.
 - **Model bounds and progress.** The `.cfg` files declare every search bound.
+  The grouped commit model follows two mutations of two refs and at most one
+  competing write. A definitive version mismatch discards the draft, and the
+  model explores retries with both requests still present. It omits network
+  errors and additional attempts, which the Go committer bounds.
   The pack model has two keys, two workers, and two epoch increments.
   The snapshot model has one writer and bounded sequences. Rename bounds
   manifest versions and distinguishes cutover from rollback cleanup. The

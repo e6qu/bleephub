@@ -22,10 +22,10 @@ import (
 // held, and nothing but the store arbitrates between writers, whether they are
 // goroutines of one process or replicas: there is no lock, in process or out.
 //
-// A REFUSAL — a reference is not where the caller expected it, a pack to be
-// retired is not live — is believed only of a manifest the store has vouched for
-// since the commit began. A mutation that refuses on the manifest held is
-// therefore applied again to a revalidated one before its caller is told.
+// A REFUSAL is final only when the group swaps successfully, or when every
+// mutation refuses on a manifest vouched for since the group began. A tentative
+// refusal can depend on an earlier mutation of the same group, so a failed
+// swap retries the entire group against the new manifest.
 //
 // GROUP COMMIT. One object takes about one conditional overwrite a second on
 // Google Cloud Storage, so commits to one repository that arrive while a swap is
@@ -147,7 +147,7 @@ func (c *committer) swap(group []*commitRequest) {
 					finish(group, nil, err)
 					return
 				}
-				c.manifests.current.Store(held)
+				held = c.manifests.publish(held)
 				vouched = true
 				continue
 			}
@@ -155,37 +155,43 @@ func (c *committer) swap(group []*commitRequest) {
 			return
 		}
 		working := newDraft(held.manifest, held.base, shared.now())
-		var accepted, refused []*commitRequest
+		accepted := 0
 		for _, request := range group {
-			candidate := working.clone()
+			candidate := working
+			if len(group) > 1 {
+				candidate = working.clone()
+			}
 			if request.err = request.mutate(candidate); request.err != nil {
-				refused = append(refused, request)
 				continue
 			}
 			working = candidate
-			accepted = append(accepted, request)
+			accepted++
 		}
-		if len(refused) > 0 && !vouched {
+		if accepted == 0 {
+			if vouched {
+				for _, request := range group {
+					close(request.done)
+				}
+				return
+			}
 			if held, err = c.manifests.read(held); err != nil {
 				finish(group, nil, err)
 				return
 			}
-			c.manifests.current.Store(held)
+			held = c.manifests.publish(held)
 			vouched = true
 			continue
-		}
-		for _, request := range refused {
-			close(request.done)
-		}
-		group = accepted
-		if len(group) == 0 {
-			return
 		}
 
 		next, err := c.write(ctx, held, working)
 		if err == nil {
-			c.manifests.current.Store(next)
-			finish(group, next, nil)
+			c.manifests.publish(next)
+			for _, request := range group {
+				if request.err == nil {
+					request.state = next
+				}
+				close(request.done)
+			}
 			return
 		}
 		if !errors.Is(err, objstore.ErrConditionNotMet) {
@@ -196,7 +202,7 @@ func (c *committer) swap(group []*commitRequest) {
 			finish(group, nil, err)
 			return
 		}
-		c.manifests.current.Store(held)
+		held = c.manifests.publish(held)
 		vouched = true
 		lost++
 	}

@@ -2,8 +2,10 @@ package gitstore
 
 import (
 	"bytes"
+	"encoding/binary"
 	"errors"
 	"fmt"
+	"io"
 	"iter"
 	"sort"
 	"strings"
@@ -67,11 +69,12 @@ func (p *storedPack) loadIndex() (*idxfile.MemoryIndex, error) {
 	if index := p.parsed.Load(); index != nil {
 		return index, nil
 	}
-	rawFooter, err := p.sidecar.readRange(p.sidecar.size-int64(sidecarFooterSize), int64(sidecarFooterSize))
-	if err != nil {
+	file := newPackFile(p.sidecar, p.name+sidecarSuffix)
+	var rawFooter [sidecarFooterSize]byte
+	if _, err := file.ReadAt(rawFooter[:], p.sidecar.size-int64(sidecarFooterSize)); err != nil {
 		return nil, fmt.Errorf("read sidecar of %s: %w", p.name, err)
 	}
-	footer, err := decodeSidecarFooter(rawFooter)
+	footer, err := decodeSidecarFooter(rawFooter[:])
 	if err != nil {
 		return nil, fmt.Errorf("sidecar of %s: %w", p.name, err)
 	}
@@ -79,13 +82,25 @@ func (p *storedPack) loadIndex() (*idxfile.MemoryIndex, error) {
 		return nil, fmt.Errorf("sidecar of %s: %w: it describes pack-%s with an index of %d bytes and a filter of %d, the manifest an index of %d and a filter of %d",
 			p.name, errSidecar, footer.pack, footer.indexBytes, footer.filterBytes, p.indexBytes, p.filterBytes)
 	}
-	raw, err := p.sidecar.readRange(0, p.indexBytes)
-	if err != nil {
-		return nil, fmt.Errorf("read index of %s: %w", p.name, err)
+	// Let the decoder fill its index directly from the bounded extent reader.
+	// The v2 fanout total bounds its allocations before it reads any entries.
+	const preambleBytes = 8 + 256*4
+	const minimumIndexBytes = preambleBytes + 2*hashSize
+	stream := io.NewSectionReader(file, 0, p.indexBytes)
+	var preamble [preambleBytes]byte
+	if _, err := io.ReadFull(stream, preamble[:]); err != nil {
+		return nil, fmt.Errorf("read index fanout of %s: %w", p.name, err)
+	}
+	objects := int64(binary.BigEndian.Uint32(preamble[preambleBytes-4:]))
+	if p.indexBytes < minimumIndexBytes || objects > (p.indexBytes-minimumIndexBytes)/(hashSize+8) {
+		return nil, fmt.Errorf("index of %s: %w: %d objects in %d bytes", p.name, errSidecar, objects, p.indexBytes)
 	}
 	index := idxfile.NewMemoryIndex()
-	if err := idxfile.NewDecoder(bytes.NewReader(raw)).Decode(index); err != nil {
+	if err := idxfile.NewDecoder(io.MultiReader(bytes.NewReader(preamble[:]), stream)).Decode(index); err != nil {
 		return nil, fmt.Errorf("decode index of %s: %w", p.name, err)
+	}
+	if pos, _ := stream.Seek(0, io.SeekCurrent); pos != p.indexBytes {
+		return nil, fmt.Errorf("index of %s: %w: %d trailing bytes", p.name, errSidecar, p.indexBytes-pos)
 	}
 	if "pack-"+plumbing.Hash(index.PackfileChecksum).String() != packContentName(p.name) {
 		return nil, fmt.Errorf("index of %s: %w: it indexes pack-%s", p.name, errSidecar, plumbing.Hash(index.PackfileChecksum))
@@ -127,10 +142,10 @@ func (p *storedPack) find(hash plumbing.Hash, probing bool) (*idxfile.MemoryInde
 	if index == nil {
 		if probing && p.filterBytes > 0 {
 			filter, err := p.loadFilter()
-			if err != nil {
+			if err != nil && !errors.Is(err, errBinaryFuseDecode) {
 				return nil, 0, err
 			}
-			if !filter.contains(oidKeyFrom(hash[:])) {
+			if err == nil && !filter.contains(oidKeyFrom(hash[:])) {
 				return nil, 0, plumbing.ErrObjectNotFound
 			}
 		}

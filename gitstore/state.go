@@ -187,23 +187,43 @@ func (m *manifestStore) recent() (*repoState, error) {
 // so that the usual answer costs no body, and whole otherwise.
 func (m *manifestStore) revalidate() (*repoState, error) {
 	loaded, err, _ := m.flight.Do("manifest", func() (any, error) {
-		started := m.current.Load()
-		state, err := m.read(started)
+		state, err := m.read(m.current.Load())
 		if err != nil {
 			return nil, err
 		}
-		// Only if nothing newer arrived meanwhile: a commit of this handle's own
-		// publishes what it wrote, and a read that began before it must not put
-		// the older manifest back.
-		if !m.current.CompareAndSwap(started, state) {
-			return m.current.Load(), nil
-		}
-		return state, nil
+		return m.publish(state), nil
 	})
 	if err != nil {
 		return nil, err
 	}
 	return loaded.(*repoState), nil
+}
+
+// publish keeps the highest manifest sequence this handle has observed. A
+// response to our own successful write can arrive after a read of a later swap.
+func (m *manifestStore) publish(state *repoState) *repoState {
+	for {
+		current := m.current.Load()
+		if current != nil {
+			if current.manifest.Sequence > state.manifest.Sequence {
+				return current
+			}
+			if current.manifest.Sequence == state.manifest.Sequence {
+				if current.version == state.version && !state.at.After(current.at) {
+					return current
+				}
+				// Clearing a legacy fence at an exhausted sequence is the
+				// only change that can leave the sequence the same.
+				if current.version != state.version && current.exists() &&
+					current.manifest.RenameTarget == "" && state.manifest.RenameTarget != "" {
+					return current
+				}
+			}
+		}
+		if m.current.CompareAndSwap(current, state) {
+			return state
+		}
+	}
 }
 
 // read fetches the manifest, given the state held (or nil), and returns the
