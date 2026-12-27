@@ -38,6 +38,7 @@ type repoState struct {
 	// version is the manifest object's, or empty when the store holds none: the
 	// repository has not been created, and the first commit creates it.
 	version  objstore.Version
+	commitID string
 	manifest *manifest
 	// base is the parsed snapshot the manifest names, nil when it names none.
 	base *refSnapshot
@@ -272,17 +273,17 @@ func (m *manifestStore) readOnce(held *repoState) (*repoState, error) {
 	if held != nil {
 		base = held.base
 	}
-	return m.build(decoded, info.Version, at, base, held)
+	return m.build(decoded, info.Version, info.Metadata[manifestCommitMetadata], at, base, held)
 }
 
 // build makes the state for a manifest. known is a snapshot already parsed,
 // used if it is the one the manifest names; previous is the state being
 // replaced, whose packs are carried over with whatever has been read of them.
-func (m *manifestStore) build(decoded *manifest, version objstore.Version, at time.Time, known *refSnapshot, previous *repoState) (*repoState, error) {
+func (m *manifestStore) build(decoded *manifest, version objstore.Version, commitID string, at time.Time, known *refSnapshot, previous *repoState) (*repoState, error) {
 	if generation := m.generation.Load(); generation != nil && *generation != decoded.Generation {
 		return nil, errRepositoryReplaced
 	}
-	state := &repoState{at: at, version: version, manifest: decoded, changes: make(map[plumbing.ReferenceName]refChange, len(decoded.Refs.Changes))}
+	state := &repoState{at: at, version: version, commitID: commitID, manifest: decoded, changes: make(map[plumbing.ReferenceName]refChange, len(decoded.Refs.Changes))}
 	for _, change := range decoded.Refs.Changes {
 		state.changes[plumbing.ReferenceName(change.Name)] = change
 	}

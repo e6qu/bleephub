@@ -37,6 +37,7 @@ import (
 // hands the lead to a waiter if more arrived meanwhile.
 
 const (
+	manifestCommitMetadata = "bleephubcommit"
 	// commitAttempts bounds how many times one group is applied and swapped before
 	// its callers are told the repository is too contended to write.
 	commitAttempts = 16
@@ -198,11 +199,13 @@ func (c *committer) swap(group []*commitRequest) {
 			finish(group, nil, err)
 			return
 		}
-		if held, err = c.manifests.read(held); err != nil {
-			finish(group, nil, err)
-			return
+		if next == nil {
+			if next, err = c.manifests.read(held); err != nil {
+				finish(group, nil, err)
+				return
+			}
 		}
-		held = c.manifests.publish(held)
+		held = c.manifests.publish(next)
 		vouched = true
 		lost++
 	}
@@ -212,7 +215,8 @@ func (c *committer) swap(group []*commitRequest) {
 // write folds the draft's references if they are due it, and swaps the draft in
 // for the manifest held. The snapshot a fold writes goes first, under a key
 // nothing has used, so that the manifest never names what is not there; if the
-// swap is then lost the snapshot is an orphan for a sweep to find.
+// swap is then lost the snapshot is an orphan for a sweep to find. A version
+// conflict can return the newly observed state alongside its error for retry.
 func (c *committer) write(ctx context.Context, held *repoState, working *draft) (*repoState, error) {
 	sequence, err := nextManifestCounter(held.manifest.Sequence, "sequence")
 	if err != nil {
@@ -252,11 +256,26 @@ func (c *committer) write(ctx context.Context, held *repoState, working *draft) 
 	if held.exists() {
 		condition = objstore.IfVersion(held.version)
 	}
-	version, err := shared.put(ctx, storeWriteTimeout, c.manifests.key(), bytes.NewReader(encoded), int64(len(encoded)), condition)
+	id := rand.Text()
+	metadata := objstore.Metadata{manifestCommitMetadata: id}
+	version, err := shared.putWithMetadata(ctx, storeWriteTimeout, c.manifests.key(), bytes.NewReader(encoded), int64(len(encoded)), condition, metadata)
 	if err != nil {
+		// A failed response may follow a completed PUT. Its metadata changes
+		// atomically with the manifest, and identifies this attempt even when
+		// another writer could have proposed the same reference values.
+		observed, readErr := c.manifests.read(held)
+		if readErr == nil && observed.commitID == id {
+			return observed, nil
+		}
+		if errors.Is(err, objstore.ErrConditionNotMet) {
+			if readErr != nil {
+				return nil, readErr
+			}
+			return observed, err
+		}
 		return nil, err
 	}
-	return c.manifests.build(&next, version, at, base, held)
+	return c.manifests.build(&next, version, id, at, base, held)
 }
 
 // pause waits out the backoff before another attempt, or returns early with the

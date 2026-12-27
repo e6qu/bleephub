@@ -82,6 +82,10 @@ before the group's conditional write resolves.
   competing write. A definitive version mismatch discards the draft, and the
   model explores retries with both requests still present. It omits network
   errors and additional attempts, which the Go committer bounds.
+  A [separate bucket regression](../recovery_test.go) checks response loss
+  after a completed CAS. The driver returns user metadata from the same object
+  version as its bytes. The engine can confirm the write while its attempt ID
+  remains on that manifest version. A later write can replace this evidence.
   The pack model has two keys, two workers, and two epoch increments.
   The snapshot model has one writer and bounded sequences. Rename bounds
   manifest versions and distinguishes cutover from rollback cleanup. The

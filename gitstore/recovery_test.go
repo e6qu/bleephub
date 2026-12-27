@@ -33,6 +33,7 @@ type recoveryBucket struct {
 	mu                   sync.Mutex
 	events               []durableEvent
 	loseManifestResponse string
+	manifestResponseErr  error
 	failDelete           string
 }
 
@@ -54,9 +55,40 @@ func (b *recoveryBucket) Put(ctx context.Context, key string, body io.Reader, si
 	b.record("put", key, manifest.Bytes())
 	if key == b.loseManifestResponse {
 		b.loseManifestResponse = ""
+		if b.manifestResponseErr != nil {
+			return "", b.manifestResponseErr
+		}
 		return "", objstore.ErrConditionNotMet
 	}
 	return version, nil
+}
+
+func TestManifestCommitConfirmsLostResponse(t *testing.T) {
+	for name, putErr := range map[string]error{"conditional retry": objstore.ErrConditionNotMet, "disconnected": io.ErrUnexpectedEOF} {
+		t.Run(name, func(t *testing.T) {
+			fake := newFakeS3(t)
+			store := fake.store("prefix")
+			bucket := &recoveryBucket{Bucket: store.Bucket(), manifestResponseErr: putErr}
+			store.shared.bucket = bucket
+			writer, err := store.Repository(testRepo)
+			if err != nil {
+				t.Fatal(err)
+			}
+			oldRef := plumbing.NewHashReference(testBranch, hashOf(0))
+			if err := writer.SetReference(oldRef); err != nil {
+				t.Fatal(err)
+			}
+			bucket.loseManifestResponse = manifestKey
+			writes := countManifestWrites(fake)
+			if err := writer.CheckAndSetReference(plumbing.NewHashReference(testBranch, hashOf(1)), oldRef); err != nil {
+				t.Fatalf("confirm conditional reference update: %v", err)
+			}
+			if got := writes(); got != 1 || bucket.loseManifestResponse != "" {
+				t.Fatalf("confirmed update made %d manifest writes, want one with its response lost", got)
+			}
+			resolvesTo(t, "from a fresh replica", testPackedStorage(t, fake), testBranch, hashOf(1))
+		})
+	}
 }
 
 func (b *recoveryBucket) Delete(ctx context.Context, key string) error {

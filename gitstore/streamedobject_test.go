@@ -80,6 +80,17 @@ func TestALargePackedObjectIsStreamedNotHeld(t *testing.T) {
 	for failure := range failures {
 		t.Errorf("a reader of the streamed object: %s", failure)
 	}
+	wrong := *object.(*streamedObject)
+	wrong.hash = hashOf(17)
+	reader, err := wrong.Reader()
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = io.Copy(io.Discard, reader)
+	_ = reader.Close()
+	if err == nil || !strings.Contains(err.Error(), "does not match the stored pack index") {
+		t.Fatalf("reading a stream that disagrees with its index returned %v", err)
+	}
 
 	small, err := stor.EncodedObject(plumbing.AnyObject, smallHash)
 	if err != nil {
