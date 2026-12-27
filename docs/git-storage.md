@@ -189,8 +189,12 @@ nothing is arbitrated by a lock.
   is folded into the cache key so a reconfigured replica never confuses them.
   Concurrent fetches of one extent are one request, so a replica that starts
   cold under load downloads each extent once rather than once per clone.
-  With the disk tier disabled, pack reuse streams packs larger than the memory
-  tier directly from the bucket, without filling the cache with sequential data.
+  Pack reuse streams directly from the bucket when the pack exceeds both
+  cache tiers. A cancelled client can leave a shared extent fetch while other
+  readers continue waiting for it.
+  Fetches verify the stored pack's checksum as they copy entries. An exact
+  single-pack match forwards its original header and verified checksum and
+  skips the remaining indexes.
   When a small pack may hold an object, the filter in a larger pack's footer
   range can move that larger index to the end of the search. An exact fallback
   still checks deferred indexes if the other packs miss.

@@ -609,6 +609,33 @@ func TestStoredPacksAreOfferedForReuse(t *testing.T) {
 	}
 }
 
+func TestDirectoryPackIndexRejectsAnotherPacksIdentity(t *testing.T) {
+	stor, err := OpenDir(t.TempDir(), testRepo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	source := stor.(*dirStorer)
+	pack, _ := pushPack(t, 5)
+	if err := packfile.UpdateObjectStorage(stor, bytes.NewReader(pack)); err != nil {
+		t.Fatal(err)
+	}
+	packs, err := source.StoredPacks(t.Context())
+	if err != nil || len(packs) != 1 {
+		t.Fatalf("expected one pack: %v, %v", packs, err)
+	}
+	index, err := os.ReadFile(filepath.Join(source.packDirectory, packs[0].Name+".idx"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	otherName := "pack-" + hashOf(44).String()
+	if err := os.WriteFile(filepath.Join(source.packDirectory, otherName+".idx"), index, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := source.PackIndex(t.Context(), otherName); err == nil || !strings.Contains(err.Error(), "describes pack-") {
+		t.Fatalf("directory accepted an index for another pack: %v", err)
+	}
+}
+
 // TestAPackFileIsReadSequentiallyToo covers the other way the decoder, and a
 // caller copying a pack out, reads: from a position, to the end.
 func TestAPackFileIsReadSequentiallyToo(t *testing.T) {
