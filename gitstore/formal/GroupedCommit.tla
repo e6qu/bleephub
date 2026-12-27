@@ -48,7 +48,9 @@ Swap ==
     /\ second' = IF draftBranch = 2 THEN "accepted" ELSE "refused"
     /\ UNCHANGED <<baseVersion, draftGuard, draftBranch>>
 
-Spec == Init /\ [][Draft \/ Compete \/ LoseSwap \/ Swap]_vars
+Completed == phase = "done" /\ UNCHANGED vars
+
+Spec == Init /\ [][Draft \/ Compete \/ LoseSwap \/ Swap \/ Completed]_vars
 RefusalHasCommittedCause == second = "refused" => branch = 1
 RetryCanCommitSecondMutation == (phase = "done" /\ guard = 3) => second = "accepted"
 =============================================================================
