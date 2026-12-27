@@ -43,8 +43,8 @@ type PushTransaction interface {
 	// storage.ErrReferenceHasChanged (or ErrReferenceAlreadyExists for a create).
 	// With atomic set, one refusal refuses them all, the rest with
 	// ErrPushAborted. If no update is applied the pack is not added either. The
-	// second result is a failure of the commit itself, after which nothing was
-	// changed.
+	// second result is a failure of the commit itself. A lost acknowledgement
+	// can leave the outcome unknown if other writes have since replaced it.
 	Commit(updates []ReferenceUpdate, atomic bool) ([]error, error)
 	// Abort ends the transaction without changing the repository.
 	Abort()

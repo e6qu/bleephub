@@ -265,10 +265,16 @@ func (s *Server) handleLinkTeamExternalGroup(w http.ResponseWriter, r *http.Requ
 		return
 	}
 	s.store.Mu.Lock()
+	current := s.store.Teams[team.ID]
+	if current == nil {
+		s.store.Mu.Unlock()
+		writeGHError(w, http.StatusNotFound, "Not Found")
+		return
+	}
 	s.store.TeamExternalGroupIDs[team.ID] = []string{group.ID}
 	group.UpdatedAt = s.currentTime()
 	s.store.OrgExternalGroups[org.Login][group.ID] = group
-	s.syncExternalTeamMembersLocked(org, s.store.Teams[team.ID])
+	s.syncExternalTeamMembersLocked(org, current)
 	s.persistTeamExternalGroupsLocked(org.Login, team.ID)
 	s.store.Mu.Unlock()
 	writeJSON(w, http.StatusOK, externalGroupSummary(group))
@@ -336,6 +342,12 @@ func (s *Server) setTeamSyncMappings(w http.ResponseWriter, r *http.Request, org
 	}
 	now := s.currentTime()
 	s.store.Mu.Lock()
+	current := s.store.Teams[team.ID]
+	if current == nil {
+		s.store.Mu.Unlock()
+		writeGHError(w, http.StatusNotFound, "Not Found")
+		return
+	}
 	if s.store.OrgExternalGroups[org.Login] == nil {
 		s.store.OrgExternalGroups[org.Login] = map[string]*store.OrgExternalIdentityGroup{}
 	}
@@ -353,7 +365,7 @@ func (s *Server) setTeamSyncMappings(w http.ResponseWriter, r *http.Request, org
 		groupIDs = append(groupIDs, input.ID)
 	}
 	s.store.TeamExternalGroupIDs[team.ID] = groupIDs
-	s.syncExternalTeamMembersLocked(org, s.store.Teams[team.ID])
+	s.syncExternalTeamMembersLocked(org, current)
 	s.persistTeamExternalGroupsLocked(org.Login, team.ID)
 	s.store.Mu.Unlock()
 	s.teamSyncMappings(w, r, org, team)

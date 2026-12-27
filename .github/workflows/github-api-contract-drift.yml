@@ -18,6 +18,8 @@ jobs:
         with:
           persist-credentials: false
       - name: Require the current official GitHub REST definition
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: ./scripts/check-github-openapi-drift.sh
       - name: Require the current official GitHub GraphQL schema
         run: ./scripts/check-github-graphql-schema-drift.sh

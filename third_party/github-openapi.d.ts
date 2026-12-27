@@ -18827,6 +18827,13 @@ export interface paths {
          *
          *     Pass the appropriate [media type](https://docs.github.com/rest/using-the-rest-api/getting-started-with-the-rest-api#media-types) to fetch diff and patch formats.
          *
+         *     When fine-grained repository permissions are required, the required permission depends on whether the request includes the diff media type:
+         *
+         *     - Requests that include a diff media type (for example, `application/vnd.github.diff`) require the "Contents" repository permission (read).
+         *     - Requests without a diff media type, including JSON and patch (`application/vnd.github.patch`), require the "Pull requests" repository permission (read).
+         *
+         *     "Contents" read permission doesn't authorize JSON or patch responses.
+         *
          *     This endpoint supports the following custom media types. For more information, see "[Media types](https://docs.github.com/rest/using-the-rest-api/getting-started-with-the-rest-api#media-types)."
          *
          *     - **`application/vnd.github.raw+json`**: Returns the raw markdown body. Response will include `body`. This is the default if you do not pass any specific media type.
@@ -133117,6 +133124,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            409: components["responses"]["conflict"];
             /** @description Unprocessable Entity if you attempt to add an organization to a team */
             422: {
                 headers: {
@@ -146414,8 +146422,8 @@ export interface operations {
     "issues/get-issue-artifact": {
         parameters: {
             query?: {
-                /** @description The number of results per page (max 100). For more information, see "[Using pagination in the REST API](https://docs.github.com/rest/using-the-rest-api/using-pagination-in-the-rest-api)." */
-                per_page?: components["parameters"]["per-page"];
+                /** @description The number of artifact versions per page (max 100). If omitted, the artifact service chooses the page size. */
+                per_page?: number;
                 /** @description The page number of the results to fetch. For more information, see "[Using pagination in the REST API](https://docs.github.com/rest/using-the-rest-api/using-pagination-in-the-rest-api)." */
                 page?: components["parameters"]["page"];
             };
@@ -149738,8 +149746,8 @@ export interface operations {
             query?: {
                 /** @description The page number of the results to fetch. For more information, see "[Using pagination in the REST API](https://docs.github.com/rest/using-the-rest-api/using-pagination-in-the-rest-api)." */
                 page?: components["parameters"]["page"];
-                /** @description The number of results per page (max 100). For more information, see "[Using pagination in the REST API](https://docs.github.com/rest/using-the-rest-api/using-pagination-in-the-rest-api)." */
-                per_page?: components["parameters"]["per-page"];
+                /** @description The number of artifact versions per page (max 100). If omitted, the artifact service chooses the page size. */
+                per_page?: number;
             };
             header?: never;
             path: {
@@ -154888,6 +154896,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            409: components["responses"]["conflict"];
             /** @description Unprocessable Entity if you attempt to add an organization to a team or you attempt to add a user to a team when they are not a member of at least one other team in the same organization */
             422: {
                 headers: {
@@ -154995,6 +155004,7 @@ export interface operations {
                 content?: never;
             };
             404: components["responses"]["not_found"];
+            409: components["responses"]["conflict"];
             /** @description Unprocessable Entity if you attempt to add an organization to a team */
             422: {
                 headers: {

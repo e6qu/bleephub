@@ -140,6 +140,11 @@ func TestASidecarThatIsNotThePacksIsRefused(t *testing.T) {
 			copy(data[:target.IndexBytes], original[other.Name][:other.IndexBytes])
 			return data
 		},
+		"an index whose fanout total exceeds its size": func() []byte {
+			data := bytes.Clone(original[target.Name])
+			binary.BigEndian.PutUint32(data[8+255*4:], ^uint32(0))
+			return data
+		},
 		"no footer at all": func() []byte {
 			data := bytes.Clone(original[target.Name])
 			copy(data[len(data)-sidecarFooterSize:], bytes.Repeat([]byte{0}, sidecarFooterSize))
@@ -183,4 +188,27 @@ func TestASidecarThatIsNotThePacksIsRefused(t *testing.T) {
 
 	// Put back, the sidecars read as they did.
 	readObjects(t, testPackedStorage(t, fake), []plumbing.Hash{first, second})
+}
+
+func TestProbeFallsBackToIndexForMalformedFilter(t *testing.T) {
+	fake := newFakeS3(t)
+	writer := testPackedStorage(t, fake)
+	hashes := seedObjects(t, writer, 5)
+	pack := storedManifest(t, fake).Packs[0]
+	if pack.FilterBytes == 0 {
+		t.Fatal("expected a filter beside the pack index")
+	}
+	key := "prefix/" + testRepo + "/objects/pack/" + pack.Name + sidecarSuffix
+	data, found := fake.Get(key)
+	if !found {
+		t.Fatal("pack sidecar is missing")
+	}
+	data[pack.IndexBytes] ^= 0xff
+	fake.Put(key, data)
+	cold := newFakeS3(t)
+	cold.Server = fake.Server
+	reader := testPackedStorage(t, cold)
+	if err := reader.HasEncodedObject(hashes[0]); err != nil {
+		t.Fatalf("probe a stored object with a malformed filter: %v", err)
+	}
 }

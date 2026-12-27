@@ -38,6 +38,7 @@ type repoState struct {
 	// version is the manifest object's, or empty when the store holds none: the
 	// repository has not been created, and the first commit creates it.
 	version  objstore.Version
+	commitID string
 	manifest *manifest
 	// base is the parsed snapshot the manifest names, nil when it names none.
 	base *refSnapshot
@@ -187,23 +188,43 @@ func (m *manifestStore) recent() (*repoState, error) {
 // so that the usual answer costs no body, and whole otherwise.
 func (m *manifestStore) revalidate() (*repoState, error) {
 	loaded, err, _ := m.flight.Do("manifest", func() (any, error) {
-		started := m.current.Load()
-		state, err := m.read(started)
+		state, err := m.read(m.current.Load())
 		if err != nil {
 			return nil, err
 		}
-		// Only if nothing newer arrived meanwhile: a commit of this handle's own
-		// publishes what it wrote, and a read that began before it must not put
-		// the older manifest back.
-		if !m.current.CompareAndSwap(started, state) {
-			return m.current.Load(), nil
-		}
-		return state, nil
+		return m.publish(state), nil
 	})
 	if err != nil {
 		return nil, err
 	}
 	return loaded.(*repoState), nil
+}
+
+// publish keeps the highest manifest sequence this handle has observed. A
+// response to our own successful write can arrive after a read of a later swap.
+func (m *manifestStore) publish(state *repoState) *repoState {
+	for {
+		current := m.current.Load()
+		if current != nil {
+			if current.manifest.Sequence > state.manifest.Sequence {
+				return current
+			}
+			if current.manifest.Sequence == state.manifest.Sequence {
+				if current.version == state.version && !state.at.After(current.at) {
+					return current
+				}
+				// Clearing a legacy fence at an exhausted sequence is the
+				// only change that can leave the sequence the same.
+				if current.version != state.version && current.exists() &&
+					current.manifest.RenameTarget == "" && state.manifest.RenameTarget != "" {
+					return current
+				}
+			}
+		}
+		if m.current.CompareAndSwap(current, state) {
+			return state
+		}
+	}
 }
 
 // read fetches the manifest, given the state held (or nil), and returns the
@@ -252,17 +273,17 @@ func (m *manifestStore) readOnce(held *repoState) (*repoState, error) {
 	if held != nil {
 		base = held.base
 	}
-	return m.build(decoded, info.Version, at, base, held)
+	return m.build(decoded, info.Version, info.Metadata[manifestCommitMetadata], at, base, held)
 }
 
 // build makes the state for a manifest. known is a snapshot already parsed,
 // used if it is the one the manifest names; previous is the state being
 // replaced, whose packs are carried over with whatever has been read of them.
-func (m *manifestStore) build(decoded *manifest, version objstore.Version, at time.Time, known *refSnapshot, previous *repoState) (*repoState, error) {
+func (m *manifestStore) build(decoded *manifest, version objstore.Version, commitID string, at time.Time, known *refSnapshot, previous *repoState) (*repoState, error) {
 	if generation := m.generation.Load(); generation != nil && *generation != decoded.Generation {
 		return nil, errRepositoryReplaced
 	}
-	state := &repoState{at: at, version: version, manifest: decoded, changes: make(map[plumbing.ReferenceName]refChange, len(decoded.Refs.Changes))}
+	state := &repoState{at: at, version: version, commitID: commitID, manifest: decoded, changes: make(map[plumbing.ReferenceName]refChange, len(decoded.Refs.Changes))}
 	for _, change := range decoded.Refs.Changes {
 		state.changes[plumbing.ReferenceName(change.Name)] = change
 	}

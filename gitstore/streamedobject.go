@@ -53,14 +53,18 @@ func (o *streamedObject) Writer() (io.WriteCloser, error) {
 func (o *streamedObject) Reader() (io.ReadCloser, error) {
 	file := newPackFile(o.pack.pack, o.pack.name+".pack")
 	scanner := packfile.NewScanner(file)
-	if _, err := scanner.SeekObjectHeader(o.offset); err != nil {
+	header, err := scanner.SeekObjectHeader(o.offset)
+	if err != nil {
 		return nil, streamFailure(file, fmt.Errorf("object %s: %w", o.hash, err))
+	}
+	if header.Type != o.kind || header.Length != o.size {
+		return nil, fmt.Errorf("object %s does not match the stored pack index", o.hash)
 	}
 	content, err := scanner.ReadObject()
 	if err != nil {
 		return nil, streamFailure(file, fmt.Errorf("object %s: %w", o.hash, err))
 	}
-	return &streamedContent{content: content, file: file}, nil
+	return &streamedContent{content: content, file: file, hasher: plumbing.NewHasher(o.kind, o.size), want: o.hash, remaining: o.size}, nil
 }
 
 // streamedContent is one reading of a streamed object. The scanner that found
@@ -69,16 +73,28 @@ func (o *streamedObject) Reader() (io.ReadCloser, error) {
 // over a pack in an object store, downloads the rest of the pack. It holds
 // nothing else to release.
 type streamedContent struct {
-	content io.ReadCloser
-	file    *packFile
+	content   io.ReadCloser
+	file      *packFile
+	hasher    plumbing.Hasher
+	want      plumbing.Hash
+	remaining int64
+	end       error
 }
 
 func (c *streamedContent) Read(p []byte) (int, error) {
-	n, err := c.content.Read(p)
-	if err != nil && !errors.Is(err, io.EOF) {
-		err = streamFailure(c.file, err)
+	if c.end != nil {
+		return 0, c.end
 	}
-	return n, err
+	n, err := c.content.Read(p)
+	_, _ = c.hasher.Write(p[:n])
+	c.remaining -= int64(n)
+	if err != nil {
+		c.end = streamFailure(c.file, err)
+		if errors.Is(c.end, io.EOF) && (c.remaining != 0 || c.hasher.Sum() != c.want) {
+			c.end = fmt.Errorf("object %s does not match the stored pack index", c.want)
+		}
+	}
+	return n, c.end
 }
 
 func (c *streamedContent) Close() error {

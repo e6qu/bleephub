@@ -301,7 +301,7 @@ func BenchmarkReferenceAdvertisement(b *testing.B) {
 	}
 	clock := newTestClock()
 	manifest := &manifest{Refs: manifestRefs{Snapshot: base.key}}
-	state, err := (&manifestStore{}).build(manifest, "warm", clock.Now(), base, nil)
+	state, err := (&manifestStore{}).build(manifest, "warm", "", clock.Now(), base, nil)
 	if err != nil {
 		b.Fatal(err)
 	}

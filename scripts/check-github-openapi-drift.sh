@@ -8,6 +8,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/github-openapi-source.sh
+source "$ROOT/scripts/github-openapi-source.sh"
 UPDATE="$ROOT/scripts/update-github-openapi.sh"
 pin_output="$(bash "$UPDATE" --print-pin)"
 pinned="${pin_output#commit=}"
@@ -42,9 +44,7 @@ changed=()
 for entry in "${descriptions[@]}"; do
   name="${entry%%:*}"
   want="${entry##*:}"
-  curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 2 \
-    --output "$tmp" \
-    "https://raw.githubusercontent.com/github/rest-api-description/$upstream/descriptions/$name/$name.json"
+  fetch_github_openapi "$upstream" "descriptions/$name/$name.json" "$tmp"
   got="$(shasum -a 256 "$tmp" | cut -d' ' -f1)"
   if [[ "$got" != "$want" ]]; then
     changed+=("$name")

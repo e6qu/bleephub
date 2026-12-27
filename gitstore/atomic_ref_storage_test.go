@@ -3,13 +3,36 @@ package gitstore
 import (
 	"errors"
 	"fmt"
+	"os"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/go-git/go-git/v5/plumbing"
 	gitStorage "github.com/go-git/go-git/v5/storage"
 	"github.com/go-git/go-git/v5/storage/memory"
 )
+
+func TestStreamingIngestRepeatedCloseReturns(t *testing.T) {
+	storage := WrapAtomicRefStorage("owner/repo", memory.NewStorage()).(*atomicRefStorer)
+	writer, err := storage.PackfileWriter()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := writer.Close(); err == nil {
+		t.Fatal("an empty stream should fail to parse")
+	}
+	done := make(chan error, 1)
+	go func() { done <- writer.Close() }()
+	select {
+	case err := <-done:
+		if !errors.Is(err, os.ErrClosed) {
+			t.Fatalf("second close: %v", err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("second close waited for a parser that had already exited")
+	}
+}
 
 func TestAtomicRefStorage_CreateIsExclusive(t *testing.T) {
 	stor := WrapAtomicRefStorage("owner/repo", memory.NewStorage())

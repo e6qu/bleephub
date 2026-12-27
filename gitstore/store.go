@@ -529,10 +529,14 @@ func (s *storeShared) head(parent context.Context, key string) (objstore.Info, e
 // put writes an object. timeout is the caller's because it is the one argument
 // that depends on what is being written: a reference, or a pack of gigabytes.
 func (s *storeShared) put(parent context.Context, timeout time.Duration, key string, body io.Reader, size int64, condition objstore.Condition) (objstore.Version, error) {
+	return s.putWithMetadata(parent, timeout, key, body, size, condition, nil)
+}
+
+func (s *storeShared) putWithMetadata(parent context.Context, timeout time.Duration, key string, body io.Reader, size int64, condition objstore.Condition, metadata objstore.Metadata) (objstore.Version, error) {
 	var version objstore.Version
 	err := s.call(parent, timeout, func(ctx context.Context) error {
 		var err error
-		version, err = s.bucket.Put(ctx, key, body, size, condition, nil)
+		version, err = s.bucket.Put(ctx, key, body, size, condition, metadata)
 		return err
 	})
 	return version, err

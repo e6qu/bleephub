@@ -2,7 +2,9 @@ package bleephub
 
 import (
 	"fmt"
+	"math"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 )
@@ -33,6 +35,10 @@ func TestIssueArtifactLifecycleAndVersions(t *testing.T) {
 	history := decodeJSON(t, resp)
 	if resp.StatusCode != http.StatusOK || history["total_count"] != float64(2) || history["has_next_page"] != true {
 		t.Fatalf("version history returned %d with %v", resp.StatusCode, history)
+	}
+	negativePage := httptest.NewRequest(http.MethodGet, fmt.Sprintf("%s?per_page=1&page=%d", item, math.MinInt), nil)
+	if start, end := issueArtifactPage(negativePage, 2); start != 0 || end != 1 {
+		t.Fatalf("version history for a negative page spans %d:%d, want 0:1", start, end)
 	}
 	if got := decodeJSONArray(t, srv.get(t, artifacts+"?type=plan", "")); len(got) != 0 {
 		t.Fatalf("type filter returned %v", got)

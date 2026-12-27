@@ -600,23 +600,34 @@ func (s *Server) handleAddTeamMember(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	orgMembership := s.store.GetMembership(orgLogin, target.ID)
-	if orgMembership == nil {
-		// Inviting an unaffiliated user into the org is an owner-only action; a
-		// team maintainer may only add existing active org members (GitHub 422s
-		// otherwise). Without this, a maintainer could mint org invitations.
-		if !s.viewerCanAdminOrg(r.Context(), org.Login) {
-			writeGHError(w, http.StatusUnprocessableEntity,
-				"Cannot add an organization member. The user must already be a member of the organization.")
-			return
-		}
-		orgMembership = s.store.SetMembership(orgLogin, target.ID, store.OrgRoleMember, store.MembershipStatePending)
-		s.emitOrgMembershipEvent(org, "member_invited", orgMembership, target, user)
+	state, ok := s.setManualTeamMembership(w, r, org, team, target, user, role, false)
+	if !ok {
+		return
 	}
+	writeJSON(w, http.StatusOK, teamMembershipJSON(s.baseURL(r), orgLogin, slug, target, team, org, role, state))
+}
 
-	s.store.SetTeamMembership(orgLogin, slug, target.ID, role)
-
-	writeJSON(w, http.StatusOK, teamMembershipJSON(s.baseURL(r), orgLogin, slug, target, team, org, role, orgMembership.State))
+func (s *Server) setManualTeamMembership(w http.ResponseWriter, r *http.Request, org *store.Org, team *store.Team, target, actor *store.User, role store.TeamRole, activeOnly bool) (store.MembershipState, bool) {
+	canInvite := !activeOnly && s.viewerCanAdminOrg(r.Context(), org.Login)
+	membership, invited, err := s.store.SetManualTeamMembership(team.ID, target.ID, role, canInvite, activeOnly)
+	switch {
+	case errors.Is(err, store.ErrTeamMembershipManaged):
+		writeGHError(w, http.StatusConflict, "Team membership is managed by an identity provider.")
+	case errors.Is(err, store.ErrTeamRequiresOrgMember):
+		if activeOnly {
+			writeGHError(w, http.StatusUnprocessableEntity, "User is not an active member of this organization.")
+		} else {
+			writeGHError(w, http.StatusUnprocessableEntity, "Cannot add an organization member. The user must already be a member of the organization.")
+		}
+	case err != nil:
+		writeGHError(w, http.StatusNotFound, "Not Found")
+	default:
+		if invited {
+			s.emitOrgMembershipEvent(org, "member_invited", &membership, target, actor)
+		}
+		return membership.State, true
+	}
+	return "", false
 }
 
 // handleGetTeamMembership reports the membership; its state mirrors the user's
@@ -703,7 +714,16 @@ func (s *Server) handleRemoveTeamMember(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	if !s.store.RemoveTeamMembership(orgLogin, slug, target.ID) {
+	s.removeManualTeamMembership(w, team.ID, target.ID)
+}
+
+func (s *Server) removeManualTeamMembership(w http.ResponseWriter, teamID, userID int) {
+	err := s.store.RemoveManualTeamMembership(teamID, userID)
+	if errors.Is(err, store.ErrTeamMembershipManaged) {
+		writeGHError(w, http.StatusForbidden, "Team membership is managed by an identity provider.")
+		return
+	}
+	if err != nil {
 		writeGHError(w, http.StatusNotFound, "Not Found")
 		return
 	}

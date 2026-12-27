@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"runtime"
 	"strings"
@@ -16,6 +17,8 @@ import (
 	"github.com/go-git/go-git/v5/plumbing/format/packfile"
 	"github.com/go-git/go-git/v5/plumbing/storer"
 	gitStorage "github.com/go-git/go-git/v5/storage"
+
+	"github.com/e6qu/bleephub/gitstore/objstore"
 )
 
 const testBranch = plumbing.ReferenceName("refs/heads/main")
@@ -438,6 +441,90 @@ func TestARefusalInAGroupFailsOnlyItsOwnCaller(t *testing.T) {
 	reader := testPackedStorage(t, fake)
 	resolvesTo(t, "after the group", reader, testBranch, hashOf(6))
 	resolvesTo(t, "after the group", reader, "refs/heads/bystander", hashOf(7))
+}
+
+func TestManifestGroupRetriesRefusalBasedOnUncommittedMutation(t *testing.T) {
+	fake := newFakeS3(t)
+	writer, other := testPackedStorage(t, fake), testPackedStorage(t, fake)
+	guard := plumbing.NewBranchReferenceName("guard")
+	for _, name := range []plumbing.ReferenceName{guard, testBranch} {
+		if err := writer.SetReference(plumbing.NewHashReference(name, hashOf(0))); err != nil {
+			t.Fatal(err)
+		}
+	}
+	advanceGuard := ReferenceUpdate{Name: guard, Old: hashOf(0), New: hashOf(1)}
+	advanceBranch := ReferenceUpdate{Name: testBranch, Old: hashOf(0), New: hashOf(1)}
+	alternative := ReferenceUpdate{Name: testBranch, Old: hashOf(0), New: hashOf(2)}
+	first := &commitRequest{done: make(chan struct{}), mutate: func(d *draft) error {
+		if err := advanceGuard.apply(d); err != nil {
+			return err
+		}
+		return advanceBranch.apply(d)
+	}}
+	second := &commitRequest{done: make(chan struct{}), mutate: alternative.apply}
+	held, release, _ := holdFirstManifestWrite(fake)
+	finished := make(chan struct{})
+	go func() {
+		writer.commits.swap([]*commitRequest{first, second})
+		close(finished)
+	}()
+	<-held
+	err := other.SetReference(plumbing.NewHashReference(guard, hashOf(3)))
+	release()
+	<-finished
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !errors.Is(first.err, gitStorage.ErrReferenceHasChanged) || second.err != nil {
+		t.Fatalf("group outcomes after a lost swap: first %v, second %v", first.err, second.err)
+	}
+	reader := testPackedStorage(t, fake)
+	resolvesTo(t, "after the retry", reader, guard, hashOf(3))
+	resolvesTo(t, "after the retry", reader, testBranch, hashOf(2))
+}
+
+type delayedManifestAcknowledgement struct {
+	objstore.Bucket
+	written, release chan struct{}
+}
+
+func (b *delayedManifestAcknowledgement) Put(ctx context.Context, key string, body io.Reader, size int64, condition objstore.Condition, metadata objstore.Metadata) (objstore.Version, error) {
+	version, err := b.Bucket.Put(ctx, key, body, size, condition, metadata)
+	if key == manifestKey && err == nil {
+		close(b.written)
+		<-b.release
+	}
+	return version, err
+}
+
+func TestManifestAcknowledgementKeepsNewerRead(t *testing.T) {
+	fake := newFakeS3(t)
+	fake.opts.IndexFreshness = time.Hour
+	other := testPackedStorage(t, fake)
+	if err := other.SetReference(plumbing.NewHashReference(testBranch, hashOf(0))); err != nil {
+		t.Fatal(err)
+	}
+	store := fake.store("prefix")
+	delayed := &delayedManifestAcknowledgement{Bucket: store.Bucket(), written: make(chan struct{}), release: make(chan struct{})}
+	store.shared.bucket = delayed
+	handle, err := store.Repository(testRepo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	writer := handle.(*repository)
+	done := make(chan error, 1)
+	go func() { done <- writer.SetReference(plumbing.NewHashReference(testBranch, hashOf(1))) }()
+	<-delayed.written
+	otherErr := other.SetReference(plumbing.NewHashReference(testBranch, hashOf(2)))
+	read, readErr := writer.manifests.revalidate()
+	close(delayed.release)
+	if err := errors.Join(otherErr, readErr, <-done); err != nil {
+		t.Fatal(err)
+	}
+	if read.manifest.Sequence != 3 {
+		t.Fatalf("read sequence %d while acknowledgement was pending, want 3", read.manifest.Sequence)
+	}
+	resolvesTo(t, "after the delayed acknowledgement", writer, testBranch, hashOf(2))
 }
 
 // TestTheReferenceChangesFoldIntoASnapshot pins what keeps the manifest small.

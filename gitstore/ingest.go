@@ -173,6 +173,7 @@ func (r *repository) commitPack(uploaded *uploadedPack, source string) error {
 type streamingIngest struct {
 	writer *io.PipeWriter
 	done   chan error
+	closed atomic.Bool
 }
 
 func (s *atomicRefStorer) newStreamingIngest() *streamingIngest {
@@ -190,6 +191,9 @@ func (s *atomicRefStorer) newStreamingIngest() *streamingIngest {
 func (i *streamingIngest) Write(p []byte) (int, error) { return i.writer.Write(p) }
 
 func (i *streamingIngest) Close() error {
+	if i.closed.Swap(true) {
+		return os.ErrClosed
+	}
 	_ = i.writer.Close()
 	return <-i.done
 }
