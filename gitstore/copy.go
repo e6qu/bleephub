@@ -64,19 +64,30 @@ func (r *repository) CopyObjectsFrom(src gitStorage.Storer) error {
 	if err != nil {
 		return err
 	}
-	held, err := r.manifests.held()
+	if from == r {
+		return nil
+	}
+	// An all-present copy skips the manifest swap. Validate the destination
+	// generation here so a replaced repository cannot yield a cached success.
+	held, err := r.manifests.revalidate()
 	if err != nil {
 		return err
 	}
+	if err := r.manifests.checkWritable(held); err != nil {
+		return err
+	}
 	var copied []manifestPack
-	var copies errgroup.Group
+	parent := r.shared.baseContext()
+	copies, ctx := errgroup.WithContext(parent)
 	copies.SetLimit(copyPackParallelism)
-	ctx := r.shared.baseContext()
 	known := make(map[string]bool, len(held.packs))
 	for _, pack := range held.packs {
 		known[packContentName(pack.name)] = true
 	}
 	for _, pack := range source.manifest.Packs {
+		if ctx.Err() != nil {
+			break
+		}
 		content := packContentName(pack.Name)
 		if known[content] {
 			continue
@@ -94,16 +105,14 @@ func (r *repository) CopyObjectsFrom(src gitStorage.Storer) error {
 	if err := copies.Wait(); err != nil {
 		return fmt.Errorf("copy the packs of %s into %s: %w", from.name, r.name, err)
 	}
+	if err := parent.Err(); err != nil {
+		return err
+	}
 	if len(copied) == 0 {
 		return nil
 	}
 	state, err := r.commit(func(d *draft) error {
-		for _, pack := range copied {
-			if err := d.addPack(pack); err != nil {
-				return err
-			}
-		}
-		return nil
+		return d.addPacks(copied)
 	})
 	if err != nil {
 		return err
@@ -114,6 +123,9 @@ func (r *repository) CopyObjectsFrom(src gitStorage.Storer) error {
 
 // CopyObjectsFrom copies every object of src into this storage, one by one.
 func (s *atomicRefStorer) CopyObjectsFrom(src gitStorage.Storer) error {
+	if src == s {
+		return nil
+	}
 	for _, kind := range []plumbing.ObjectType{plumbing.CommitObject, plumbing.TreeObject, plumbing.BlobObject, plumbing.TagObject} {
 		iter, err := src.IterEncodedObjects(kind)
 		if err != nil {
@@ -129,6 +141,7 @@ func (s *atomicRefStorer) CopyObjectsFrom(src gitStorage.Storer) error {
 			}
 			reader, err := object.Reader()
 			if err != nil {
+				_ = writer.Close()
 				return err
 			}
 			_, err = io.Copy(writer, reader)

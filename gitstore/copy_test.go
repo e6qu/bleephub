@@ -83,6 +83,41 @@ func TestCopyingObjectsCopiesPacksAsTheyStand(t *testing.T) {
 	}
 }
 
+func TestCopyObjectsRejectsReplacedDestinationWithCachedCoverage(t *testing.T) {
+	fake := newFakeS3(t)
+	store := fake.store("prefix")
+	source, err := store.Repository("octocat/source")
+	if err != nil {
+		t.Fatal(err)
+	}
+	destination, err := store.Repository("octocat/fork")
+	if err != nil {
+		t.Fatal(err)
+	}
+	objects := seedObjects(t, source, 5)
+	if err := CopyObjects(source, destination); err != nil {
+		t.Fatal(err)
+	}
+	other := fake.store("prefix")
+	if err := other.DeleteRepository("octocat/fork"); err != nil {
+		t.Fatal(err)
+	}
+	replacement, err := other.OpenOrInitRepository("octocat/fork")
+	if err != nil {
+		t.Fatal(err)
+	}
+	before := fake.Snapshot()
+	if err := CopyObjects(source, destination); !errors.Is(err, ErrNoManifest) {
+		t.Fatalf("copy into a replaced destination returned %v", err)
+	}
+	if spent := fake.Snapshot().Sub(before); spent.Copy != 0 || spent.Put != 0 {
+		t.Fatalf("copy into a replaced destination changed the bucket: %s", spent)
+	}
+	if err := replacement.HasEncodedObject(objects[0]); !errors.Is(err, plumbing.ErrObjectNotFound) {
+		t.Fatalf("replacement unexpectedly contains the source object: %v", err)
+	}
+}
+
 // TestCopyingObjectsBetweenMemoryRepositoriesCopiesEachObject pins the other
 // backends' copy: every object of the source, one by one.
 func TestCopyingObjectsBetweenMemoryRepositoriesCopiesEachObject(t *testing.T) {

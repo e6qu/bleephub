@@ -17,6 +17,7 @@ instances contain the same Git pack bytes.
 | [OwnerDeletion](OwnerDeletion.tla) | A package with durable metadata retains its bytes, and replay leaves a replacement organization outside the old cascade. | `finishOwnerDeletion`, `deleteOrgMetadata`, and [the rejected commit, reused login, and replica recovery tests](../../internal/server/store_orgs_cascade_test.go). |
 | [GroupedCommit](GroupedCommit.tla) | A group refuses a request once its reason is established by the committed state. A competing write that invalidates the first mutation can leave the second valid on retry. | `committer.swap` and [the grouped refusal regression](../manifest_test.go), which races two replicas through conditional bucket writes. |
 | [CoveringPack](CoveringPack.tla) | Compaction can retire redundant packs while retaining every object in a live pack. A higher object count does not establish coverage. | `hashesInPacks` compares actual indexed identities. `repository.Compact` checks the retained pack in the bucket and its exact instance in the manifest swap. [Reuse and missing-pack regression](../compact_test.go) |
+| [CopyGeneration](CopyGeneration.tla) | An all-present object copy confirms coverage in its destination generation. | `repository.CopyObjectsFrom` revalidates the destination before testing coverage. [Replacement regression](../copy_test.go) |
 | [OptionalRepositoryMove](OptionalRepositoryMove.tla) | An acknowledged first wiki write reaches the destination even when creation races an initially missing source. | `Store.PrepareOptionalRename` and the competing conditional creation in `OpenOrInitRepository`. [Wiki and submodule move regressions](../rename_recovery_test.go) |
 | [StorageRecovery](StorageRecovery.tla) | An accepted manifest write keeps its pack and sidecar when a response is lost and a retry is refused. A partially reclaimed pack retains the retirement record necessary to resume cleanup. | `committer.swap`, `repository.Compact`, `repository.sweep`, and [the Go recovery test](../recovery_test.go). |
 | [StorageSafety](StorageSafety.lean) | The executable replay accepts a trace only when every prefix retains all artifacts required by the manifest. Publication and physical existence advance independently, so the checker represents and rejects a bad delete. | [The Go recovery test](../recovery_test.go) supplies the raw manifest from the actual successful bucket PUT. A fresh replica reads Git objects and resolves a folded reference after both injected failures. |
@@ -44,6 +45,8 @@ The grouped commit control allows a tentative refusal to reach its caller
 before the group's conditional write resolves.
 The covering-pack control uses only counts to decide coverage and loses an
 object unique to the smaller pack.
+The copy-generation control accepts a cached destination after another replica
+replaces it.
 
 ## Assumptions and limits
 
@@ -93,6 +96,10 @@ object unique to the smaller pack.
   sets. It treats the bucket's immutable pack bytes and their validated index
   as one instance. Pack existence and concurrent retirement are checked by
   `PackLifecycle` and the Go bucket tests.
+  The copy-generation model follows an all-present copy through its destination
+  read. It starts with a handle bound to the original generation and permits a
+  peer to replace that generation before the read. The check concerns coverage
+  at acknowledgement. Later deletion is a separate operation.
   The pack model has two keys, two workers, and two epoch increments.
   The snapshot model has one writer and bounded sequences. Rename bounds
   manifest versions and distinguishes cutover from rollback cleanup. The

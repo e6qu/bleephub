@@ -41,6 +41,7 @@ run_model OwnerDeletion OwnerDeletionEarlyCleanup LivePackagesRetainBytes
 run_model OwnerDeletion OwnerDeletionLoginOnly ReplacementOwnerSurvives
 run_model GroupedCommit GroupedCommitEarlyRefusal RefusalHasCommittedCause
 run_model CoveringPack CoveringPackCountsOnly ReusePreservesObjects
+run_model CopyGeneration CopyGenerationCached CopyReportsCurrentCoverage
 run_model OptionalRepositoryMove OptionalRepositoryMoveLegacy AcknowledgedWriteMoved
 run_model PackLifecycle PackLifecycle
 run_model ReferenceSnapshot ReferenceSnapshot
@@ -50,5 +51,6 @@ run_model RenameJournal RenameJournal
 run_model OwnerDeletion OwnerDeletion
 run_model GroupedCommit GroupedCommit
 run_model CoveringPack CoveringPack
+run_model CopyGeneration CopyGeneration
 run_model StorageRecovery StorageRecovery
 run_model OptionalRepositoryMove OptionalRepositoryMove
