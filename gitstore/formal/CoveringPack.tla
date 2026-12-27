@@ -1,5 +1,5 @@
 ------------------------------ MODULE CoveringPack ---------------------------
-EXTENDS FiniteSets
+EXTENDS Naturals, FiniteSets
 CONSTANT CountsOnly
 VARIABLES live, retired, selection, knownObjects
 vars == <<live, retired, selection, knownObjects>>
