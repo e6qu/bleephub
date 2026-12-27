@@ -11,8 +11,10 @@ import (
 )
 
 var (
-	ErrTeamNotFound     = errors.New("team not found")
-	ErrTeamSlugConflict = errors.New("team slug already exists")
+	ErrTeamNotFound          = errors.New("team not found")
+	ErrTeamSlugConflict      = errors.New("team slug already exists")
+	ErrTeamMembershipManaged = errors.New("team membership is managed by an identity provider")
+	ErrTeamRequiresOrgMember = errors.New("the user must already be a member of the organization")
 )
 
 // OrgRole is a user's role in an organization (GitHub's wire enum).
@@ -1190,7 +1192,14 @@ func (st *Store) SetTeamMembership(orgLogin, slug string, userID int, role TeamR
 	if team == nil {
 		return false
 	}
+	st.setTeamRoleLocked(team, userID, role)
+	if st.Persist != nil {
+		st.Persist.MustPut("teams", strconv.Itoa(team.ID), team)
+	}
+	return true
+}
 
+func (st *Store) setTeamRoleLocked(team *Team, userID int, role TeamRole) {
 	if !slices.Contains(team.MemberIDs, userID) {
 		team.MemberIDs = append(team.MemberIDs, userID)
 	}
@@ -1203,10 +1212,38 @@ func (st *Store) SetTeamMembership(orgLogin, slug string, userID int, role TeamR
 		team.MaintainerIDs = intSliceRemove(team.MaintainerIDs, userID)
 	}
 	team.UpdatedAt = st.CurrentTime()
-	if st.Persist != nil {
-		st.Persist.MustPut("teams", strconv.Itoa(team.ID), team)
+}
+
+// SetManualTeamMembership checks the team sync mapping before writing either
+// membership. A new org invitation and the team role share one transaction.
+func (st *Store) SetManualTeamMembership(teamID, userID int, role TeamRole, canInvite, activeOnly bool) (Membership, bool, error) {
+	st.Mu.Lock()
+	defer st.Mu.Unlock()
+	team := st.Teams[teamID]
+	if team == nil || st.Orgs[team.OrgID] == nil || st.Users[userID] == nil {
+		return Membership{}, false, ErrTeamNotFound
 	}
-	return true
+	if len(st.TeamExternalGroupIDs[team.ID]) != 0 {
+		return Membership{}, false, ErrTeamMembershipManaged
+	}
+	key := MembershipKey(st.Orgs[team.OrgID].Login, userID)
+	membership := st.Memberships[key]
+	if (membership == nil && !canInvite) || (activeOnly && (membership == nil || membership.State != MembershipStateActive)) {
+		return Membership{}, false, ErrTeamRequiresOrgMember
+	}
+	batch := NewPersistBatch(st.Persist)
+	invited := membership == nil
+	if invited {
+		membership = &Membership{OrgID: team.OrgID, UserID: userID, Role: OrgRoleMember, State: MembershipStatePending}
+		st.Memberships[key] = membership
+		batch.Put("memberships", key, membership)
+	}
+	st.setTeamRoleLocked(team, userID, role)
+	batch.Put("teams", strconv.Itoa(team.ID), team)
+	if err := batch.Commit(); err != nil {
+		panic(&PersistenceFailure{Op: "batch", Bucket: "teams", Err: err})
+	}
+	return *membership, invited, nil
 }
 
 // RemoveTeamMembership removes a user from a team.
@@ -1215,9 +1252,27 @@ func (st *Store) RemoveTeamMembership(orgLogin, slug string, userID int) bool {
 	defer st.Mu.Unlock()
 
 	team := st.TeamsBySlug[TeamSlugKey(st.canonicalOrgLoginLocked(orgLogin), slug)]
+	return team != nil && st.removeTeamMembershipLocked(team, userID)
+}
+
+// RemoveManualTeamMembership respects externally managed team memberships.
+func (st *Store) RemoveManualTeamMembership(teamID, userID int) error {
+	st.Mu.Lock()
+	defer st.Mu.Unlock()
+	team := st.Teams[teamID]
 	if team == nil {
-		return false
+		return ErrTeamNotFound
 	}
+	if len(st.TeamExternalGroupIDs[team.ID]) != 0 {
+		return ErrTeamMembershipManaged
+	}
+	if !st.removeTeamMembershipLocked(team, userID) {
+		return ErrTeamNotFound
+	}
+	return nil
+}
+
+func (st *Store) removeTeamMembershipLocked(team *Team, userID int) bool {
 	if !slices.Contains(team.MemberIDs, userID) {
 		return false
 	}

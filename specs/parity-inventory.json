@@ -6200,6 +6200,7 @@
         "statuses": [
           "200",
           "403",
+          "409",
           "422"
         ]
       },
@@ -11869,6 +11870,7 @@
           "204",
           "403",
           "404",
+          "409",
           "422"
         ]
       },
@@ -11898,6 +11900,7 @@
           "200",
           "403",
           "404",
+          "409",
           "422"
         ]
       },
@@ -24094,7 +24097,7 @@
         "source": "internal/server/gh_misc_endpoints.go"
       }
     ],
-    "vendored_openapi_sha256": "7e0ba23041f8428096146d9cb71c9fad70c2b213bb3db0754e8eb57f73db8466"
+    "vendored_openapi_sha256": "de7450f9057c64014b526fc45c95d326355c3e38a613f2953431c264c5516d38"
   },
   "schema_version": 1,
   "sources": {

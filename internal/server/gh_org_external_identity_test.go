@@ -25,6 +25,20 @@ func TestOrganizationExternalIdentityAndTeamSyncJourney(t *testing.T) {
 	if len(groups) != 1 || groups[0].(map[string]interface{})["status"] != "synced" {
 		t.Fatalf("created group mappings = %#v", mapped)
 	}
+	outsider := seedTestUser(s.Server, "team-sync-outsider")
+	legacyTeamPath := "/api/v3/teams/" + strconv.Itoa(teamID)
+	for _, membershipPath := range []string{
+		"/api/v3/orgs/external-id-org/teams/identity-team/memberships/" + outsider.Login,
+		legacyTeamPath + "/memberships/" + outsider.Login,
+		legacyTeamPath + "/members/" + outsider.Login,
+	} {
+		expectStatus(t, s.put(t, membershipPath, defaultToken, nil), http.StatusConflict, "update synced team membership")
+	}
+	if s.store.GetMembership("external-id-org", outsider.ID) != nil {
+		t.Fatal("rejected team change created an organization invitation")
+	}
+	expectStatus(t, s.delete(t, legacyTeamPath+"/memberships/admin", defaultToken),
+		http.StatusForbidden, "remove synced team membership")
 	legacy := decodeJSON(t, s.get(t, "/api/v3/teams/"+strconv.Itoa(teamID)+"/team-sync/group-mappings", defaultToken))
 	if len(legacy["groups"].([]interface{})) != 1 {
 		t.Fatalf("legacy group mappings = %#v", legacy)

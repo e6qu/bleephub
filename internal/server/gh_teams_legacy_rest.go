@@ -211,11 +211,9 @@ func (s *Server) handleLegacyAddTeamMember(w http.ResponseWriter, r *http.Reques
 		writeGHError(w, http.StatusNotFound, "Not Found")
 		return
 	}
-	if m := s.store.GetMembership(org.Login, target.ID); m == nil || m.State != store.MembershipStateActive {
-		writeGHError(w, http.StatusUnprocessableEntity, "User is not an active member of this organization.")
+	if _, ok := s.setManualTeamMembership(w, r, org, team, target, user, store.TeamRoleMember, true); !ok {
 		return
 	}
-	s.store.SetTeamMembership(org.Login, team.Slug, target.ID, store.TeamRoleMember)
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -238,11 +236,7 @@ func (s *Server) handleLegacyRemoveTeamMember(w http.ResponseWriter, r *http.Req
 		writeGHError(w, http.StatusNotFound, "Not Found")
 		return
 	}
-	if !s.store.RemoveTeamMembership(org.Login, team.Slug, target.ID) {
-		writeGHError(w, http.StatusNotFound, "Not Found")
-		return
-	}
-	w.WriteHeader(http.StatusNoContent)
+	s.removeManualTeamMembership(w, team.ID, target.ID)
 }
 
 func (s *Server) handleLegacyGetTeamMembership(w http.ResponseWriter, r *http.Request) {
@@ -305,15 +299,11 @@ func (s *Server) handleLegacyPutTeamMembership(w http.ResponseWriter, r *http.Re
 		return
 	}
 
-	orgMembership := s.store.GetMembership(org.Login, target.ID)
-	if orgMembership == nil {
-		orgMembership = s.store.SetMembership(org.Login, target.ID, store.OrgRoleMember, store.MembershipStatePending)
-		s.emitOrgMembershipEvent(org, "member_invited", orgMembership, target, user)
+	state, ok := s.setManualTeamMembership(w, r, org, team, target, user, role, false)
+	if !ok {
+		return
 	}
-
-	s.store.SetTeamMembership(org.Login, team.Slug, target.ID, role)
-
-	writeJSON(w, http.StatusOK, legacyTeamMembershipJSON(s.baseURL(r), team.ID, target.Login, role, orgMembership.State))
+	writeJSON(w, http.StatusOK, legacyTeamMembershipJSON(s.baseURL(r), team.ID, target.Login, role, state))
 }
 
 func (s *Server) handleLegacyDeleteTeamMembership(w http.ResponseWriter, r *http.Request) {
@@ -335,11 +325,7 @@ func (s *Server) handleLegacyDeleteTeamMembership(w http.ResponseWriter, r *http
 		writeGHError(w, http.StatusNotFound, "Not Found")
 		return
 	}
-	if !s.store.RemoveTeamMembership(org.Login, team.Slug, target.ID) {
-		writeGHError(w, http.StatusNotFound, "Not Found")
-		return
-	}
-	w.WriteHeader(http.StatusNoContent)
+	s.removeManualTeamMembership(w, team.ID, target.ID)
 }
 
 // handleLegacyListTeamRepos serves the minimal-repository shape.

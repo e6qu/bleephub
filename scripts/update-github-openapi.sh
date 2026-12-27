@@ -12,8 +12,8 @@ set -euo pipefail
 # github/rest-api-description commit that the vendored copy comes from,
 # and the SHA-256 of descriptions/api.github.com/api.github.com.json at
 # that commit.
-PIN_COMMIT="d839062202969f0d38fbf465c8bf96ce4dfb4ae7"
-PIN_SHA256="fe93cb8907323625ff0f37aae21f06d48517751fa001a9a551e4839e9868cfc9"
+PIN_COMMIT="969698b2f8d0d511d3ed208a3868d0772d4f5df6"
+PIN_SHA256="4dce9e1717057156657c7206ad42bff60f6ca1e6982a4525d75ad5fcc2f1ceb3"
 
 usage() {
   cat >&2 <<'USAGE'
@@ -54,6 +54,8 @@ if [[ ! "$PIN_SHA256" =~ ^[0-9a-f]{64}$ ]]; then
 fi
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/github-openapi-source.sh
+source "$ROOT/scripts/github-openapi-source.sh"
 DEST="$ROOT/third_party/github-openapi.json.gz"
 VERSION_FILE="$ROOT/third_party/github-openapi.VERSION"
 ROUTE_INDEX="$ROOT/third_party/github-openapi-routes.txt.gz"
@@ -69,8 +71,8 @@ URL="https://raw.githubusercontent.com/github/rest-api-description/$PIN_COMMIT/$
 # gh_api_definition_test.go can check a citation instead of trusting a comment.
 # Each is pinned by SHA-256 at PIN_COMMIT.
 EXTRA_DESCRIPTIONS=(
-  "ghec:03d2504e7687996e636bc68b3733db74d66707decb6a1905d6288e00a42e2127"
-  "ghes-3.21:054c17cb57be3ca5f1d41bdbd1462f21e37560dca3ba64eb0fd8a9e22b294b20"
+  "ghec:bd2d48782169dea28f7e1c1d31d0cf06f3c5fec9245cbef3a33c822f8500e147"
+  "ghes-3.21:5bc034ac2af27be29e33c555c76e6232787842b03775342c9204a80266521e59"
   "ghes-3.13:c7a706c67b51c7317bd02b17d83972cdfb269cfde6257cc09062d9c38a950bf8"
   "ghes-3.7:15db3fa0759b86138c21a21dafe4f796bf07665c13eca455e5a7b574fe6eb8a0"
   "ghes-2.22:629f829cc1bbcba9785b2bcca4d0cec9119c963a20690fa550513cf209f777e6"
@@ -99,7 +101,7 @@ normalized_routes() {
 }
 
 echo "Fetching $URL"
-curl -sSLf -o "$tmp" "$URL"
+fetch_github_openapi "$PIN_COMMIT" "$SPEC_PATH" "$tmp"
 
 got="$(shasum -a 256 "$tmp" | cut -d' ' -f1)"
 if [[ "$got" != "$PIN_SHA256" ]]; then
@@ -132,7 +134,7 @@ index_description() {
   local count
 
   echo "Fetching $url"
-  curl -sSLf -o "$extra_tmp" "$url"
+  fetch_github_openapi "$commit" "$path" "$extra_tmp"
   got="$(shasum -a 256 "$extra_tmp" | cut -d' ' -f1)"
   if [[ "$got" != "$want" ]]; then
     echo "error: $path at $commit hashes to $got, expected $want" >&2

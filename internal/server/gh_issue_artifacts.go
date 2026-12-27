@@ -54,8 +54,8 @@ func issueArtifactPage(r *http.Request, total int) (int, int) {
 	if page > total/perPage+1 {
 		return total, total
 	}
-	start := min(max(page-1, 0)*perPage, total)
-	return start, min(start+perPage, total)
+	start := min((max(page, 1)-1)*perPage, total)
+	return start, start + min(perPage, total-start)
 }
 
 func (s *Server) handleListIssueArtifacts(w http.ResponseWriter, r *http.Request) {
