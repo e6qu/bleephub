@@ -236,7 +236,9 @@ nothing is arbitrated by a lock.
   size of everything smaller than it, so a run of small pushes never causes the
   repository's large packs to be rewritten, and the pack count stays logarithmic
   in the repository's size. A compaction commits by ONE swap that adds the new
-  pack and retires the ones it merged. Racing compactions use the manifest CAS.
+  pack and retires the ones it merged. If a live pack already contains every
+  selected object, compaction confirms that pack exists and retires the other
+  inputs without rewriting or uploading it. Racing compactions use the manifest CAS.
   A conflict can follow an accepted write whose response was lost. The sweep
   uses the durable manifest to distinguish a published pack from an orphan
   before reclaiming bytes.

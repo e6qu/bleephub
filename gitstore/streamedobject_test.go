@@ -86,7 +86,7 @@ func TestALargePackedObjectIsStreamedNotHeld(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = io.Copy(io.Discard, reader)
+	_, err = io.CopyN(io.Discard, reader, wrong.Size())
 	_ = reader.Close()
 	if err == nil || !strings.Contains(err.Error(), "does not match the stored pack index") {
 		t.Fatalf("reading a stream that disagrees with its index returned %v", err)

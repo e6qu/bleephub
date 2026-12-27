@@ -84,15 +84,13 @@ func (p *storedPack) loadIndex() (*idxfile.MemoryIndex, error) {
 	}
 	// Let the decoder fill its index directly from the bounded extent reader.
 	// The v2 fanout total bounds its allocations before it reads any entries.
-	const preambleBytes = 8 + 256*4
-	const minimumIndexBytes = preambleBytes + 2*hashSize
 	stream := io.NewSectionReader(file, 0, p.indexBytes)
-	var preamble [preambleBytes]byte
+	var preamble [indexPreambleSize]byte
 	if _, err := io.ReadFull(stream, preamble[:]); err != nil {
 		return nil, fmt.Errorf("read index fanout of %s: %w", p.name, err)
 	}
-	objects := int64(binary.BigEndian.Uint32(preamble[preambleBytes-4:]))
-	if p.indexBytes < minimumIndexBytes || objects > (p.indexBytes-minimumIndexBytes)/(hashSize+8) {
+	objects := int64(binary.BigEndian.Uint32(preamble[indexPreambleSize-4:]))
+	if p.indexBytes < indexMinSize || objects > (p.indexBytes-indexMinSize)/indexEntrySize {
 		return nil, fmt.Errorf("index of %s: %w: %d objects in %d bytes", p.name, errSidecar, objects, p.indexBytes)
 	}
 	index := idxfile.NewMemoryIndex()

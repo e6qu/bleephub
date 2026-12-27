@@ -281,7 +281,10 @@ func (f *binaryFuseFilter) arrayLength() uint32 {
 // encode serializes the filter so a replica can fetch it beside the pack
 // rather than rebuild it from the index.
 func (f *binaryFuseFilter) encode() []byte {
-	out := make([]byte, 0, 32+len(f.fingerprints))
+	return f.appendBytes(make([]byte, 0, binaryFuseHeaderSize+len(f.fingerprints)))
+}
+
+func (f *binaryFuseFilter) appendBytes(out []byte) []byte {
 	out = binary.LittleEndian.AppendUint32(out, binaryFuseMagic)
 	out = binary.LittleEndian.AppendUint64(out, f.seed)
 	out = binary.LittleEndian.AppendUint32(out, f.segmentLength)
@@ -290,12 +293,15 @@ func (f *binaryFuseFilter) encode() []byte {
 	return append(out, f.fingerprints...)
 }
 
-const binaryFuseMagic = 0x42465531
+const (
+	binaryFuseMagic      = 0x42465531
+	binaryFuseHeaderSize = 4 + 8 + 4 + 4 + 4
+)
 
 var errBinaryFuseDecode = errors.New("binary fuse filter: malformed encoding")
 
 func decodeBinaryFuseFilter(raw []byte) (*binaryFuseFilter, error) {
-	const header = 4 + 8 + 4 + 4 + 4
+	const header = binaryFuseHeaderSize
 	if len(raw) < header {
 		return nil, errBinaryFuseDecode
 	}

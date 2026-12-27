@@ -35,6 +35,9 @@ const (
 	sidecarMagic = "BHSIDE01"
 	// sidecarFooterSize is the magic, two big-endian lengths, and a checksum.
 	sidecarFooterSize = len(sidecarMagic) + 8 + 8 + hashSize
+	indexPreambleSize = 8 + 256*4
+	indexMinSize      = indexPreambleSize + 2*hashSize
+	indexEntrySize    = hashSize + 8 // object name, CRC, and 32-bit offset
 )
 
 var errSidecar = errors.New("malformed pack sidecar")
@@ -44,9 +47,13 @@ func encodeSidecar(index, filter []byte, pack plumbing.Hash) []byte {
 	encoded := make([]byte, 0, len(index)+len(filter)+sidecarFooterSize)
 	encoded = append(encoded, index...)
 	encoded = append(encoded, filter...)
+	return appendSidecarFooter(encoded, int64(len(index)), int64(len(filter)), pack)
+}
+
+func appendSidecarFooter(encoded []byte, indexBytes, filterBytes int64, pack plumbing.Hash) []byte {
 	encoded = append(encoded, sidecarMagic...)
-	encoded = binary.BigEndian.AppendUint64(encoded, uint64(len(index)))
-	encoded = binary.BigEndian.AppendUint64(encoded, uint64(len(filter)))
+	encoded = binary.BigEndian.AppendUint64(encoded, uint64(indexBytes))
+	encoded = binary.BigEndian.AppendUint64(encoded, uint64(filterBytes))
 	return append(encoded, pack[:]...)
 }
 

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"os"
 	"path/filepath"
 	"slices"
@@ -86,12 +87,13 @@ const (
 
 // CompactionResult reports what one compaction did.
 type CompactionResult struct {
-	// Merged is the number of previously packed objects rewritten into the new
-	// pack.
+	// Merged is the number of distinct objects in the selected input packs.
 	Merged int
-	// PackName is the pack instance base name; empty when nothing was merged.
+	// PackName is the retained or newly published pack instance base name.
 	PackName string
-	// PackBytes is the size of the published packfile.
+	// Reused reports that all selected objects were already in a live pack.
+	Reused bool
+	// PackBytes is the size of the retained or published packfile.
 	PackBytes int64
 	// RetiredPacks lists packs whose bytes were removed, their grace period over.
 	RetiredPacks []string
@@ -208,24 +210,41 @@ func (r *repository) Compact(ctx context.Context) (CompactionResult, error) {
 	if len(existing) == 0 {
 		return result, nil
 	}
-	hashes, err := hashesInPacks(state, existing)
+	hashes, covering, err := hashesInPacks(state, existing)
 	if err != nil {
 		return result, err
 	}
-	seen := make(map[plumbing.Hash]bool, len(hashes))
-	unique := hashes[:0]
-	for _, hash := range hashes {
-		if !seen[hash] {
-			seen[hash] = true
-			unique = append(unique, hash)
-		}
-	}
-	if len(unique) == 0 {
+	if len(hashes) == 0 {
 		return result, nil
 	}
-	result.Merged = len(unique)
+	result.Merged = len(hashes)
+	if covering != nil {
+		// Confirm the retained pack is present before relying on its index to
+		// retire the other copies. The CAS checks this exact instance is live.
+		info, err := r.shared.head(ctx, covering.pack.key)
+		if err != nil {
+			return result, err
+		}
+		if info.Size != covering.pack.size {
+			return result, fmt.Errorf("retained pack %s: bucket reports %d bytes, manifest lists %d", covering.name, info.Size, covering.pack.size)
+		}
+		retiring := slices.DeleteFunc(existing, func(name string) bool { return name == covering.name })
+		if _, err := r.commits.commit(func(d *draft) error {
+			if !d.livePack(covering.name) {
+				return errCompactionLostRace
+			}
+			return d.retire(retiring, false)
+		}); err != nil {
+			if errors.Is(err, errCompactionLostRace) {
+				return result, nil
+			}
+			return result, err
+		}
+		result.PackName, result.PackBytes, result.Reused = covering.name, covering.pack.size, true
+		return result, nil
+	}
 
-	built, err := r.buildPack(unique)
+	built, err := r.buildPackFrom(r, hashes)
 	if err != nil {
 		return result, err
 	}
@@ -411,15 +430,13 @@ func packsToMerge(packs []livePack) []string {
 		}
 		return ordered[i].name < ordered[j].name
 	})
-	below := make([]int64, len(ordered))
 	var sum int64
+	split := 0
 	for i, pack := range ordered {
-		below[i] = sum
-		sum += pack.size
-	}
-	split := len(ordered)
-	for split > 0 && ordered[split-1].size >= compactionGeometricFactor*below[split-1] {
-		split--
+		if sum > pack.size/compactionGeometricFactor {
+			split = i + 1
+		}
+		sum += min(pack.size, math.MaxInt64-sum)
 	}
 	if split < 2 {
 		return nil
@@ -432,18 +449,31 @@ func packsToMerge(packs []livePack) []string {
 	return names
 }
 
-// hashesInPacks reads the object ids from the named packs' indexes, the set a
-// merging compaction rewrites.
-func hashesInPacks(state *repoState, packs []string) ([]plumbing.Hash, error) {
+// hashesInPacks reads the distinct object IDs in the selected packs. The pack
+// with the most entries is tried first so it can cover the entire selection.
+func hashesInPacks(state *repoState, names []string) ([]plumbing.Hash, *storedPack, error) {
+	packs := make([]*storedPack, 0, len(names))
+	for _, name := range names {
+		packs = append(packs, state.pack(name))
+	}
+	first := 0
+	for i, pack := range packs {
+		if pack.objects > packs[first].objects {
+			first = i
+		}
+	}
+	packs[0], packs[first] = packs[first], packs[0]
+	seen := make(map[plumbing.Hash]struct{})
 	var hashes []plumbing.Hash
-	for _, name := range packs {
-		index, err := state.pack(name).loadIndex()
+	covered := 0
+	for i, pack := range packs {
+		index, err := pack.loadIndex()
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		iter, err := index.EntriesByOffset()
 		if err != nil {
-			return nil, fmt.Errorf("read index of %s: %w", name, err)
+			return nil, nil, fmt.Errorf("read index of %s: %w", pack.name, err)
 		}
 		for {
 			entry, err := iter.Next()
@@ -451,12 +481,21 @@ func hashesInPacks(state *repoState, packs []string) ([]plumbing.Hash, error) {
 				if errors.Is(err, io.EOF) {
 					break
 				}
-				return nil, fmt.Errorf("read index of %s: %w", name, err)
+				return nil, nil, fmt.Errorf("read index of %s: %w", pack.name, err)
 			}
-			hashes = append(hashes, entry.Hash)
+			if _, found := seen[entry.Hash]; !found {
+				seen[entry.Hash] = struct{}{}
+				hashes = append(hashes, entry.Hash)
+			}
+		}
+		if i == 0 {
+			covered = len(hashes)
 		}
 	}
-	return hashes, nil
+	if covered == len(hashes) {
+		return hashes, packs[0], nil
+	}
+	return hashes, nil, nil
 }
 
 // builtPack is a finished pack on local disk, waiting to be published.
@@ -516,15 +555,8 @@ func (b *builtPack) cleanup() {
 	_ = root.Remove(b.packFile)
 }
 
-// buildPack encodes the objects into a packfile on local disk and derives the
-// index and membership filter from the bytes it wrote. The staged file is
-// disposable, and its checksum is known once encoding finishes.
-func (r *repository) buildPack(hashes []plumbing.Hash) (*builtPack, error) {
-	return r.buildPackFrom(r, hashes)
-}
-
-// buildPackFrom is buildPack reading the objects from source, which lets a
-// pack be built from objects that are not in the repository yet.
+// buildPackFrom encodes objects into a disposable staged pack and derives its
+// index and filter from the bytes written.
 func (r *repository) buildPackFrom(source storer.EncodedObjectStorer, hashes []plumbing.Hash) (*builtPack, error) {
 	temp, built, err := r.stagePack("compact-*.pack")
 	if err != nil {
@@ -580,40 +612,37 @@ func (b *builtPack) describe(staged *os.File, layout packLayout, bases storer.En
 		return fmt.Errorf("size staged pack: %w", err)
 	}
 
-	var encoded bytes.Buffer
-	if _, err := idxfile.NewEncoder(&encoded).Encode(index); err != nil {
-		return fmt.Errorf("encode index: %w", err)
-	}
-
-	var keys []oidKey
-	iter, err := index.EntriesByOffset()
+	count, err := index.Count()
 	if err != nil {
 		return fmt.Errorf("read staged index: %w", err)
 	}
-	for {
-		entry, err := iter.Next()
-		if err != nil {
-			if errors.Is(err, io.EOF) {
-				break
-			}
-			return fmt.Errorf("read staged index: %w", err)
+	// Filter construction only needs object IDs. The index's name table
+	// already contains them, with no offset sort or per-entry allocation.
+	keys := make([]oidKey, 0, count)
+	for _, names := range index.Names {
+		for offset := 0; offset < len(names); offset += hashSize {
+			keys = append(keys, oidKeyFrom(names[offset:offset+hashSize]))
 		}
-		keys = append(keys, oidKeyFrom(entry.Hash[:]))
 	}
 	filter, err := newBinaryFuseFilter(keys)
 	if err != nil {
 		return err
 	}
 
-	filterBytes := filter.encode()
+	filterBytes := binaryFuseHeaderSize + len(filter.fingerprints)
+	capacity := indexMinSize + int(count)*indexEntrySize + len(index.Offset64) + filterBytes + sidecarFooterSize
+	encoded := bytes.NewBuffer(make([]byte, 0, capacity))
+	if _, err := idxfile.NewEncoder(encoded).Encode(index); err != nil {
+		return fmt.Errorf("encode index: %w", err)
+	}
 	b.name = "pack-" + checksum.String()
 	b.packSize = size
 	b.objects = len(keys)
 	b.parsed = index
 	b.filter = filter
-	b.sidecar = encodeSidecar(encoded.Bytes(), filterBytes, checksum)
 	b.indexBytes = int64(encoded.Len())
-	b.filterBytes = int64(len(filterBytes))
+	b.filterBytes = int64(filterBytes)
+	b.sidecar = appendSidecarFooter(filter.appendBytes(encoded.Bytes()), b.indexBytes, b.filterBytes, checksum)
 	b.filterBits = filter.bits()
 	return nil
 }
@@ -710,9 +739,10 @@ func (r *repository) putObject(ctx context.Context, key string, body []byte) err
 
 func (r *repository) seedPackCache(extents packExtents, built *builtPack) {
 	cache := r.shared.packCache()
+	chunkSize := r.shared.opts.ChunkBytes
 	// Warming a pack larger than either tier would reread the entire spool and
 	// evict useful extents while retaining only the end of the new pack.
-	if cache == nil || extents.size > max(cache.limit, cache.memoryLimit) {
+	if !cache.canWarm(extents.size, chunkSize) {
 		return
 	}
 	file, err := built.open()
@@ -720,14 +750,14 @@ func (r *repository) seedPackCache(extents packExtents, built *builtPack) {
 		return
 	}
 	defer func() { _ = file.Close() }()
-	chunkSize := r.shared.opts.ChunkBytes
 	for chunk := int64(0); ; chunk++ {
 		// Each chunk needs its own buffer: an admitted chunk is shared with later
 		// readers, so reusing the buffer would rewrite bytes they are reading.
 		buffer := make([]byte, min(chunkSize, max(extents.size-chunk*chunkSize, 0)))
 		read, err := io.ReadFull(file, buffer)
 		if read > 0 {
-			cache.store(r.shared.bucket.Name(), extents.key, chunkSize, chunk, buffer[:read])
+			name := cacheKey(r.shared.bucket.Name(), extents.key, chunkSize, chunk)
+			cache.store(name, buffer[:read])
 		}
 		if err != nil || read == 0 {
 			return
@@ -739,13 +769,14 @@ func (r *repository) seedPackCache(extents packExtents, built *builtPack) {
 // pack.
 func (r *repository) seedCache(extents packExtents, body []byte) {
 	cache := r.shared.packCache()
-	if cache == nil || (cache.limit == 0 && int64(len(body)) > cache.memoryLimit) {
+	chunkSize := r.shared.opts.ChunkBytes
+	if !cache.canWarm(int64(len(body)), chunkSize) {
 		return
 	}
-	chunkSize := r.shared.opts.ChunkBytes
 	for chunk, start := int64(0), int64(0); start < int64(len(body)); chunk, start = chunk+1, start+chunkSize {
 		end := min(start+chunkSize, int64(len(body)))
 		// A copy, for the reason seedPackCache gives: an admitted chunk is shared.
-		cache.store(r.shared.bucket.Name(), extents.key, chunkSize, chunk, bytes.Clone(body[start:end]))
+		name := cacheKey(r.shared.bucket.Name(), extents.key, chunkSize, chunk)
+		cache.store(name, bytes.Clone(body[start:end]))
 	}
 }

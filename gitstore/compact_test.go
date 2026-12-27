@@ -397,6 +397,50 @@ func TestCompactionLeavesAGeometricRepositoryAlone(t *testing.T) {
 	}
 }
 
+func TestCompactionReusesACoveringPack(t *testing.T) {
+	fake := newFakeS3(t)
+	fake.opts.CompactAfterPacks = -1
+	stor := testPackedStorage(t, fake)
+	bodies := []string{"first object in an overlapping pack", "second object in an overlapping pack"}
+	var hashes []plumbing.Hash
+	for _, body := range bodies {
+		hashes = append(hashes, smallPush(t, stor, body))
+		storeBlob(t, stor, body)
+	}
+	if err := stor.FlushObjects(); err != nil {
+		t.Fatal(err)
+	}
+	var covering string
+	for _, pack := range storedManifest(t, fake).Packs {
+		if pack.Objects == len(hashes) {
+			covering = pack.Name
+		}
+	}
+	if covering == "" {
+		t.Fatal("expected a live pack holding both objects")
+	}
+	fake.SetFailOn(func(method, key string) bool { return method == "HEAD" && strings.HasSuffix(key, covering+".pack") })
+	if _, err := stor.Compact(t.Context()); err == nil {
+		t.Fatal("retired packs without confirming the covering pack")
+	}
+	if current := storedManifest(t, fake); len(current.Packs) != 3 || len(current.Retired) != 0 {
+		t.Fatalf("failed confirmation changed the manifest: %+v", current)
+	}
+	fake.SetFailOn(nil)
+	before := fake.Snapshot()
+	result, err := stor.Compact(t.Context())
+	if err != nil || !result.Reused || result.PackName != covering {
+		t.Fatalf("compact overlapping packs: %+v, %v", result, err)
+	}
+	if spent := fake.Snapshot().Sub(before); spent.Put != 1 || spent.GetRanged != 0 {
+		t.Fatalf("reusing a warm pack should publish only the manifest: %s", spent)
+	}
+	if current := storedManifest(t, fake); len(current.Packs) != 1 || current.Packs[0].Name != covering || len(current.Retired) != 2 {
+		t.Fatalf("unexpected packs after compaction: %+v", current)
+	}
+	readObjects(t, testPackedStorage(t, fake), hashes)
+}
+
 // TestCompactRepositoryIgnoresStorageWithoutAPackTier pins that the local
 // filesystem and in-memory backends are left to git's own maintenance.
 func TestCompactRepositoryIgnoresStorageWithoutAPackTier(t *testing.T) {
