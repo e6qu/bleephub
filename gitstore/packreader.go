@@ -34,16 +34,15 @@ func (e packExtents) extent(index int64) ([]byte, error) {
 	if index < 0 || e.size <= 0 || index > (e.size-1)/chunkSize {
 		return nil, io.EOF
 	}
-	bucket := e.shared.bucket.Name()
-	cache := e.shared.packCache()
-	if data := cache.load(bucket, e.key, chunkSize, index); data != nil {
-		return data, nil
-	}
 	start := index * chunkSize
 	length := min(chunkSize, e.size-start)
-	flight := fmt.Sprintf("%s\x00%s\x00%d\x00%d", bucket, e.key, chunkSize, index)
-	fetched, err, _ := e.shared.chunkFetch.Do(flight, func() (any, error) {
-		if data := cache.load(bucket, e.key, chunkSize, index); data != nil {
+	name := cacheKey(e.shared.bucket.Name(), e.key, chunkSize, index)
+	cache := e.shared.packCache()
+	if data := cache.load(name, length); data != nil {
+		return data, nil
+	}
+	fetched, err, _ := e.shared.chunkFetch.Do(name, func() (any, error) {
+		if data := cache.load(name, length); data != nil {
 			return data, nil
 		}
 		// The base context, not a caller's: the fetch is shared, and one
@@ -52,7 +51,7 @@ func (e packExtents) extent(index int64) ([]byte, error) {
 		if err != nil {
 			return nil, err
 		}
-		cache.store(bucket, e.key, chunkSize, index, data)
+		cache.store(name, data)
 		return data, nil
 	})
 	if err != nil {
