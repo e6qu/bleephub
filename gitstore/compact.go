@@ -649,9 +649,13 @@ func (b *builtPack) describe(staged *os.File, layout packLayout, bases storer.En
 	b.objects = len(keys)
 	b.parsed = index
 	b.filter = filter
-	b.indexBytes = int64(encoded.Len())
-	b.filterBytes = int64(filterBytes)
-	b.sidecar = appendSidecarFooter(filter.appendBytes(encoded.Bytes()), b.indexBytes, b.filterBytes, checksum)
+	indexData := encoded.Bytes()
+	sidecar := filter.appendBytes(indexData)
+	indexLength := uint64(len(indexData))
+	filterLength := uint64(len(sidecar)) - indexLength
+	b.indexBytes = int64(len(indexData))
+	b.filterBytes = int64(len(sidecar)) - b.indexBytes
+	b.sidecar = appendSidecarFooter(sidecar, indexLength, filterLength, checksum)
 	b.filterBits = filter.bits()
 	return nil
 }

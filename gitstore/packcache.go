@@ -2,6 +2,7 @@ package gitstore
 
 import (
 	"container/list"
+	"crypto/rand"
 	"crypto/sha256"
 	"encoding/binary"
 	"encoding/hex"
@@ -52,7 +53,6 @@ type packDiskCache struct {
 
 type packCacheEntry struct {
 	name string
-	path string
 	size int64
 }
 
@@ -138,8 +138,8 @@ func cacheKey(bucket, key string, chunkSize, chunk int64) string {
 	return hex.EncodeToString(digest[:]) + "." + strconv.FormatInt(chunk, 10)
 }
 
-func (c *packDiskCache) pathFor(name string) string {
-	return filepath.Join(c.root, name[:2], name)
+func cacheExtentPath(name string) string {
+	return filepath.Join(name[:2], name)
 }
 
 func (c *packDiskCache) canWarm(size, chunkSize int64) bool {
@@ -174,7 +174,7 @@ func (c *packDiskCache) load(name string, length int64) []byte {
 	if entry == nil {
 		return nil
 	}
-	data := readCachedExtent(entry.Value.(packCacheEntry).path, length)
+	data := readCachedExtent(c.root, name, length)
 	if data == nil {
 		c.forget(name, entry)
 		return nil
@@ -183,8 +183,13 @@ func (c *packDiskCache) load(name string, length int64) []byte {
 	return data
 }
 
-func readCachedExtent(path string, length int64) []byte {
-	file, err := os.Open(path)
+func readCachedExtent(directory, name string, length int64) []byte {
+	root, err := os.OpenRoot(directory)
+	if err != nil {
+		return nil
+	}
+	defer func() { _ = root.Close() }()
+	file, err := root.Open(cacheExtentPath(name))
 	if err != nil {
 		return nil
 	}
@@ -215,55 +220,63 @@ func (c *packDiskCache) store(name string, data []byte) {
 	if size > c.limit {
 		return
 	}
-	path := c.pathFor(name)
-	if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
+	if err := os.MkdirAll(c.root, 0o750); err != nil {
+		return
+	}
+	root, err := os.OpenRoot(c.root)
+	if err != nil {
+		return
+	}
+	defer func() { _ = root.Close() }()
+	if err := root.Mkdir(name[:2], 0o750); err != nil && !errors.Is(err, fs.ErrExist) {
 		return
 	}
 	// Write to a temp name and rename in: a half-written file would decode as a
 	// truncated packfile extent, and rename is atomic within a directory.
-	temp, err := os.CreateTemp(filepath.Dir(path), "tmp-")
+	tempName := filepath.Join(name[:2], "tmp-"+rand.Text())
+	temp, err := root.OpenFile(tempName, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 	if err != nil {
 		return
 	}
 	if _, err := temp.Write(data); err != nil {
 		_ = temp.Close()
-		_ = os.Remove(temp.Name())
+		_ = root.Remove(tempName)
 		return
 	}
 	var trailer [packCacheChecksumBytes]byte
 	binary.LittleEndian.PutUint32(trailer[:], crc32.ChecksumIEEE(data))
 	_, err = temp.Write(trailer[:])
 	if err = errors.Join(err, temp.Close()); err != nil {
-		_ = os.Remove(temp.Name())
+		_ = root.Remove(tempName)
 		return
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if err := c.initLocked(); err != nil {
-		_ = os.Remove(temp.Name())
+		_ = root.Remove(tempName)
 		return
 	}
-	if err := os.Rename(temp.Name(), path); err != nil {
-		_ = os.Remove(temp.Name())
+	if err := root.Rename(tempName, cacheExtentPath(name)); err != nil {
+		_ = root.Remove(tempName)
 		return
 	}
-	c.admitLocked(name, path, size)
-	c.evictLocked()
+	c.admitLocked(name, size)
+	c.evictLocked(root)
 }
 
-func (c *packDiskCache) admitLocked(name, path string, size int64) {
+func (c *packDiskCache) admitLocked(name string, size int64) {
 	if existing, ok := c.entries[name]; ok {
 		c.bytes -= c.order.Remove(existing).(packCacheEntry).size
 	}
-	c.entries[name] = c.order.PushFront(packCacheEntry{name: name, path: path, size: size})
+	c.entries[name] = c.order.PushFront(packCacheEntry{name: name, size: size})
 	c.bytes += size
 }
 
-func (c *packDiskCache) evictLocked() {
+func (c *packDiskCache) evictLocked(root *os.Root) {
 	for elem := c.order.Back(); elem != nil && c.bytes > c.limit; {
 		previous := elem.Prev()
 		entry := elem.Value.(packCacheEntry)
-		if err := os.Remove(entry.path); err == nil || errors.Is(err, fs.ErrNotExist) {
+		if err := root.Remove(cacheExtentPath(entry.name)); err == nil || errors.Is(err, fs.ErrNotExist) {
 			c.order.Remove(elem)
 			c.bytes -= entry.size
 			delete(c.entries, entry.name)
@@ -279,10 +292,13 @@ func (c *packDiskCache) forget(name string, expected *list.Element) {
 	if !ok || entry != expected {
 		return
 	}
-	chunk := entry.Value.(packCacheEntry)
-	if err := os.Remove(chunk.path); err == nil || errors.Is(err, fs.ErrNotExist) {
-		c.order.Remove(entry)
-		c.bytes -= chunk.size
+	root, err := os.OpenRoot(c.root)
+	if err == nil {
+		err = root.Remove(cacheExtentPath(name))
+		_ = root.Close()
+	}
+	if err == nil || errors.Is(err, fs.ErrNotExist) {
+		c.bytes -= c.order.Remove(entry).(packCacheEntry).size
 		delete(c.entries, name)
 	}
 }
@@ -308,49 +324,50 @@ func (c *packDiskCache) initLocked() error {
 	// Walk inside an os.Root so names resolve under the cache directory; a
 	// symlink that appears mid-walk cannot name anything outside the cache.
 	root, err := os.OpenRoot(c.root)
-	if err == nil {
-		defer func() { _ = root.Close() }()
-		err = fs.WalkDir(root.FS(), ".", func(walked string, entry fs.DirEntry, err error) error {
-			if err != nil {
-				return nil
-			}
-			if entry.IsDir() {
-				if walked != "." && (len(walked) != 2 || !lowerHex(walked)) {
-					return fs.SkipDir
-				}
-				return nil
-			}
-			dir, _, nested := strings.Cut(walked, "/")
-			if !nested || !entry.Type().IsRegular() {
-				return nil
-			}
-			name := entry.Name()
-			if strings.HasPrefix(name, "tmp-") {
-				// Ignore active writes, including writes by another process
-				// using this cache directory. Only stale temp files are swept.
-				if info, err := entry.Info(); err == nil && time.Since(info.ModTime()) > packCacheTempGrace {
-					_ = root.Remove(walked)
-				}
-				return nil
-			}
-			digest, suffix, ok := strings.Cut(name, ".")
-			chunk, err := strconv.ParseInt(suffix, 10, 64)
-			if !ok || len(digest) != sha256.Size*2 || !strings.HasPrefix(digest, dir) || !lowerHex(digest) ||
-				err != nil || chunk < 0 || strconv.FormatInt(chunk, 10) != suffix {
-				return nil
-			}
-			info, err := entry.Info()
-			if err != nil {
-				return nil
-			}
-			c.admitLocked(name, filepath.Join(c.root, filepath.FromSlash(walked)), info.Size())
-			return nil
-		})
+	if err != nil {
+		return fmt.Errorf("pack cache %s: %w", c.root, err)
 	}
+	defer func() { _ = root.Close() }()
+	err = fs.WalkDir(root.FS(), ".", func(walked string, entry fs.DirEntry, err error) error {
+		if err != nil {
+			return nil
+		}
+		if entry.IsDir() {
+			if walked != "." && (len(walked) != 2 || !lowerHex(walked)) {
+				return fs.SkipDir
+			}
+			return nil
+		}
+		dir, _, nested := strings.Cut(walked, "/")
+		if !nested || !entry.Type().IsRegular() {
+			return nil
+		}
+		name := entry.Name()
+		if strings.HasPrefix(name, "tmp-") {
+			// Ignore active writes, including writes by another process
+			// using this cache directory. Only stale temp files are swept.
+			if info, err := entry.Info(); err == nil && time.Since(info.ModTime()) > packCacheTempGrace {
+				_ = root.Remove(walked)
+			}
+			return nil
+		}
+		digest, suffix, ok := strings.Cut(name, ".")
+		chunk, err := strconv.ParseInt(suffix, 10, 64)
+		if !ok || len(digest) != sha256.Size*2 || !strings.HasPrefix(digest, dir) || !lowerHex(digest) ||
+			err != nil || chunk < 0 || strconv.FormatInt(chunk, 10) != suffix {
+			return nil
+		}
+		info, err := entry.Info()
+		if err != nil {
+			return nil
+		}
+		c.admitLocked(name, info.Size())
+		return nil
+	})
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return fmt.Errorf("pack cache %s: %w", c.root, err)
 	}
 	c.inited = true
-	c.evictLocked()
+	c.evictLocked(root)
 	return nil
 }

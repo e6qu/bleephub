@@ -252,6 +252,23 @@ func TestPackCacheKeepsItsMemoryTierWhenDiskIsUnavailable(t *testing.T) {
 	}
 }
 
+func TestPackCacheConfinesDiskWritesToItsRoot(t *testing.T) {
+	dir, outside := t.TempDir(), t.TempDir()
+	name := cacheKey("bucket", "pack", 1024, 0)
+	if err := os.Symlink(outside, filepath.Join(dir, name[:2])); err != nil {
+		t.Fatal(err)
+	}
+	cache := newPackDiskCache(dir, 1024)
+	cache.store(name, []byte("resident"))
+	entries, err := os.ReadDir(outside)
+	if err != nil || len(entries) != 0 {
+		t.Fatalf("cache write changed a directory outside its root: %v, %v", entries, err)
+	}
+	if data := cache.load(name, 8); string(data) != "resident" {
+		t.Fatalf("memory tier after refused disk write = %q", data)
+	}
+}
+
 // TestPackCacheDiscardsUnfinishedWrites also preserves a recent temp file
 // another process may still be writing.
 func TestPackCacheDiscardsUnfinishedWrites(t *testing.T) {
@@ -299,7 +316,8 @@ func TestPackExtentRefetchesDamagedDiskCache(t *testing.T) {
 	extents := writer.manifests.extents(pack.Name+".pack", pack.Bytes)
 	chunkSize := writer.shared.opts.ChunkBytes
 	name := cacheKey(writer.shared.bucket.Name(), extents.key, chunkSize, 0)
-	path := writer.shared.packCache().pathFor(name)
+	cacheDir := writer.shared.packCache().root
+	path := filepath.Join(cacheDir, cacheExtentPath(name))
 	want, found := fake.Get(extents.key)
 	if !found || int64(len(want)) > chunkSize {
 		t.Fatal("expected the entire pack in one cache extent")
@@ -326,7 +344,7 @@ func TestPackExtentRefetchesDamagedDiskCache(t *testing.T) {
 			if spent := fake.Snapshot().Sub(before); spent.GetRanged != 1 {
 				t.Fatalf("refetch should cost one ranged GET: %s", spent)
 			}
-			if got := readCachedExtent(path, pack.Bytes); !bytes.Equal(got, want) {
+			if got := readCachedExtent(cacheDir, name, pack.Bytes); !bytes.Equal(got, want) {
 				t.Fatal("refetch did not replace the damaged cache entry")
 			}
 		})

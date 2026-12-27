@@ -47,13 +47,13 @@ func encodeSidecar(index, filter []byte, pack plumbing.Hash) []byte {
 	encoded := make([]byte, 0, len(index)+len(filter)+sidecarFooterSize)
 	encoded = append(encoded, index...)
 	encoded = append(encoded, filter...)
-	return appendSidecarFooter(encoded, int64(len(index)), int64(len(filter)), pack)
+	return appendSidecarFooter(encoded, uint64(len(index)), uint64(len(filter)), pack)
 }
 
-func appendSidecarFooter(encoded []byte, indexBytes, filterBytes int64, pack plumbing.Hash) []byte {
+func appendSidecarFooter(encoded []byte, indexBytes, filterBytes uint64, pack plumbing.Hash) []byte {
 	encoded = append(encoded, sidecarMagic...)
-	encoded = binary.BigEndian.AppendUint64(encoded, uint64(indexBytes))
-	encoded = binary.BigEndian.AppendUint64(encoded, uint64(filterBytes))
+	encoded = binary.BigEndian.AppendUint64(encoded, indexBytes)
+	encoded = binary.BigEndian.AppendUint64(encoded, filterBytes)
 	return append(encoded, pack[:]...)
 }
 
