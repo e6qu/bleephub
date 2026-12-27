@@ -278,12 +278,7 @@ func (f *binaryFuseFilter) arrayLength() uint32 {
 	return (f.segmentCount + 2) * f.segmentLength
 }
 
-// encode serializes the filter so a replica can fetch it beside the pack
-// rather than rebuild it from the index.
-func (f *binaryFuseFilter) encode() []byte {
-	return f.appendBytes(make([]byte, 0, binaryFuseHeaderSize+len(f.fingerprints)))
-}
-
+// appendBytes serializes the filter directly into a pack's sidecar.
 func (f *binaryFuseFilter) appendBytes(out []byte) []byte {
 	out = binary.LittleEndian.AppendUint32(out, binaryFuseMagic)
 	out = binary.LittleEndian.AppendUint64(out, f.seed)
