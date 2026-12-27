@@ -219,14 +219,23 @@ func (r *repository) Compact(ctx context.Context) (CompactionResult, error) {
 	}
 	result.Merged = len(hashes)
 	if covering != nil {
-		// Confirm the retained pack is present before relying on its index to
-		// retire the other copies. The CAS checks this exact instance is live.
-		info, err := r.shared.head(ctx, covering.pack.key)
-		if err != nil {
-			return result, err
+		// A warm index alone says nothing about either durable artifact.
+		// Check both before using this exact instance in the manifest CAS.
+		checks, checkCtx := errgroup.WithContext(ctx)
+		for _, part := range []packExtents{covering.pack, covering.sidecar} {
+			checks.Go(func() error {
+				info, err := r.shared.head(checkCtx, part.key)
+				if err != nil {
+					return err
+				}
+				if info.Size != part.size {
+					return fmt.Errorf("retained pack artifact %s: bucket reports %d bytes, manifest lists %d", part.key, info.Size, part.size)
+				}
+				return nil
+			})
 		}
-		if info.Size != covering.pack.size {
-			return result, fmt.Errorf("retained pack %s: bucket reports %d bytes, manifest lists %d", covering.name, info.Size, covering.pack.size)
+		if err := checks.Wait(); err != nil {
+			return result, err
 		}
 		retiring := slices.DeleteFunc(existing, func(name string) bool { return name == covering.name })
 		if _, err := r.commits.commit(func(d *draft) error {

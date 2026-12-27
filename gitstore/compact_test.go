@@ -419,12 +419,14 @@ func TestCompactionReusesACoveringPack(t *testing.T) {
 	if covering == "" {
 		t.Fatal("expected a live pack holding both objects")
 	}
-	fake.SetFailOn(func(method, key string) bool { return method == "HEAD" && strings.HasSuffix(key, covering+".pack") })
-	if _, err := stor.Compact(t.Context()); err == nil {
-		t.Fatal("retired packs without confirming the covering pack")
-	}
-	if current := storedManifest(t, fake); len(current.Packs) != 3 || len(current.Retired) != 0 {
-		t.Fatalf("failed confirmation changed the manifest: %+v", current)
+	for _, suffix := range packKeySuffixes {
+		fake.SetFailOn(func(method, key string) bool { return method == "HEAD" && strings.HasSuffix(key, covering+suffix) })
+		if _, err := stor.Compact(t.Context()); err == nil {
+			t.Fatalf("retired packs without confirming the covering pack's %s", suffix)
+		}
+		if current := storedManifest(t, fake); len(current.Packs) != 3 || len(current.Retired) != 0 {
+			t.Fatalf("failed confirmation changed the manifest: %+v", current)
+		}
 	}
 	fake.SetFailOn(nil)
 	before := fake.Snapshot()
