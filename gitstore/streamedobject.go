@@ -88,10 +88,21 @@ func (c *streamedContent) Read(p []byte) (int, error) {
 	n, err := c.content.Read(p)
 	_, _ = c.hasher.Write(p[:n])
 	c.remaining -= int64(n)
+	if c.remaining == 0 && err == nil {
+		// Finish the zlib stream before delivering the last bytes, even if
+		// the caller uses ReadFull or CopyN and never asks for EOF.
+		var tail [1]byte
+		if _, err = io.ReadFull(c.content, tail[:]); err == nil {
+			err = fmt.Errorf("object %s exceeds its declared size", c.want)
+		}
+	}
 	if err != nil {
 		c.end = streamFailure(c.file, err)
 		if errors.Is(c.end, io.EOF) && (c.remaining != 0 || c.hasher.Sum() != c.want) {
 			c.end = fmt.Errorf("object %s does not match the stored pack index", c.want)
+		}
+		if c.remaining == 0 && !errors.Is(c.end, io.EOF) {
+			return 0, c.end
 		}
 	}
 	return n, c.end

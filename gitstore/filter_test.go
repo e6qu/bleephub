@@ -85,7 +85,7 @@ func TestBinaryFuseFilterRoundTrips(t *testing.T) {
 	if err != nil {
 		t.Fatalf("construct: %v", err)
 	}
-	decoded, err := decodeBinaryFuseFilter(filter.encode())
+	decoded, err := decodeBinaryFuseFilter(filter.appendBytes(nil))
 	if err != nil {
 		t.Fatalf("decode: %v", err)
 	}

@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/go-git/go-git/v5/plumbing"
@@ -105,6 +106,56 @@ func TestAPackIsIndexedAsGoGitIndexesIt(t *testing.T) {
 		if got[id] != at {
 			t.Fatalf("object %s: indexed at %v, go-git at %v", id, got[id], at)
 		}
+	}
+}
+
+func TestDeltaReadsCheckTheIndexedObjectID(t *testing.T) {
+	pack, _ := historyPack(t, newGitClient(t), 8)
+	fake := newFakeS3(t)
+	writer := testPackedStorage(t, fake)
+	if err := packfile.UpdateObjectStorage(writer, bytes.NewReader(pack)); err != nil {
+		t.Fatal(err)
+	}
+	state, err := writer.manifests.held()
+	if err != nil || len(state.packs) != 1 {
+		t.Fatalf("expected one stored pack: %v", err)
+	}
+	stored := state.packs[0]
+	index, err := stored.loadIndex()
+	if err != nil {
+		t.Fatal(err)
+	}
+	entries, err := index.Entries()
+	if err != nil {
+		t.Fatal(err)
+	}
+	handle := openPack(stored, index, noCache{})
+	for {
+		entry, err := entries.Next()
+		if errors.Is(err, io.EOF) {
+			t.Fatal("expected a delta whose first hash byte is unique in the index")
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		bucket := index.Names[index.FanoutMapping[entry.Hash[0]]]
+		if len(bucket) != hashSize {
+			continue
+		}
+		header, err := packfile.NewScanner(handle.file).SeekObjectHeader(int64(entry.Offset))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if header.Type != plumbing.OFSDeltaObject && header.Type != plumbing.REFDeltaObject {
+			continue
+		}
+		wrong := entry.Hash
+		wrong[len(wrong)-1] ^= 1
+		copy(bucket, wrong[:])
+		if _, err := handle.object(wrong, int64(entry.Offset)); err == nil || !strings.Contains(err.Error(), "does not match the stored pack index") {
+			t.Fatalf("read delta with a mismatched index entry: %v", err)
+		}
+		return
 	}
 }
 

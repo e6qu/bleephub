@@ -11,6 +11,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/go-git/go-git/v5/plumbing"
 	gitStorage "github.com/go-git/go-git/v5/storage"
@@ -25,7 +26,8 @@ func TestOversizedPackPublicationKeepsCachedExtents(t *testing.T) {
 	cache := stor.shared.packCache()
 	bucket := stor.shared.bucket.Name()
 	keep := bytes.Repeat([]byte("k"), int(fake.opts.ChunkBytes))
-	cache.store(bucket, "existing.pack", fake.opts.ChunkBytes, 0, keep)
+	name := cacheKey(bucket, "existing.pack", fake.opts.ChunkBytes, 0)
+	cache.store(name, keep)
 
 	body := bytes.Repeat([]byte("p"), 4096)
 	built := &builtPack{stagingDir: t.TempDir(), packFile: "staged.pack", packSize: int64(len(body))}
@@ -33,7 +35,7 @@ func TestOversizedPackPublicationKeepsCachedExtents(t *testing.T) {
 		t.Fatal(err)
 	}
 	stor.seedPackCache(stor.manifests.extents("new.pack", built.packSize), built)
-	if got := cache.load(bucket, "existing.pack", fake.opts.ChunkBytes, 0); !bytes.Equal(got, keep) {
+	if got := cache.load(name, int64(len(keep))); !bytes.Equal(got, keep) {
 		t.Fatalf("oversized publication evicted an existing extent (%d bytes)", len(got))
 	}
 }
@@ -188,7 +190,8 @@ func TestPackCacheEvictsToItsBudget(t *testing.T) {
 	cache := newPackDiskCache(dir, 4096)
 	chunk := make([]byte, 1024)
 	for i := range 16 {
-		cache.store("bucket", "objects/pack/pack-"+strings.Repeat("a", i+1)+".pack", defaultPackChunkSize, 0, chunk)
+		name := cacheKey("bucket", "objects/pack/pack-"+strings.Repeat("a", i+1)+".pack", defaultPackChunkSize, 0)
+		cache.store(name, chunk)
 	}
 	cache.mu.Lock()
 	resident := cache.bytes
@@ -225,9 +228,10 @@ func TestPackCacheLeavesStagingAndSmallExtentsAlone(t *testing.T) {
 	}
 	cache := newPackDiskCache(dir, 1024)
 	cache.memoryLimit = 0
-	cache.store("bucket", "small", 1024, 0, make([]byte, 512))
-	cache.store("bucket", "large", 2048, 0, make([]byte, 2048))
-	if data := cache.load("bucket", "small", 1024, 0); len(data) != 512 {
+	small := cacheKey("bucket", "small", 1024, 0)
+	cache.store(small, make([]byte, 512))
+	cache.store(cacheKey("bucket", "large", 2048, 0), make([]byte, 2048))
+	if data := cache.load(small, 512); len(data) != 512 {
 		t.Fatalf("small extent has %d bytes after oversized admission, want 512", len(data))
 	}
 	if _, err := os.Stat(staged); err != nil {
@@ -241,16 +245,32 @@ func TestPackCacheKeepsItsMemoryTierWhenDiskIsUnavailable(t *testing.T) {
 		t.Fatal(err)
 	}
 	cache := newPackDiskCache(path, 1024)
-	cache.store("bucket", "pack", 1024, 0, []byte("resident"))
-	if data := cache.load("bucket", "pack", 1024, 0); string(data) != "resident" {
+	name := cacheKey("bucket", "pack", 1024, 0)
+	cache.store(name, []byte("resident"))
+	if data := cache.load(name, 8); string(data) != "resident" {
 		t.Fatalf("cached %q with disk unavailable, want resident", data)
 	}
 }
 
-// TestPackCacheDiscardsUnfinishedWrites pins that a chunk file that was being
-// written when the process died is never served. A truncated extent decoded as
-// a packfile is a corrupt read, and the cache has no checksum to catch it —
-// the guard is that an unfinished write never has the name of a cache entry.
+func TestPackCacheConfinesDiskWritesToItsRoot(t *testing.T) {
+	dir, outside := t.TempDir(), t.TempDir()
+	name := cacheKey("bucket", "pack", 1024, 0)
+	if err := os.Symlink(outside, filepath.Join(dir, name[:2])); err != nil {
+		t.Fatal(err)
+	}
+	cache := newPackDiskCache(dir, 1024)
+	cache.store(name, []byte("resident"))
+	entries, err := os.ReadDir(outside)
+	if err != nil || len(entries) != 0 {
+		t.Fatalf("cache write changed a directory outside its root: %v, %v", entries, err)
+	}
+	if data := cache.load(name, 8); string(data) != "resident" {
+		t.Fatalf("memory tier after refused disk write = %q", data)
+	}
+}
+
+// TestPackCacheDiscardsUnfinishedWrites also preserves a recent temp file
+// another process may still be writing.
 func TestPackCacheDiscardsUnfinishedWrites(t *testing.T) {
 	dir := t.TempDir()
 	if err := os.MkdirAll(filepath.Join(dir, "ab"), 0o750); err != nil {
@@ -259,6 +279,14 @@ func TestPackCacheDiscardsUnfinishedWrites(t *testing.T) {
 	stray := filepath.Join(dir, "ab", "tmp-half-written")
 	if err := os.WriteFile(stray, []byte("truncated"), 0o600); err != nil {
 		t.Fatalf("write: %v", err)
+	}
+	old := time.Unix(1, 0)
+	if err := os.Chtimes(stray, old, old); err != nil {
+		t.Fatal(err)
+	}
+	active := filepath.Join(dir, "ab", "tmp-active")
+	if err := os.WriteFile(active, nil, 0o600); err != nil {
+		t.Fatal(err)
 	}
 	cache := newPackDiskCache(dir, 1<<20)
 	cache.mu.Lock()
@@ -273,6 +301,53 @@ func TestPackCacheDiscardsUnfinishedWrites(t *testing.T) {
 	}
 	if _, err := os.Stat(stray); !os.IsNotExist(err) {
 		t.Fatal("an unfinished write was left behind")
+	}
+	if _, err := os.Stat(active); err != nil {
+		t.Fatalf("an active write was removed: %v", err)
+	}
+}
+
+func TestPackExtentRefetchesDamagedDiskCache(t *testing.T) {
+	fake := newFakeS3(t)
+	fake.opts.MemoryCacheBytes = -1
+	writer := testPackedStorage(t, fake)
+	seedObjects(t, writer, 5)
+	pack := storedManifest(t, fake).Packs[0]
+	extents := writer.manifests.extents(pack.Name+".pack", pack.Bytes)
+	chunkSize := writer.shared.opts.ChunkBytes
+	name := cacheKey(writer.shared.bucket.Name(), extents.key, chunkSize, 0)
+	cacheDir := writer.shared.packCache().root
+	path := filepath.Join(cacheDir, cacheExtentPath(name))
+	want, found := fake.Get(extents.key)
+	if !found || int64(len(want)) > chunkSize {
+		t.Fatal("expected the entire pack in one cache extent")
+	}
+	for _, damage := range []string{"length", "checksum"} {
+		t.Run(damage, func(t *testing.T) {
+			disk, err := os.ReadFile(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if damage == "length" {
+				disk = disk[:len(disk)-1]
+			} else {
+				disk[0] ^= 0xff
+			}
+			if err := os.WriteFile(path, disk, 0o600); err != nil {
+				t.Fatal(err)
+			}
+			before := fake.Snapshot()
+			got, err := extents.extent(0)
+			if err != nil || !bytes.Equal(got, want) {
+				t.Fatalf("load extent after %s damage: got %d bytes, err %v", damage, len(got), err)
+			}
+			if spent := fake.Snapshot().Sub(before); spent.GetRanged != 1 {
+				t.Fatalf("refetch should cost one ranged GET: %s", spent)
+			}
+			if got := readCachedExtent(cacheDir, name, pack.Bytes); !bytes.Equal(got, want) {
+				t.Fatal("refetch did not replace the damaged cache entry")
+			}
+		})
 	}
 }
 

@@ -240,7 +240,14 @@ func (h *packHandle) object(hash plumbing.Hash, offset int64) (plumbing.EncodedO
 	}
 	switch header.Type {
 	case plumbing.OFSDeltaObject, plumbing.REFDeltaObject:
-		return h.packfile().Get(hash)
+		object, err := h.packfile().Get(hash)
+		if err != nil {
+			return nil, err
+		}
+		if object.Hash() != hash {
+			return nil, fmt.Errorf("delta object %s does not match the stored pack index", hash)
+		}
+		return object, nil
 	case plumbing.CommitObject, plumbing.TreeObject, plumbing.BlobObject, plumbing.TagObject:
 	default:
 		return nil, fmt.Errorf("read object %s: %w", hash, plumbing.ErrInvalidType)
