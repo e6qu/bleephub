@@ -103,6 +103,79 @@ func TestStoredPackStreamsFromBucketAfterScratchLoss(t *testing.T) {
 	}
 }
 
+func TestStoredPackStreamsWhenBothCacheTiersAreTooSmall(t *testing.T) {
+	fake := newFakeS3(t)
+	fake.opts.CacheBytes, fake.opts.MemoryCacheBytes, fake.opts.ChunkBytes = 512, 512, 256
+	stor := testPackedStorage(t, fake)
+	seedObjects(t, stor, 40)
+	packs, err := stor.StoredPacks(t.Context())
+	if err != nil || len(packs) != 1 || packs[0].Size <= 512 {
+		t.Fatalf("expected one pack bigger than either cache: %v, %v", packs, err)
+	}
+	before := fake.Snapshot()
+	err = ReadStoredPack(t.Context(), stor, packs[0], func(reader io.Reader) error {
+		_, err := io.Copy(io.Discard, reader)
+		return err
+	})
+	if spent := fake.Snapshot().Sub(before); err != nil || spent.GetRanged != 1 {
+		t.Fatalf("stream a pack that exceeds the cache budgets: %s, %v", spent, err)
+	}
+}
+
+func TestStoredPackCancellationReleasesRangeWaiter(t *testing.T) {
+	fake := newFakeS3(t)
+	writer := testPackedStorage(t, fake)
+	seedObjects(t, writer, 5)
+	fake.opts.CacheDir = t.TempDir()
+	reader := testPackedStorage(t, fake)
+	packs, err := reader.StoredPacks(t.Context())
+	if err != nil || len(packs) != 1 {
+		t.Fatalf("expected one cold pack: %v, %v", packs, err)
+	}
+	entered, release := make(chan struct{}), make(chan struct{})
+	releaseFetch := sync.OnceFunc(func() { close(release) })
+	defer releaseFetch()
+	onEnter := sync.OnceFunc(func() { close(entered) })
+	fake.SetOnRequest(func(method, key string) {
+		if method == "GET" && strings.HasSuffix(key, ".pack") {
+			onEnter()
+			<-release
+		}
+	})
+	t.Cleanup(func() { fake.SetOnRequest(nil) })
+	cancelled, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	done := make(chan error, 1)
+	go func() {
+		done <- ReadStoredPack(cancelled, reader, packs[0], func(stream io.Reader) error {
+			var buffer [1]byte
+			_, err := io.ReadFull(stream, buffer[:])
+			return err
+		})
+	}()
+	select {
+	case <-entered:
+	case <-time.After(5 * time.Second):
+		t.Fatal("pack reader never started its range request")
+	}
+	cancel()
+	select {
+	case err := <-done:
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("cancelled reader returned %v", err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("cancelled pack read kept waiting for a shared range fetch")
+	}
+	releaseFetch()
+	if err := ReadStoredPack(t.Context(), reader, packs[0], func(stream io.Reader) error {
+		_, err := io.Copy(io.Discard, stream)
+		return err
+	}); err != nil {
+		t.Fatalf("another reader could not finish the pack: %v", err)
+	}
+}
+
 // TestRangedReadsTransferOnlyTheExtentTouched is the read-amplification claim:
 // reading one object from a packed repo must cost the extent that holds it, not
 // the whole pack, or every blob would drag the whole monorepo across the wire.

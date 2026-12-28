@@ -13,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/e6qu/bleephub/gitstore/objstore"
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/format/idxfile"
 )
@@ -50,6 +51,9 @@ type PackReader interface {
 // ReadStoredPack opens a stored pack for a sequential scan. The reader is valid
 // for the duration of consume, which may stop before the pack's checksum.
 func ReadStoredPack(ctx context.Context, source PackSource, pack StoredPack, consume func(io.Reader) error) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	if source, ok := source.(interface {
 		readPackStream(context.Context, string, func(io.Reader) error) error
 	}); ok {
@@ -60,7 +64,19 @@ func ReadStoredPack(ctx context.Context, source PackSource, pack StoredPack, con
 		return err
 	}
 	defer func() { _ = reader.Close() }()
-	return consume(io.NewSectionReader(reader, 0, pack.Size))
+	return consume(packReadContext{ctx: ctx, reader: io.NewSectionReader(reader, 0, pack.Size)})
+}
+
+type packReadContext struct {
+	ctx    context.Context
+	reader io.Reader
+}
+
+func (r packReadContext) Read(p []byte) (int, error) {
+	if err := r.ctx.Err(); err != nil {
+		return 0, err
+	}
+	return r.reader.Read(p)
 }
 
 const packStreamTimeout = 30 * time.Minute
@@ -73,8 +89,9 @@ func (r *repository) readPackStream(ctx context.Context, name string, consume fu
 		return err
 	}
 	extents := pack.pack
-	if r.shared.opts.CacheBytes > 0 || extents.size <= r.shared.opts.MemoryCacheBytes {
+	if r.shared.packCache().canWarm(extents.size, r.shared.opts.ChunkBytes) {
 		file := newPackFile(extents, pack.name+".pack")
+		file.ctx = ctx
 		defer func() { _ = file.Close() }()
 		return consume(file)
 	}
@@ -142,11 +159,12 @@ func errNoSuchPack(name string) error {
 	return fmt.Errorf("stored pack %q: %w", name, os.ErrNotExist)
 }
 
-// StoredPacks lists the packs of the manifest held, with the sizes and object
-// counts it records: nothing in the store is asked, unless this handle has
-// never read the manifest.
-func (r *repository) StoredPacks(context.Context) ([]StoredPack, error) {
-	state, err := r.manifests.held()
+// StoredPacks lists the live packs within the manifest freshness window.
+func (r *repository) StoredPacks(ctx context.Context) ([]StoredPack, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	state, err := r.manifests.recent()
 	if err != nil {
 		return nil, err
 	}
@@ -177,7 +195,11 @@ func (r *repository) PackIndex(_ context.Context, name string) (idxfile.Index, e
 	if err != nil {
 		return nil, err
 	}
-	return pack.loadIndex()
+	index, err := pack.loadIndex()
+	if errors.Is(err, objstore.ErrNotFound) {
+		return nil, errors.Join(errNoSuchPack(name), err)
+	}
+	return index, err
 }
 
 // OpenPack opens one of the live packs for ranged, cached reads.
@@ -243,6 +265,9 @@ func (d *dirStorer) StoredPacks(context.Context) ([]StoredPack, error) {
 			return nil, err
 		}
 		index, err := d.packIndex(root, name)
+		if errors.Is(err, fs.ErrNotExist) {
+			continue
+		}
 		if err != nil {
 			return nil, err
 		}
@@ -269,6 +294,9 @@ func (d *dirStorer) packIndex(root *os.Root, name string) (*idxfile.MemoryIndex,
 	index := idxfile.NewMemoryIndex()
 	if err := idxfile.NewDecoder(file).Decode(index); err != nil {
 		return nil, fmt.Errorf("decode index of %s: %w", name, err)
+	}
+	if "pack-"+plumbing.Hash(index.PackfileChecksum).String() != name {
+		return nil, fmt.Errorf("index of %s describes pack-%s", name, plumbing.Hash(index.PackfileChecksum))
 	}
 	if d.indexes == nil {
 		d.indexes = map[string]*idxfile.MemoryIndex{}

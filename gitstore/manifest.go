@@ -544,12 +544,42 @@ func (d *draft) addPack(pack manifestPack) error {
 			return nil
 		}
 	}
+	if err := d.appendPack(pack); err != nil {
+		return err
+	}
+	sort.Slice(d.manifest.Packs, func(i, j int) bool { return d.manifest.Packs[i].Name < d.manifest.Packs[j].Name })
+	return nil
+}
+
+// addPacks publishes a copy's packs, scanning and sorting the draft once.
+func (d *draft) addPacks(packs []manifestPack) error {
+	if len(packs) == 1 {
+		return d.addPack(packs[0])
+	}
+	known := make(map[string]bool, len(d.manifest.Packs)+len(packs))
+	for _, live := range d.manifest.Packs {
+		known[packContentName(live.Name)] = true
+	}
+	for _, pack := range packs {
+		content := packContentName(pack.Name)
+		if known[content] {
+			continue
+		}
+		if err := d.appendPack(pack); err != nil {
+			return err
+		}
+		known[content] = true
+	}
+	sort.Slice(d.manifest.Packs, func(i, j int) bool { return d.manifest.Packs[i].Name < d.manifest.Packs[j].Name })
+	return nil
+}
+
+func (d *draft) appendPack(pack manifestPack) error {
 	if epoch, valid := packInstanceEpoch(pack.Name); !valid || epoch != d.manifest.PackEpoch || d.retiredIndex(pack.Name) >= 0 {
 		return fmt.Errorf("%w: %s", errPackBeingSwept, pack.Name)
 	}
 	pack.Added = d.now.UTC()
 	d.manifest.Packs = append(d.manifest.Packs, pack)
-	sort.Slice(d.manifest.Packs, func(i, j int) bool { return d.manifest.Packs[i].Name < d.manifest.Packs[j].Name })
 	return nil
 }
 

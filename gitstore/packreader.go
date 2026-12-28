@@ -1,6 +1,7 @@
 package gitstore
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -30,6 +31,13 @@ type packExtents struct {
 // extent returns one extent, from the shared cache or the object store.
 // Concurrent fetches of one extent are one request.
 func (e packExtents) extent(index int64) ([]byte, error) {
+	return e.extentContext(context.Background(), index)
+}
+
+func (e packExtents) extentContext(ctx context.Context, index int64) ([]byte, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	chunkSize := e.shared.opts.ChunkBytes
 	if index < 0 || e.size <= 0 || index > (e.size-1)/chunkSize {
 		return nil, io.EOF
@@ -41,7 +49,7 @@ func (e packExtents) extent(index int64) ([]byte, error) {
 	if data := cache.load(name, length); data != nil {
 		return data, nil
 	}
-	fetched, err, _ := e.shared.chunkFetch.Do(name, func() (any, error) {
+	fetch := func() (any, error) {
 		if data := cache.load(name, length); data != nil {
 			return data, nil
 		}
@@ -53,7 +61,19 @@ func (e packExtents) extent(index int64) ([]byte, error) {
 		}
 		cache.store(name, data)
 		return data, nil
-	})
+	}
+	if ctx.Done() != nil {
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case result := <-e.shared.chunkFetch.DoChan(name, fetch):
+			if result.Err != nil {
+				return nil, result.Err
+			}
+			return result.Val.([]byte), nil
+		}
+	}
+	fetched, err, _ := e.shared.chunkFetch.Do(name, fetch)
 	if err != nil {
 		return nil, err
 	}
@@ -107,6 +127,7 @@ func (e packExtents) readRange(off, n int64) ([]byte, error) {
 type packFile struct {
 	extents packExtents
 	name    string
+	ctx     context.Context
 
 	mu  sync.Mutex
 	pos int64
@@ -120,7 +141,7 @@ type packFile struct {
 }
 
 func newPackFile(extents packExtents, name string) *packFile {
-	return &packFile{extents: extents, name: name, lastIndex: -1}
+	return &packFile{extents: extents, name: name, ctx: context.Background(), lastIndex: -1}
 }
 
 func (f *packFile) Name() string { return f.name }
@@ -129,7 +150,7 @@ func (f *packFile) extentLocked(index int64) ([]byte, error) {
 	if index == f.lastIndex {
 		return f.last, nil
 	}
-	data, err := f.extents.extent(index)
+	data, err := f.extents.extentContext(f.ctx, index)
 	if err != nil {
 		if f.failed == nil && !errors.Is(err, io.EOF) {
 			f.failed = err
@@ -141,6 +162,9 @@ func (f *packFile) extentLocked(index int64) ([]byte, error) {
 }
 
 func (f *packFile) readAtLocked(p []byte, off int64) (int, error) {
+	if err := f.ctx.Err(); err != nil {
+		return 0, err
+	}
 	size := f.extents.size
 	if off < 0 {
 		return 0, errors.New("negative read offset")

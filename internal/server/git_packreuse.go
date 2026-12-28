@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"sort"
 
 	"github.com/e6qu/bleephub/gitstore"
@@ -38,16 +39,6 @@ const gitPackHeaderSize = 12
 // gitPackTrailerSize is the closing checksum, one object id wide.
 const gitPackTrailerSize = len(plumbing.ZeroHash)
 
-// gitPackReuseCoverage / gitPackReuseCoverageOf is the fraction of the answer
-// the reused packs must carry for reuse to be taken. Objects the reused packs
-// do not supply are written whole (no delta search), which is the right trade
-// only when they are the tail of an otherwise-packed repository, not a small
-// fragment of a large answer; the floor separates the two.
-const (
-	gitPackReuseCoverage   = 3
-	gitPackReuseCoverageOf = 4
-)
-
 // gitStoredPack is one packfile: the objects its index lists and its file size.
 type gitStoredPack struct {
 	name    string
@@ -55,45 +46,75 @@ type gitStoredPack struct {
 	size    int64
 }
 
-// gitReusablePacks returns the stored packs this answer can be built from, or
-// nothing. The storage engine already holds the live pack set and its parsed
-// indexes, so nothing is listed or read here that a previous request has not
-// paid for. Two passes all the same, because turning an index into an object set
-// is the expensive part: the counts rule out packs larger than the answer, and
-// the coverage floor rules out the whole repository, before any set is built.
+// gitReusablePacks considers larger packs first. It keeps object sets only for
+// packs that are wholly contained in the plan and disjoint from prior choices.
 func gitReusablePacks(ctx context.Context, source gitstore.PackSource, plan *gitPackPlan) ([]*gitStoredPack, error) {
 	stored, err := source.StoredPacks(ctx)
 	if err != nil {
 		return nil, err
 	}
 	var candidates []gitstore.StoredPack
+	wanted := len(plan.objects)
+	floor := wanted - wanted/4 // ceil(3 * wanted / 4)
 	reachable := 0
 	for _, pack := range stored {
-		if pack.Objects == 0 || pack.Objects > len(plan.objects) {
+		if pack.Objects <= 0 || pack.Objects > wanted {
 			continue
 		}
 		candidates = append(candidates, pack)
-		reachable += pack.Objects
+		reachable += min(pack.Objects, wanted-reachable)
 	}
 	// Even every candidate whole (overlap only reduces this) would miss the
 	// coverage floor, so no object set is built.
-	if reachable*gitPackReuseCoverageOf < len(plan.objects)*gitPackReuseCoverage {
+	if reachable < floor {
 		return nil, nil
 	}
-	packs := make([]*gitStoredPack, 0, len(candidates))
+	sort.Slice(candidates, func(i, j int) bool {
+		if candidates[i].Objects != candidates[j].Objects {
+			return candidates[i].Objects > candidates[j].Objects
+		}
+		return candidates[i].Name < candidates[j].Name
+	})
+	var chosen []*gitStoredPack
+	var taken map[plumbing.Hash]bool
 	for _, candidate := range candidates {
-		objects, err := gitPackIndexObjects(ctx, source, candidate.Name)
+		objects, err := gitPackIndexObjects(ctx, source, candidate, plan.packed, taken)
 		if err != nil {
 			return nil, err
 		}
-		packs = append(packs, &gitStoredPack{name: candidate.Name, objects: objects, size: candidate.Size})
+		if len(objects) == 0 {
+			continue
+		}
+		chosen = append(chosen, &gitStoredPack{name: candidate.Name, objects: objects, size: candidate.Size})
+		if len(objects) == wanted {
+			return chosen, nil
+		}
+		if taken == nil {
+			taken = make(map[plumbing.Hash]bool, len(objects))
+		}
+		for id := range objects {
+			taken[id] = true
+		}
+		if len(taken) == wanted {
+			return chosen, nil
+		}
 	}
-	return gitSelectReusablePacks(packs, plan), nil
+	if len(taken) < floor {
+		return nil, nil
+	}
+	return chosen, nil
 }
 
-// gitPackIndexObjects is the set of objects a stored pack's index lists.
-func gitPackIndexObjects(ctx context.Context, source gitstore.PackSource, name string) (map[plumbing.Hash]bool, error) {
-	index, err := source.PackIndex(ctx, name)
+// gitPackIndexObjects rejects a candidate as soon as its index disagrees with
+// the enumeration or the objects already supplied by other packs.
+func gitPackIndexObjects(ctx context.Context, source gitstore.PackSource, pack gitstore.StoredPack, allowed, taken map[plumbing.Hash]bool) (map[plumbing.Hash]bool, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	index, err := source.PackIndex(ctx, pack.Name)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -101,90 +122,50 @@ func gitPackIndexObjects(ctx context.Context, source gitstore.PackSource, name s
 	if err != nil {
 		return nil, err
 	}
+	if count != int64(pack.Objects) {
+		return nil, nil
+	}
 	iter, err := index.Entries()
 	if err != nil {
 		return nil, err
 	}
 	defer func() { _ = iter.Close() }()
-	objects := make(map[plumbing.Hash]bool, count)
+	var objects map[plumbing.Hash]bool
 	for {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
 		entry, err := iter.Next()
 		if errors.Is(err, io.EOF) {
+			if len(objects) != pack.Objects {
+				return nil, nil
+			}
 			return objects, nil
 		}
 		if err != nil {
 			return nil, err
 		}
-		objects[entry.Hash] = true
+		id := entry.Hash
+		if (allowed != nil && !allowed[id]) || taken[id] || objects[id] || len(objects) == pack.Objects {
+			return nil, nil
+		}
+		if objects == nil {
+			objects = make(map[plumbing.Hash]bool, count)
+		}
+		objects[id] = true
 	}
 }
 
-// gitSelectReusablePacks picks the stored packs whose entry regions this answer
-// can be built from: each holds only objects the plan owes, and no two hold the
-// same object. Disjointness matters because two published packs can legitimately
-// overlap (a merge's pack and its still-readable inputs), and writing an object
-// twice would give the client's index two entries for one id. The largest pack
-// is taken first, resolving overlaps toward the pack carrying more of the answer.
-func gitSelectReusablePacks(packs []*gitStoredPack, plan *gitPackPlan) []*gitStoredPack {
-	var eligible []*gitStoredPack
-	for _, pack := range packs {
-		if len(pack.objects) == 0 || len(pack.objects) > len(plan.objects) {
-			continue
-		}
-		contained := true
-		for object := range pack.objects {
-			if !plan.packed[object] {
-				contained = false
-				break
-			}
-		}
-		if contained {
-			eligible = append(eligible, pack)
-		}
-	}
-	if len(eligible) == 1 {
-		if len(eligible[0].objects)*gitPackReuseCoverageOf >= len(plan.objects)*gitPackReuseCoverage {
-			return eligible
-		}
-		return nil
-	}
-	// Order by size then name for a deterministic selection.
-	sort.Slice(eligible, func(i, j int) bool {
-		if len(eligible[i].objects) != len(eligible[j].objects) {
-			return len(eligible[i].objects) > len(eligible[j].objects)
-		}
-		return eligible[i].name < eligible[j].name
-	})
-	var chosen []*gitStoredPack
-	taken := map[plumbing.Hash]bool{}
-	for _, pack := range eligible {
-		overlaps := false
-		for object := range pack.objects {
-			if taken[object] {
-				overlaps = true
-				break
-			}
-		}
-		if overlaps {
-			continue
-		}
-		for object := range pack.objects {
-			taken[object] = true
-		}
-		chosen = append(chosen, pack)
-	}
-	if len(chosen) == 0 || len(taken)*gitPackReuseCoverageOf < len(plan.objects)*gitPackReuseCoverage {
-		return nil
-	}
-	return chosen
-}
-
-// writeGitReusedPackfile writes the answer as the chosen packs' entry regions
-// followed by the objects they do not carry. The header count is the plan's, the
-// entry regions are copied byte for byte, and the checksum is computed over
-// everything written — so the client always reads a pack this call built, never
-// a stored pack forwarded whole.
+// writeGitReusedPackfile forwards a complete matching pack or assembles an
+// answer from verified entry regions and the remaining objects.
 func writeGitReusedPackfile(ctx context.Context, band *gitBandWriter, stor storer.EncodedObjectStorer, source gitstore.PackSource, packs []*gitStoredPack, plan *gitPackPlan) error {
+	if len(packs) == 1 && len(packs[0].objects) == len(plan.objects) {
+		if err := copyGitPackEntries(ctx, band.pack(), source, packs[0], true); err != nil {
+			return err
+		}
+		band.progressf("Reusing objects: 100%% (%d/%d)\r", len(plan.objects), len(plan.objects))
+		return nil
+	}
 	var reused map[plumbing.Hash]bool
 	if len(packs) == 1 {
 		reused = packs[0].objects
@@ -211,7 +192,7 @@ func writeGitReusedPackfile(ctx context.Context, band *gitBandWriter, stor store
 	}
 	copied := 0
 	for _, pack := range packs {
-		if err := copyGitPackEntries(ctx, stream, source, pack); err != nil {
+		if err := copyGitPackEntries(ctx, stream, source, pack, false); err != nil {
 			return err
 		}
 		copied += len(pack.objects)
@@ -233,18 +214,22 @@ func writeGitReusedPackfile(ctx context.Context, band *gitBandWriter, stor store
 	return err
 }
 
-// copyGitPackEntries copies a stored packfile's entry region (between header and
-// checksum) onto the stream. The header is read, not skipped: its entry count
-// must agree with the index the object set came from, or the file is not the
-// pack that index describes.
-func copyGitPackEntries(ctx context.Context, stream io.Writer, source gitstore.PackSource, pack *gitStoredPack) error {
-	entries := pack.size - int64(gitPackHeaderSize) - int64(gitPackTrailerSize)
-	if entries <= 0 {
+// copyGitPackEntries checks the source header, contents and checksum against
+// the chosen pack. When whole is set it also forwards the verified envelope.
+func copyGitPackEntries(ctx context.Context, stream io.Writer, source gitstore.PackSource, pack *gitStoredPack, whole bool) error {
+	checksum, valid := gitstore.StoredPackChecksum(pack.name)
+	if !valid {
+		return fmt.Errorf("invalid stored pack name %q", pack.name)
+	}
+	if pack.size <= int64(gitPackHeaderSize+gitPackTrailerSize) {
 		return fmt.Errorf("pack %s is %d bytes, too short to hold entries", pack.name, pack.size)
 	}
+	entries := pack.size - int64(gitPackHeaderSize+gitPackTrailerSize)
 	return gitstore.ReadStoredPack(ctx, source, gitstore.StoredPack{Name: pack.name, Size: pack.size}, func(reader io.Reader) error {
+		digest := plumbing.Hasher{Hash: hash.New(hash.CryptoType)}
+		body := io.TeeReader(reader, digest.Hash)
 		var header [gitPackHeaderSize]byte
-		if _, err := io.ReadFull(reader, header[:]); err != nil {
+		if _, err := io.ReadFull(body, header[:]); err != nil {
 			return fmt.Errorf("read header of pack %s: %w", pack.name, err)
 		}
 		if string(header[:4]) != "PACK" {
@@ -256,8 +241,24 @@ func copyGitPackEntries(ctx context.Context, stream io.Writer, source gitstore.P
 		if count := binary.BigEndian.Uint32(header[8:12]); int(count) != len(pack.objects) {
 			return fmt.Errorf("pack %s holds %d entries but its index lists %d", pack.name, count, len(pack.objects))
 		}
-		if _, err := io.CopyN(stream, reader, entries); err != nil {
+		if whole {
+			if _, err := stream.Write(header[:]); err != nil {
+				return err
+			}
+		}
+		if _, err := io.CopyN(stream, body, entries); err != nil {
 			return fmt.Errorf("copy entries from pack %s: %w", pack.name, err)
+		}
+		var trailer plumbing.Hash
+		if _, err := io.ReadFull(reader, trailer[:]); err != nil {
+			return fmt.Errorf("read checksum of pack %s: %w", pack.name, err)
+		}
+		if trailer != plumbing.NewHash(checksum) || trailer != digest.Sum() {
+			return fmt.Errorf("stored pack %s failed checksum verification", pack.name)
+		}
+		if whole {
+			_, err := stream.Write(trailer[:])
+			return err
 		}
 		return nil
 	})

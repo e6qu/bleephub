@@ -19,9 +19,12 @@ import (
 	"github.com/e6qu/bleephub/internal/store"
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/filemode"
+	"github.com/go-git/go-git/v5/plumbing/format/idxfile"
+	"github.com/go-git/go-git/v5/plumbing/format/packfile"
 	"github.com/go-git/go-git/v5/plumbing/object"
 	"github.com/go-git/go-git/v5/plumbing/storer"
 	gitStorage "github.com/go-git/go-git/v5/storage"
+	"github.com/go-git/go-git/v5/storage/memory"
 )
 
 // packReuseCommits keeps the fixture history deep enough that the stored pack holds delta chains rather than whole objects.
@@ -132,15 +135,9 @@ func TestFullCloneOfAPackedRepositoryCopiesTheStoredPack(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read the stored pack: %v", err)
 	}
-	entries := storedPack[gitPackHeaderSize : len(storedPack)-gitPackTrailerSize]
-
 	served := fullClonePack(t, stor, "main")
-	if !bytes.Contains(served, entries) {
-		t.Fatal("the served pack does not contain the stored pack's entries: the fetch re-encoded them")
-	}
-	// Whole-repository reuse appends nothing, so the answer is the stored entries between this fetch's own header and checksum.
-	if got, want := len(served), gitPackHeaderSize+len(entries)+gitPackTrailerSize; got != want {
-		t.Fatalf("the served pack is %d bytes, want %d — it carries objects the stored pack already held", got, want)
+	if !bytes.Equal(served, storedPack) {
+		t.Fatal("the full clone did not forward the verified stored pack verbatim")
 	}
 
 	// A storer that offers no stored packs sends the same request to the encoder, the path every non-reusable request takes.
@@ -170,6 +167,70 @@ func TestReusedPackIsAValidPackfile(t *testing.T) {
 	git.run(target, "--git-dir", target, "fsck", "--no-progress", "--strict")
 }
 
+type gitPackFixture struct {
+	packs   []gitstore.StoredPack
+	indexes map[string]*idxfile.MemoryIndex
+	reads   []string
+	data    []byte
+}
+
+func (f *gitPackFixture) StoredPacks(context.Context) ([]gitstore.StoredPack, error) {
+	return f.packs, nil
+}
+
+func (f *gitPackFixture) PackIndex(_ context.Context, name string) (idxfile.Index, error) {
+	f.reads = append(f.reads, name)
+	return f.indexes[name], nil
+}
+
+type gitFixturePackReader struct{ *bytes.Reader }
+
+func (gitFixturePackReader) Close() error { return nil }
+
+func (f *gitPackFixture) OpenPack(context.Context, string) (gitstore.PackReader, error) {
+	return gitFixturePackReader{bytes.NewReader(f.data)}, nil
+}
+
+func TestReusedPackChecksSourceChecksum(t *testing.T) {
+	t.Parallel()
+	encode := func(body string) ([]byte, plumbing.Hash, plumbing.Hash) {
+		t.Helper()
+		storage := memory.NewStorage()
+		blob := &plumbing.MemoryObject{}
+		blob.SetType(plumbing.BlobObject)
+		blob.SetSize(int64(len(body)))
+		if _, err := blob.Write([]byte(body)); err != nil {
+			t.Fatal(err)
+		}
+		id, err := storage.SetEncodedObject(blob)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var buf bytes.Buffer
+		checksum, err := packfile.NewEncoder(&buf, storage, false).Encode([]plumbing.Hash{id}, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return buf.Bytes(), checksum, id
+	}
+	valid, checksum, id := encode("stored bytes")
+	corrupt := bytes.Clone(valid)
+	corrupt[gitPackHeaderSize] ^= 1
+	different, _, _ := encode("other bytes")
+	for name, data := range map[string][]byte{"changed body": corrupt, "different valid pack": different} {
+		t.Run(name, func(t *testing.T) {
+			pack := &gitStoredPack{name: "pack-" + checksum.String(), objects: map[plumbing.Hash]bool{id: true}, size: int64(len(data))}
+			for _, whole := range []bool{false, true} {
+				var out bytes.Buffer
+				err := copyGitPackEntries(t.Context(), &out, &gitPackFixture{data: data}, pack, whole)
+				if err == nil || !strings.Contains(err.Error(), "failed checksum verification") {
+					t.Fatalf("copy mismatched pack (whole=%v): %v", whole, err)
+				}
+			}
+		})
+	}
+}
+
 // TestPackReuseRefusesPacksTheAnswerDoesNotOwe pins the safety condition: a pack holding anything outside the plan is never reused.
 func TestPackReuseRefusesPacksTheAnswerDoesNotOwe(t *testing.T) {
 	t.Parallel()
@@ -186,36 +247,64 @@ func TestPackReuseRefusesPacksTheAnswerDoesNotOwe(t *testing.T) {
 		}
 		return plan
 	}
-	packOf := func(name string, ids ...plumbing.Hash) *gitStoredPack {
-		pack := &gitStoredPack{name: name, objects: map[plumbing.Hash]bool{}}
-		for _, id := range ids {
-			pack.objects[id] = true
+	packOf := func(t *testing.T, fixture *gitPackFixture, name string, ids ...plumbing.Hash) {
+		t.Helper()
+		var writer idxfile.Writer
+		for i, id := range ids {
+			writer.Add(id, uint64(i+gitPackHeaderSize), 0)
 		}
-		return pack
+		if err := writer.OnFooter(plumbing.ZeroHash); err != nil {
+			t.Fatal(err)
+		}
+		index, err := writer.Index()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if fixture.indexes == nil {
+			fixture.indexes = map[string]*idxfile.MemoryIndex{}
+		}
+		fixture.indexes[name] = index
+		fixture.packs = append(fixture.packs, gitstore.StoredPack{Name: name, Objects: len(ids)})
+	}
+	selectPacks := func(t *testing.T, fixture *gitPackFixture, plan *gitPackPlan) []*gitStoredPack {
+		t.Helper()
+		packs, err := gitReusablePacks(t.Context(), fixture, plan)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return packs
 	}
 	a, b, c, d := objectID(1), objectID(2), objectID(3), objectID(4)
 
 	t.Run("a pack holding an object the plan does not is refused", func(t *testing.T) {
 		t.Parallel()
-		packs := []*gitStoredPack{packOf("pack-wide", a, b, c)}
-		if got := gitSelectReusablePacks(packs, planOf(a, b)); got != nil {
+		fixture := &gitPackFixture{}
+		packOf(t, fixture, "pack-wide", a, b, d)
+		if got := selectPacks(t, fixture, planOf(a, b, c)); got != nil {
 			t.Fatalf("a pack carrying an unwanted object was reused: %v", got[0].name)
 		}
 	})
 
 	t.Run("a pack the plan wholly owes is reused", func(t *testing.T) {
 		t.Parallel()
-		packs := []*gitStoredPack{packOf("pack-exact", a, b, c)}
-		got := gitSelectReusablePacks(packs, planOf(a, b, c))
+		fixture := &gitPackFixture{}
+		packOf(t, fixture, "pack-overlap", a, b)
+		packOf(t, fixture, "pack-exact", a, b, c)
+		got := selectPacks(t, fixture, planOf(a, b, c))
 		if len(got) != 1 || got[0].name != "pack-exact" {
 			t.Fatalf("the pack the plan owes in full was not reused: %v", got)
+		}
+		if len(fixture.reads) != 1 || fixture.reads[0] != "pack-exact" {
+			t.Fatalf("complete match loaded extra indexes: %v", fixture.reads)
 		}
 	})
 
 	t.Run("overlapping packs never both contribute", func(t *testing.T) {
 		t.Parallel()
-		packs := []*gitStoredPack{packOf("pack-small", a, b), packOf("pack-large", a, b, c)}
-		got := gitSelectReusablePacks(packs, planOf(a, b, c, d))
+		fixture := &gitPackFixture{}
+		packOf(t, fixture, "pack-small", a, b)
+		packOf(t, fixture, "pack-large", a, b, c)
+		got := selectPacks(t, fixture, planOf(a, b, c, d))
 		if len(got) != 1 || got[0].name != "pack-large" {
 			t.Fatalf("overlapping packs were not resolved to the largest: %v", got)
 		}
@@ -224,7 +313,9 @@ func TestPackReuseRefusesPacksTheAnswerDoesNotOwe(t *testing.T) {
 	t.Run("packs too small to be worth the uncompressed remainder are refused", func(t *testing.T) {
 		t.Parallel()
 		plan := planOf(a, b, c, d, objectID(5), objectID(6), objectID(7), objectID(8))
-		if got := gitSelectReusablePacks([]*gitStoredPack{packOf("pack-tiny", a)}, plan); got != nil {
+		fixture := &gitPackFixture{}
+		packOf(t, fixture, "pack-tiny", a)
+		if got := selectPacks(t, fixture, plan); got != nil {
 			t.Fatalf("a pack covering an eighth of the answer was reused: %v", got[0].name)
 		}
 	})
@@ -563,7 +654,7 @@ func TestStoredPackCountMatchesItsIndex(t *testing.T) {
 		t.Fatal("the fixture has no stored pack")
 	}
 	for _, pack := range packs {
-		objects, err := gitPackIndexObjects(context.Background(), source, pack.Name)
+		objects, err := gitPackIndexObjects(context.Background(), source, pack, nil, nil)
 		if err != nil {
 			t.Fatalf("read the index of %s: %v", pack.Name, err)
 		}
