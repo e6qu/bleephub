@@ -128,6 +128,62 @@ func TestAPackWithoutAFilterCannotHideAnObject(t *testing.T) {
 	}
 }
 
+func TestObjectProbeFallsBackToIndexForUnverifiedFilter(t *testing.T) {
+	fake := newFakeS3(t)
+	writer := testPackedStorage(t, fake)
+	hashes := seedObjects(t, writer, 16)
+	pack := storedManifest(t, fake).Packs[0]
+	key := writer.manifests.extents(pack.Name+sidecarSuffix, 0).key
+	sidecar := mustGet(t, fake, key)
+	end := pack.IndexBytes + pack.FilterBytes
+	checksum := plumbing.NewHash(strings.TrimPrefix(packContentName(pack.Name), "pack-"))
+	filter, err := decodePackFilter(sidecar[pack.IndexBytes:end], checksum)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, mode := range []string{"damaged", "wrong-pack", "legacy"} {
+		t.Run(mode, func(t *testing.T) {
+			raw := append([]byte(nil), sidecar[pack.IndexBytes:end]...)
+			switch mode {
+			case "damaged":
+				raw[binaryFuseHeaderSize] ^= 1
+			case "wrong-pack":
+				raw = filter.appendPackFilter(nil, absentHash(0))
+			case "legacy":
+				raw = filter.appendBytes(nil)
+			}
+			unverified := encodeSidecar(sidecar[:pack.IndexBytes], raw, checksum)
+			fake.Put(key, unverified)
+			manifest := storedManifest(t, fake)
+			manifest.Packs[0].FilterBytes = int64(len(raw))
+			manifest.Packs[0].SidecarBytes = int64(len(unverified))
+			manifest.Sequence++
+			body, err := manifest.encode()
+			if err != nil {
+				t.Fatal(err)
+			}
+			fake.Put(manifestKey, body)
+
+			apart := *fake
+			apart.opts.CacheBytes = -1
+			reader := testPackedStorage(t, &apart)
+			for _, hash := range hashes {
+				if err := reader.HasEncodedObject(hash); err != nil {
+					t.Fatalf("probe for live object %s: %v", hash, err)
+				}
+			}
+			if err := reader.HasEncodedObject(absentHash(1)); !errors.Is(err, plumbing.ErrObjectNotFound) {
+				t.Fatalf("absent object: %v", err)
+			}
+			pack := reader.manifests.current.Load().packs[0]
+			if pack.filter.Load() != nil || pack.parsed.Load() == nil {
+				t.Fatal("expected the exact index to answer probes")
+			}
+		})
+	}
+}
+
 // TestAProbeReadsThePacksFilterAndNotItsIndex pins what the sidecar's layout is
 // for. A fetch negotiation asks mostly about objects the repository does not
 // have, and a cold replica must answer those from the filter — about a byte an

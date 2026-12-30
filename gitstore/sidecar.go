@@ -19,7 +19,8 @@ import (
 // pack for the first time reads one object to know it:
 //
 //	index   the pack's .idx, version 2, exactly as git writes one
-//	filter  the membership filter (filter.go), empty for a pack without one
+//	filter  the membership filter with its pack-bound SHA-256 trailer,
+//	        empty for a pack without a filter
 //	footer  sidecarFooterSize bytes: the magic, the lengths of the two parts,
 //	        and the checksum of the pack they describe
 //

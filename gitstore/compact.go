@@ -638,7 +638,7 @@ func (b *builtPack) describe(staged *os.File, layout packLayout, bases storer.En
 		return err
 	}
 
-	filterBytes := binaryFuseHeaderSize + len(filter.fingerprints)
+	filterBytes := packFilterOverhead + len(filter.fingerprints)
 	capacity := indexMinSize + int(count)*indexEntrySize + len(index.Offset64) + filterBytes + sidecarFooterSize
 	encoded := bytes.NewBuffer(make([]byte, 0, capacity))
 	if _, err := idxfile.NewEncoder(encoded).Encode(index); err != nil {
@@ -650,7 +650,7 @@ func (b *builtPack) describe(staged *os.File, layout packLayout, bases storer.En
 	b.parsed = index
 	b.filter = filter
 	indexData := encoded.Bytes()
-	sidecar := filter.appendBytes(indexData)
+	sidecar := filter.appendPackFilter(indexData, checksum)
 	indexLength := uint64(len(indexData))
 	filterLength := uint64(len(sidecar)) - indexLength
 	b.indexBytes = int64(len(indexData))

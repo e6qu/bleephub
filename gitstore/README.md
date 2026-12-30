@@ -39,7 +39,7 @@ format and the argument.
 | **Pack ingest** | A pushed packfile is stored as a pack — two uploads (pack and sidecar) and a commit, however many objects — instead of being exploded into one key per object. Packs are indexed as git's `index-pack` indexes them, the first pass while the push arrives; thin packs from stock git clients are completed as `--fix-thin` completes them, the bases they left out appended and the pushed bytes kept, so the bucket only ever holds ordinary, self-contained git packs. Nothing is listed, and nothing just uploaded is read back. |
 | **Ranged pack reads** | A pack is read through HTTP range requests, so resolving one object pulls a bounded extent, not a gigabyte pack. Concurrent fetches of one extent are one request. |
 | **Pack cache** | Packs are content-addressed and immutable, so fetched extents are cached on local disk and in memory with no invalidation protocol. |
-| **Membership index** | "Does the repository have this?" — which a fetch negotiation mostly asks about objects it does not — is answered from each pack's binary-fuse filter, without reading a pack index or asking the store. Answers are negative-only: a "maybe" always goes on to the exact lookup. A pack's index is read when a read first needs it. |
+| **Membership index** | A fetch negotiation can rule out an object with a binary-fuse filter whose checksum matches its pack. A "maybe", an older filter without a checksum, or a damaged filter goes to the exact index. |
 | **Compaction, retirement, sweep** | Small packs are merged geometrically (as `git repack --geometric` does), committed by one swap that adds the new pack and retires the merged ones. Racing compactions use the manifest CAS. A losing compaction leaves its upload for the sweep, which also handles an accepted write whose response was lost. A retired pack is deleted an hour after its retirement. A manifest epoch fences orphan uploads before reclamation. Every stored instance has unique keys. A reference snapshot is swept once its sequence is too old for publication and its grace has passed. |
 | **Outage behaviour** | Every store call runs under a timeout derived from the server's context and a circuit breaker whose open state is a transient error, never "not found", so an outage cannot be mistaken for a deleted ref. |
 
@@ -163,7 +163,7 @@ The library never reads the process environment. Everything is an
 | Option | Default | |
 |---|---|---|
 | `Region`, `Credentials`, `Transport` | `us-east-1`, AWS env chain, client default | The connection. A harness wraps `Transport` to count requests. |
-| `ChunkBytes` | 4 MiB | Extent size of ranged pack reads. |
+| `ChunkBytes` | Up to 4 MiB | Extent size of ranged pack reads. With only a memory cache, the default is one eighth of its budget, bounded between 64 KiB and 4 MiB. An explicit size takes precedence. |
 | `CacheDir`, `CacheBytes` | under `os.TempDir`, 8 GiB | On-disk pack extents. A negative budget disables the disk tier. |
 | `StagingDir` | `staging` under `CacheDir` | Disposable space for in-progress push and compaction pack files. |
 | `MemoryCacheBytes` | 256 MiB | In-memory tier of the pack cache. Negative disables it. |

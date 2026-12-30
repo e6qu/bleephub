@@ -1,11 +1,15 @@
 package gitstore
 
 import (
+	"bytes"
+	"crypto/sha256"
 	"encoding/binary"
 	"errors"
 	"fmt"
 	"math"
 	"math/bits"
+
+	"github.com/go-git/go-git/v5/plumbing"
 )
 
 // Two approximate membership structures for the object index.
@@ -278,7 +282,7 @@ func (f *binaryFuseFilter) arrayLength() uint32 {
 	return (f.segmentCount + 2) * f.segmentLength
 }
 
-// appendBytes serializes the filter directly into a pack's sidecar.
+// appendBytes serializes the filter's original wire format.
 func (f *binaryFuseFilter) appendBytes(out []byte) []byte {
 	out = binary.LittleEndian.AppendUint32(out, binaryFuseMagic)
 	out = binary.LittleEndian.AppendUint64(out, f.seed)
@@ -288,9 +292,42 @@ func (f *binaryFuseFilter) appendBytes(out []byte) []byte {
 	return append(out, f.fingerprints...)
 }
 
+// appendPackFilter adds an integrity trailer tied to the pack's content ID.
+// Older replicas see a length mismatch and can still use the exact index.
+func (f *binaryFuseFilter) appendPackFilter(out []byte, pack plumbing.Hash) []byte {
+	start := len(out)
+	out = f.appendBytes(out)
+	checksum := packFilterChecksum(out[start:], pack)
+	return append(out, checksum[:]...)
+}
+
+func packFilterChecksum(data []byte, pack plumbing.Hash) [sha256.Size]byte {
+	digest := sha256.New()
+	_, _ = digest.Write(pack[:])
+	_, _ = digest.Write(data)
+	var checksum [sha256.Size]byte
+	digest.Sum(checksum[:0])
+	return checksum
+}
+
+// decodePackFilter checks the payload against the pack before it can answer
+// a negative probe. Old filters have no trailer, so their index answers.
+func decodePackFilter(raw []byte, pack plumbing.Hash) (*binaryFuseFilter, error) {
+	if len(raw) < packFilterOverhead {
+		return nil, errBinaryFuseDecode
+	}
+	data, trailer := raw[:len(raw)-sha256.Size], raw[len(raw)-sha256.Size:]
+	checksum := packFilterChecksum(data, pack)
+	if !bytes.Equal(checksum[:], trailer) {
+		return nil, errBinaryFuseDecode
+	}
+	return decodeBinaryFuseFilter(data)
+}
+
 const (
 	binaryFuseMagic      = 0x42465531
 	binaryFuseHeaderSize = 4 + 8 + 4 + 4 + 4
+	packFilterOverhead   = binaryFuseHeaderSize + sha256.Size
 )
 
 var errBinaryFuseDecode = errors.New("binary fuse filter: malformed encoding")
