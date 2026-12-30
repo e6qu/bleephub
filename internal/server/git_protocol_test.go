@@ -481,11 +481,12 @@ func TestGitUploadPackFilterOmitsObjects(t *testing.T) {
 		linef("want %s\x00filter side-band-64k ofs-delta agent=test\n", tipBlob).
 		linef("filter blob:none\n").
 		flush().
+		linef("have %s\n", tip).
 		linef("done\n")
 	_, rest := splitGitUploadPackResponse(t, postGitUploadPack(t, srv, name, script, nil))
 	pack, _ := demuxGitSideband(t, rest)
 	if counts, _ := scanGitPack(t, pack); counts[plumbing.BlobObject] != 1 {
-		t.Fatalf("lazy fetch of a filtered blob returned %v, want exactly one blob", counts)
+		t.Fatalf("lazy fetch of a filtered blob with its commit already held returned %v, want exactly one blob", counts)
 	}
 }
 

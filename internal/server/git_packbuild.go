@@ -515,12 +515,9 @@ type gitTreeWalk struct {
 	shallowest map[plumbing.Hash]int
 }
 
-// collectGitTree records a tree and everything beneath it, skipping a subtree
-// already in seen. Submodule entries name commits in another repository and are
-// not sent. The filter decides which objects are carried, but a wanted object
-// is carried regardless, and a dropped tree is not descended into. The walk is
-// depth-first (git's traversal order) and iterative, so a deep tree costs heap,
-// not stack.
+// collectGitTree walks a tree depth-first and records its included objects.
+// A wanted object overrides the filter. Submodule entries name commits in
+// another repository and are skipped.
 func collectGitTree(stor storer.EncodedObjectStorer, root plumbing.Hash, filter gitObjectFilter, wanted, seen map[plumbing.Hash]bool, trackPaths bool, emit func(plumbing.Hash, string)) error {
 	walk := &gitTreeWalk{stor: stor, filter: filter, wanted: wanted, seen: seen, paths: trackPaths, emit: emit}
 	depth := filter.depthDependent()
@@ -637,9 +634,8 @@ func (w *gitTreeWalk) leave(frame *gitTreeFrame) {
 	}
 }
 
-// blob decides one file, emitting it or reporting it was left out. A blob the
-// filter drops at this path is not settled when the filter reads paths, because
-// the same content may sit at another selected path.
+// blob emits a file or reports that it was left out. An omission does not
+// settle the object: another path or a direct want may still need it.
 func (w *gitTreeWalk) blob(hash plumbing.Hash, path string, depth int, inherited gitPatternMatch) (bool, error) {
 	if w.seen[hash] {
 		return false, nil
@@ -656,9 +652,6 @@ func (w *gitTreeWalk) blob(hash plumbing.Hash, path string, depth int, inherited
 		omit = match != gitPatternMatched
 	}
 	if omit && !w.wanted[hash] {
-		if w.visited == nil && w.shallowest == nil {
-			w.seen[hash] = true
-		}
 		return true, nil
 	}
 	w.seen[hash] = true
