@@ -17,12 +17,13 @@ Damage ==
     /\ stored' \in SUBSET ObjectIds
     /\ UNCHANGED <<contents, published, hasTrailer, probe, result>>
 
+Verified == hasTrailer /\ stored = published
+
 Answer ==
     /\ result = "pending"
-    /\ LET verified == hasTrailer /\ stored = published
-       IN result' == IF (verified \/ TrustUnchecked) /\ probe \notin stored
-                     THEN "absent"
-                     ELSE IF probe \in contents THEN "present" ELSE "absent"
+    /\ result' = IF (Verified \/ TrustUnchecked) /\ probe \notin stored
+                  THEN "absent"
+                  ELSE IF probe \in contents THEN "present" ELSE "absent"
     /\ UNCHANGED <<contents, published, stored, hasTrailer, probe>>
 
 Spec == Init /\ [][Damage \/ Answer]_vars
