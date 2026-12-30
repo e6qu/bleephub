@@ -17,6 +17,29 @@ import (
 	gitStorage "github.com/go-git/go-git/v5/storage"
 )
 
+func TestSmallMemoryOnlyPackCacheKeepsNonadjacentRanges(t *testing.T) {
+	fake := newFakeS3(t)
+	fake.opts.CacheBytes = -1
+	fake.opts.MemoryCacheBytes = 1 << 20
+	stor := testPackedStorage(t, fake)
+	body := bytes.Repeat([]byte("git data"), 1<<18)
+	extents := stor.manifests.extents("sample.pack", int64(len(body)))
+	fake.Put(extents.key, body)
+	fake.Reset()
+	for range 3 {
+		for _, offset := range []int64{0, 1 << 20} {
+			got, err := extents.readRange(offset, 8)
+			if err != nil || !bytes.Equal(got, body[offset:offset+8]) {
+				t.Fatalf("read at %d: %q, %v", offset, got, err)
+			}
+		}
+	}
+	counts := fake.Snapshot()
+	if counts.GetRanged != 2 || counts.BytesDown > fake.opts.MemoryCacheBytes/2 {
+		t.Fatalf("six sparse reads should fetch only two small ranges: %s", counts)
+	}
+}
+
 func TestOversizedPackPublicationKeepsCachedExtents(t *testing.T) {
 	fake := newFakeS3(t)
 	fake.opts.CacheBytes = 512

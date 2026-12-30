@@ -481,11 +481,43 @@ func TestGitUploadPackFilterOmitsObjects(t *testing.T) {
 		linef("want %s\x00filter side-band-64k ofs-delta agent=test\n", tipBlob).
 		linef("filter blob:none\n").
 		flush().
+		linef("have %s\n", tip).
 		linef("done\n")
 	_, rest := splitGitUploadPackResponse(t, postGitUploadPack(t, srv, name, script, nil))
 	pack, _ := demuxGitSideband(t, rest)
 	if counts, _ := scanGitPack(t, pack); counts[plumbing.BlobObject] != 1 {
-		t.Fatalf("lazy fetch of a filtered blob returned %v, want exactly one blob", counts)
+		t.Fatalf("lazy fetch of a filtered blob with its commit already held returned %v, want exactly one blob", counts)
+	}
+}
+
+func TestGitUploadPackTreeDepthRevisitsShallowerSubtrees(t *testing.T) {
+	t.Parallel()
+	srv := newIsolatedServer(t)
+	const name = "partial-clone-repeated-tree"
+	admin := srv.store.LookupUserByLogin("admin")
+	if srv.store.CreateRepo(admin, name, "depth filter fixture", false) == nil {
+		t.Fatalf("create repo %s", name)
+	}
+	stor := srv.store.GetGitStorage("admin", name)
+	signature := &object.Signature{Name: "Depth Fixture", Email: "depth@bleephub.invalid", When: time.Unix(1600000000, 0)}
+	tip, err := initRepoWithFiles(stor, "main", "same directory at different depths",
+		map[string]string{"a/deep/same.txt": "shared blob", "z/same.txt": "shared blob"}, signature)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		depth, blobs int
+	}{{2, 0}, {3, 1}} {
+		script := (&gitPktScript{}).
+			linef("want %s\x00filter side-band-64k ofs-delta agent=test\n", tip).
+			linef("filter tree:%d\n", tc.depth).
+			flush().linef("done\n")
+		_, rest := splitGitUploadPackResponse(t, postGitUploadPack(t, srv, name, script, nil))
+		pack, _ := demuxGitSideband(t, rest)
+		counts, _ := scanGitPack(t, pack)
+		if counts[plumbing.TreeObject] != 3 || counts[plumbing.BlobObject] != tc.blobs {
+			t.Fatalf("tree:%d sent %v, want three trees and %d blobs", tc.depth, counts, tc.blobs)
+		}
 	}
 }
 

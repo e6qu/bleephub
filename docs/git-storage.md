@@ -187,6 +187,8 @@ nothing is arbitrated by a lock.
   contents, so a fetched extent can never be stale: extents are cached in memory
   and on local disk with no invalidation, survive a restart, and the extent size
   is folded into the cache key so a reconfigured replica never confuses them.
+  The default extent size shrinks for small memory-only caches so nonadjacent
+  pack ranges can stay resident together.
   Concurrent fetches of one extent are one request, so a replica that starts
   cold under load downloads each extent once rather than once per clone.
   Pack reuse streams directly from the bucket when the pack exceeds both
@@ -201,8 +203,11 @@ nothing is arbitrated by a lock.
 - **Refresh on a miss** (`repository.go`, `storedpack.go`) — "Does the
   repository have this?" — which a fetch negotiation mostly asks about objects
   it does not — is answered from each pack's membership filter, without reading
-  an index or asking the store; the filters are negative-only, so a "maybe"
-  always goes on to the exact lookup. An object that is found is returned
+  an index or asking the store after the filter is loaded. A SHA-256 trailer
+  binds new filters to their pack content ID. A missing or mismatched trailer
+  sends the probe to the exact index, including on packs from older releases.
+  A "maybe" from a verified filter also goes to the exact index.
+  An object that is found is returned
   whatever the age of the manifest that found it, since packs never change; one
   that is not is believed absent only of a manifest inside the freshness bound.
   Evidence that the manifest held is out of date — a pack it names is gone (404)

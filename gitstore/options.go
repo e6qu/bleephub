@@ -31,7 +31,7 @@ type Options struct {
 	// ChunkBytes is the extent the pack read path fetches and caches at. Too
 	// small and a sequential pack walk pays a round trip every few objects; too
 	// large and one blob lookup drags megabytes across the wire. Zero selects
-	// 4 MiB.
+	// up to 4 MiB, with smaller extents for a small memory-only cache.
 	ChunkBytes int64
 	// CacheDir holds the local pack-extent cache. Empty selects a directory
 	// under os.TempDir. Stores naming the same directory share one disk cache.
@@ -100,9 +100,6 @@ func (o Options) resolved() Options {
 	if o.Region == "" {
 		o.Region = defaultRegion
 	}
-	if o.ChunkBytes <= 0 {
-		o.ChunkBytes = defaultPackChunkSize
-	}
 	if o.CacheDir == "" {
 		o.CacheDir = filepath.Join(os.TempDir(), "gitstore-cache")
 	}
@@ -120,6 +117,14 @@ func (o Options) resolved() Options {
 		o.MemoryCacheBytes = defaultPackMemoryBytes
 	case o.MemoryCacheBytes < 0:
 		o.MemoryCacheBytes = 0
+	}
+	if o.ChunkBytes <= 0 {
+		o.ChunkBytes = defaultPackChunkSize
+		if o.CacheBytes == 0 && o.MemoryCacheBytes > 0 {
+			// Leave room for nonadjacent pack and sidecar ranges. A one-extent
+			// cache replaces the entire previous range whenever a read seeks.
+			o.ChunkBytes = min(defaultPackChunkSize, max(64<<10, o.MemoryCacheBytes/8))
+		}
 	}
 	switch {
 	case o.DecodedCacheBytes == 0:

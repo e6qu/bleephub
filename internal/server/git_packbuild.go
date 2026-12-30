@@ -369,9 +369,10 @@ type gitPackPlan struct {
 // have list is what makes a fetch incremental rather than resending all history.
 func gitObjectsToSend(stor storer.Storer, boundary *gitFetchBoundary, request *gitUploadRequest, count func(int)) (*gitPackPlan, error) {
 	plan := &gitPackPlan{
-		paths:    map[plumbing.Hash]string{},
-		packed:   map[plumbing.Hash]bool{},
-		clientAt: map[string]plumbing.Hash{},
+		packed: map[plumbing.Hash]bool{},
+	}
+	if request.thinPack && len(request.haves) > 0 {
+		plan.clientAt = map[string]plumbing.Hash{}
 	}
 	seen := map[plumbing.Hash]bool{}
 	stopAt := make(map[plumbing.Hash]bool, len(request.shallows))
@@ -381,12 +382,18 @@ func gitObjectsToSend(stor storer.Storer, boundary *gitFetchBoundary, request *g
 	if err := collectGitHaveObjects(stor, request.haves, request.filter, stopAt, seen, plan.clientAt); err != nil {
 		return nil, err
 	}
+	trackPaths := len(plan.clientAt) > 0
+	if trackPaths {
+		plan.paths = map[plumbing.Hash]string{}
+	}
 
 	wanted := request.wantedSet()
 	emit := func(hash plumbing.Hash, path string) {
 		plan.objects = append(plan.objects, hash)
 		plan.packed[hash] = true
-		plan.paths[hash] = path
+		if trackPaths {
+			plan.paths[hash] = path
+		}
 		if count != nil {
 			count(len(plan.objects))
 		}
@@ -402,7 +409,7 @@ func gitObjectsToSend(stor storer.Storer, boundary *gitFetchBoundary, request *g
 		if encoded.Type() == plumbing.TreeObject {
 			// A wanted tree is a partial clone refetching a filtered-out directory;
 			// owe the whole subtree below it, or the client round-trips per level.
-			if err := collectGitTree(stor, hash, request.filter, wanted, seen, emit); err != nil {
+			if err := collectGitTree(stor, hash, request.filter, wanted, seen, trackPaths, emit); err != nil {
 				return nil, err
 			}
 			continue
@@ -416,7 +423,7 @@ func gitObjectsToSend(stor storer.Storer, boundary *gitFetchBoundary, request *g
 		}
 		seen[commit.hash] = true
 		emit(commit.hash, "")
-		if err := collectGitTree(stor, commit.tree, request.filter, wanted, seen, emit); err != nil {
+		if err := collectGitTree(stor, commit.tree, request.filter, wanted, seen, trackPaths, emit); err != nil {
 			return nil, err
 		}
 	}
@@ -447,7 +454,7 @@ func collectGitHaveObjects(stor storer.EncodedObjectStorer, haves []plumbing.Has
 	visited := make(map[plumbing.Hash]bool, len(haves))
 	queue := append([]plumbing.Hash(nil), haves...)
 	record := func(hash plumbing.Hash, path string) {
-		if _, taken := at[path]; !taken {
+		if _, taken := at[path]; at != nil && !taken {
 			at[path] = hash
 		}
 	}
@@ -459,11 +466,14 @@ func collectGitHaveObjects(stor storer.EncodedObjectStorer, haves []plumbing.Has
 		}
 		visited[hash] = true
 		commit, err := object.GetCommit(stor, hash)
-		if err != nil {
+		if errors.Is(err, plumbing.ErrObjectNotFound) {
 			continue
 		}
+		if err != nil {
+			return err
+		}
 		seen[hash] = true
-		if err := collectGitTree(stor, commit.TreeHash, filter, nil, seen, record); err != nil {
+		if err := collectGitTree(stor, commit.TreeHash, filter, nil, seen, at != nil, record); err != nil {
 			return err
 		}
 		if stopAt[hash] {
@@ -496,24 +506,29 @@ type gitTreeWalk struct {
 	wanted map[plumbing.Hash]bool
 	seen   map[plumbing.Hash]bool
 	emit   func(plumbing.Hash, string)
-	// visited and complete are built only for a path-deciding filter. visited is
-	// the (tree, path) pairs already walked; complete holds trees whose whole
-	// subtree was included, skippable wherever else they appear.
+	paths  bool
+	// Sparse rules track the (tree, path) pairs already walked. A subtree
+	// included in full can be skipped at other paths.
 	visited  map[string]bool
 	complete map[plumbing.Hash]bool
+	// A depth rule alone needs to revisit a tree only at a shallower depth.
+	shallowest map[plumbing.Hash]int
 }
 
-// collectGitTree records a tree and everything beneath it, skipping a subtree
-// already in seen. Submodule entries name commits in another repository and are
-// not sent. The filter decides which objects are carried, but a wanted object
-// is carried regardless, and a dropped tree is not descended into. The walk is
-// depth-first (git's traversal order) and iterative, so a deep tree costs heap,
-// not stack.
-func collectGitTree(stor storer.EncodedObjectStorer, root plumbing.Hash, filter gitObjectFilter, wanted, seen map[plumbing.Hash]bool, emit func(plumbing.Hash, string)) error {
-	walk := &gitTreeWalk{stor: stor, filter: filter, wanted: wanted, seen: seen, emit: emit}
+// collectGitTree walks a tree depth-first and records its included objects.
+// A wanted object overrides the filter. Submodule entries name commits in
+// another repository and are skipped.
+func collectGitTree(stor storer.EncodedObjectStorer, root plumbing.Hash, filter gitObjectFilter, wanted, seen map[plumbing.Hash]bool, trackPaths bool, emit func(plumbing.Hash, string)) error {
+	walk := &gitTreeWalk{stor: stor, filter: filter, wanted: wanted, seen: seen, paths: trackPaths, emit: emit}
+	depth := filter.depthDependent()
 	if filter.pathDependent() {
+		walk.paths = true
 		walk.visited = map[string]bool{}
-		walk.complete = map[plumbing.Hash]bool{}
+		if !depth {
+			walk.complete = map[plumbing.Hash]bool{}
+		}
+	} else if depth {
+		walk.shallowest = map[plumbing.Hash]int{}
 	}
 	return walk.run(root)
 }
@@ -540,9 +555,12 @@ func (w *gitTreeWalk) run(root plumbing.Hash) error {
 		if entry.Mode == filemode.Submodule {
 			continue
 		}
-		path := entry.Name
-		if current.path != "" {
-			path = current.path + "/" + entry.Name
+		var path string
+		if w.paths {
+			path = entry.Name
+			if current.path != "" {
+				path = current.path + "/" + entry.Name
+			}
 		}
 		if entry.Mode == filemode.Dir {
 			child, err := w.enter(entry.Hash, path, current.depth+1, current.match)
@@ -568,11 +586,13 @@ func (w *gitTreeWalk) run(root plumbing.Hash) error {
 // enter opens a directory, emitting its tree unless already emitted or filtered
 // out, and returns the frame to continue in (nil when nothing is left below).
 func (w *gitTreeWalk) enter(hash plumbing.Hash, path string, depth int, inherited gitPatternMatch) (*gitTreeFrame, error) {
-	if w.visited == nil {
-		if w.seen[hash] {
+	switch {
+	case w.shallowest != nil:
+		if previous, found := w.shallowest[hash]; found && previous <= depth {
 			return nil, nil
 		}
-	} else {
+		w.shallowest[hash] = depth
+	case w.visited != nil:
 		// The same tree can sit at several paths, and a sparse spec may select one
 		// and not another, so a tree is settled only once a visit omits nothing below.
 		if w.complete[hash] {
@@ -583,6 +603,8 @@ func (w *gitTreeWalk) enter(hash plumbing.Hash, path string, depth int, inherite
 			return nil, nil
 		}
 		w.visited[key] = true
+	case w.seen[hash]:
+		return nil, nil
 	}
 	match := inherited
 	if w.visited != nil {
@@ -591,7 +613,6 @@ func (w *gitTreeWalk) enter(hash plumbing.Hash, path string, depth int, inherite
 		}
 	}
 	if w.filter.omitsTree(depth) && !w.wanted[hash] {
-		w.seen[hash] = true
 		return nil, nil
 	}
 	tree, err := object.GetTree(w.stor, hash)
@@ -608,14 +629,13 @@ func (w *gitTreeWalk) enter(hash plumbing.Hash, path string, depth int, inherite
 // leave closes an exhausted directory, recording a subtree carried whole so no
 // other path through it is walked again.
 func (w *gitTreeWalk) leave(frame *gitTreeFrame) {
-	if w.visited != nil && !frame.omitted {
+	if w.complete != nil && !frame.omitted {
 		w.complete[frame.hash] = true
 	}
 }
 
-// blob decides one file, emitting it or reporting it was left out. A blob the
-// filter drops at this path is not settled when the filter reads paths, because
-// the same content may sit at another selected path.
+// blob emits a file or reports that it was left out. An omission does not
+// settle the object: another path or a direct want may still need it.
 func (w *gitTreeWalk) blob(hash plumbing.Hash, path string, depth int, inherited gitPatternMatch) (bool, error) {
 	if w.seen[hash] {
 		return false, nil
@@ -632,9 +652,6 @@ func (w *gitTreeWalk) blob(hash plumbing.Hash, path string, depth int, inherited
 		omit = match != gitPatternMatched
 	}
 	if omit && !w.wanted[hash] {
-		if w.visited == nil {
-			w.seen[hash] = true
-		}
 		return true, nil
 	}
 	w.seen[hash] = true
@@ -679,7 +696,6 @@ func appendGitIncludedTags(stor storer.Storer, plan *gitPackPlan) error {
 				continue
 			}
 			plan.packed[chain[i]] = true
-			plan.paths[chain[i]] = ""
 			plan.objects = append(plan.objects, chain[i])
 		}
 		return nil
@@ -738,6 +754,15 @@ func (f gitObjectFilter) pathDependent() bool {
 	return false
 }
 
+func (f gitObjectFilter) depthDependent() bool {
+	for _, rule := range f.rules {
+		if rule.kind == gitFilterTreeDepth {
+			return true
+		}
+	}
+	return false
+}
+
 // matchSparse decides a path against every sparse rule; any rule that excludes
 // it excludes it, and a path none name is left undecided for the enclosing
 // directory to answer.
@@ -779,12 +804,12 @@ func (f gitObjectFilter) omitsBlob(stor storer.EncodedObjectStorer, blob plumbin
 	if !needsSize {
 		return false, nil
 	}
-	encoded, err := stor.EncodedObject(plumbing.BlobObject, blob)
+	size, err := stor.EncodedObjectSize(blob)
 	if err != nil {
 		return false, err
 	}
 	for _, rule := range f.rules {
-		if rule.kind == gitFilterBlobLimit && encoded.Size() >= rule.blobLimit {
+		if rule.kind == gitFilterBlobLimit && size >= rule.blobLimit {
 			return true, nil
 		}
 	}

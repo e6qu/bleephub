@@ -387,15 +387,6 @@ func (s *Store) adoptedSidecar(ctx context.Context, layout *oldLayout, pack mani
 	if err != nil {
 		return pack, fmt.Errorf("index of %s: %w", pack.Name, err)
 	}
-	var filter []byte
-	if _, filtered := layout.packDirectory[pack.Name+".bfilter"]; filtered {
-		if filter, _, err = s.shared.getAll(ctx, directory+pack.Name+".bfilter"); err != nil {
-			return pack, fmt.Errorf("filter of %s: %w", pack.Name, err)
-		}
-		if _, err := decodeBinaryFuseFilter(filter); err != nil {
-			return pack, fmt.Errorf("filter of %s: %w", pack.Name, err)
-		}
-	}
 	parsed := idxfile.NewMemoryIndex()
 	if err := idxfile.NewDecoder(bytes.NewReader(index)).Decode(parsed); err != nil {
 		return pack, fmt.Errorf("decode index of %s: %w", pack.Name, err)
@@ -403,6 +394,18 @@ func (s *Store) adoptedSidecar(ctx context.Context, layout *oldLayout, pack mani
 	checksum := plumbing.Hash(parsed.PackfileChecksum)
 	if "pack-"+checksum.String() != pack.Name {
 		return pack, fmt.Errorf("the index of %s indexes pack-%s", pack.Name, checksum)
+	}
+	var filter []byte
+	if _, filtered := layout.packDirectory[pack.Name+".bfilter"]; filtered {
+		filter, _, err = s.shared.getAll(ctx, directory+pack.Name+".bfilter")
+		if err != nil && !errors.Is(err, objstore.ErrNotFound) {
+			return pack, fmt.Errorf("filter of %s: %w", pack.Name, err)
+		}
+		if _, err := decodePackFilter(filter, checksum); err != nil {
+			if _, err := decodeBinaryFuseFilter(filter); err != nil {
+				filter = nil
+			}
+		}
 	}
 	sidecar := encodeSidecar(index, filter, checksum)
 	if _, err := s.shared.put(ctx, storeWriteTimeout, directory+pack.Name+sidecarSuffix, bytes.NewReader(sidecar), int64(len(sidecar)), objstore.Always); err != nil {

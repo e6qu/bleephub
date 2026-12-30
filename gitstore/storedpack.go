@@ -121,7 +121,8 @@ func (p *storedPack) loadFilter() (*binaryFuseFilter, error) {
 	if err != nil {
 		return nil, fmt.Errorf("read filter of %s: %w", p.name, err)
 	}
-	filter, err := decodeBinaryFuseFilter(raw)
+	checksum := plumbing.NewHash(strings.TrimPrefix(packContentName(p.name), "pack-"))
+	filter, err := decodePackFilter(raw, checksum)
 	if err != nil {
 		return nil, fmt.Errorf("decode filter of %s: %w", p.name, err)
 	}
