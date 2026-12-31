@@ -156,7 +156,10 @@ func (r *repository) storedPack(name string) (*storedPack, error) {
 
 // PackIndex returns the parsed index of one of the live packs, reading it
 // if nothing has needed it yet.
-func (r *repository) PackIndex(_ context.Context, name string) (idxfile.Index, error) { //nolint:ireturn
+func (r *repository) PackIndex(ctx context.Context, name string) (idxfile.Index, error) { //nolint:ireturn
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	pack, err := r.storedPack(name)
 	if err != nil {
 		return nil, err
@@ -169,12 +172,17 @@ func (r *repository) PackIndex(_ context.Context, name string) (idxfile.Index, e
 }
 
 // OpenPack opens one of the live packs for ranged, cached reads.
-func (r *repository) OpenPack(_ context.Context, name string) (PackReader, error) { //nolint:ireturn
+func (r *repository) OpenPack(ctx context.Context, name string) (PackReader, error) { //nolint:ireturn
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	pack, err := r.storedPack(name)
 	if err != nil {
 		return nil, err
 	}
-	return newPackFile(pack.pack, pack.name+".pack"), nil
+	file := newPackFile(pack.pack, pack.name+".pack")
+	file.ctx = ctx
+	return file, nil
 }
 
 // dirStorer is the local-directory backend: go-git's own storage over a real

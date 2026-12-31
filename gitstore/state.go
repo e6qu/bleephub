@@ -6,6 +6,7 @@ import (
 	"path"
 	"slices"
 	"sort"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -371,7 +372,13 @@ func (m *manifestStore) describe(pack manifestPack) *storedPack {
 
 // extents addresses one artefact of the pack directory.
 func (m *manifestStore) extents(name string, size int64) packExtents {
-	return packExtents{shared: m.shared, key: m.prefix + path.Join("objects", "pack", name), size: size}
+	extents := packExtents{shared: m.shared, key: m.prefix + path.Join("objects", "pack", name), size: size}
+	opts := m.shared.opts
+	if opts.CacheBytes == 0 && opts.MemoryCacheBytes/4 >= opts.ChunkBytes &&
+		size > opts.ChunkBytes && strings.HasSuffix(name, ".pack") {
+		extents.lastDemand = new(atomic.Int64)
+	}
+	return extents
 }
 
 // offer keeps a pack this process has just uploaded for the state that will
