@@ -192,6 +192,10 @@ nothing is arbitrated by a lock.
   is folded into the cache key so a reconfigured replica never confuses them.
   The default extent size shrinks for small memory-only caches so nonadjacent
   pack ranges can stay resident together.
+  When requests move to an adjacent pack extent, a memory-only cache with room
+  for at least four extents can fetch the next one in the same range request.
+  A short or refused combined read falls back to the requested extent.
+  The cache continues to account for and evict each extent separately.
   Concurrent fetches of one extent are one request, so a replica that starts
   cold under load downloads each extent once rather than once per clone.
   Pack reuse streams directly from the bucket when the pack exceeds both

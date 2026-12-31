@@ -27,6 +27,9 @@ type packExtents struct {
 	size   int64
 	// staged is optional and is cleared when the push releases the spool.
 	staged *atomic.Pointer[os.File]
+	// lastDemand records the last requested chunk plus one. Only packs
+	// eligible for memory-only read-ahead allocate a counter.
+	lastDemand *atomic.Int64
 }
 
 // stream reads an artefact sequentially without displacing cache entries.
@@ -86,6 +89,14 @@ func (e packExtents) extentContext(ctx context.Context, index int64) ([]byte, er
 	length := min(chunkSize, e.size-start)
 	name := cacheKey(e.shared.bucket.Name(), e.key, chunkSize, index)
 	cache := e.shared.packCache()
+	next := int64(-1)
+	if e.lastDemand != nil {
+		previous := e.lastDemand.Swap(index + 1)
+		stride := index + 1 - previous
+		if previous != 0 && (stride == -1 || stride == 1) {
+			next = index + stride
+		}
+	}
 	if data := cache.load(name, length); data != nil {
 		return data, nil
 	}
@@ -95,7 +106,7 @@ func (e packExtents) extentContext(ctx context.Context, index int64) ([]byte, er
 		}
 		// The base context, not a caller's: the fetch is shared, and one
 		// reader going away must not fail the others waiting on it.
-		data, err := e.shared.getRange(e.shared.baseContext(), e.key, start, length)
+		data, err := e.fetchExtent(cache, start, length, next)
 		if err != nil {
 			return nil, err
 		}
@@ -119,6 +130,45 @@ func (e packExtents) extentContext(ctx context.Context, index int64) ([]byte, er
 	}
 	// The bytes are shared read-only between every reader the fetch served.
 	return fetched.([]byte), nil
+}
+
+// fetchExtent can combine a demand miss and one adjacent miss in one GET.
+// Both chunks retain separate allocations and fit the existing cache budget.
+func (e packExtents) fetchExtent(cache *packDiskCache, start, length, next int64) ([]byte, error) {
+	chunk := e.shared.opts.ChunkBytes
+	var aheadName string
+	if next >= 0 && next <= (e.size-1)/chunk {
+		aheadName = cacheKey(e.shared.bucket.Name(), e.key, chunk, next)
+		if cache.hotLoad(aheadName) != nil {
+			aheadName = ""
+		}
+	}
+	var data, ahead []byte
+	err := e.shared.call(e.shared.baseContext(), storeExtentTimeout, func(ctx context.Context) error {
+		data = make([]byte, length)
+		if aheadName != "" {
+			nextStart := next * chunk
+			extra := make([]byte, min(chunk, e.size-nextStart))
+			first, second := data, extra
+			if nextStart < start {
+				first, second = extra, data
+			}
+			if err := e.shared.readRange(ctx, e.key, min(start, nextStart), first, second); err == nil {
+				ahead = extra
+				return nil
+			}
+			// A refused or short speculative range cannot fail a valid
+			// demand read or count as a separate circuit-breaker failure.
+		}
+		return e.shared.readRange(ctx, e.key, start, data)
+	})
+	if err != nil {
+		return nil, err
+	}
+	if ahead != nil {
+		cache.store(aheadName, ahead)
+	}
+	return data, nil
 }
 
 // readRange returns n read-only bytes of the artefact from off.

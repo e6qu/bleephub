@@ -491,29 +491,31 @@ func (s *storeShared) getAllIfChanged(parent context.Context, key string, held o
 	return data, info, err
 }
 
-// getRange reads one extent of an object.
-func (s *storeShared) getRange(parent context.Context, key string, offset, length int64) ([]byte, error) {
-	var data []byte
-	err := s.call(parent, storeExtentTimeout, func(ctx context.Context) error {
-		body, _, err := s.bucket.GetRange(ctx, key, offset, length)
-		if err != nil {
-			return err
-		}
-		defer func() { _ = body.Close() }()
-		data = make([]byte, length)
-		if _, err := io.ReadFull(body, data); err != nil {
+// readRange fills adjacent buffers from one bucket response. Its caller owns
+// the timeout and circuit breaker for the demand read.
+func (s *storeShared) readRange(ctx context.Context, key string, offset int64, parts ...[]byte) error {
+	var length int64
+	for _, part := range parts {
+		length += int64(len(part))
+	}
+	body, _, err := s.bucket.GetRange(ctx, key, offset, length)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = body.Close() }()
+	for _, part := range parts {
+		if _, err := io.ReadFull(body, part); err != nil {
 			return fmt.Errorf("read %s: %w", key, err)
 		}
-		var extra [1]byte
-		if _, err := io.ReadFull(body, extra[:]); !errors.Is(err, io.EOF) {
-			if err != nil {
-				return fmt.Errorf("read %s: %w", key, err)
-			}
-			return fmt.Errorf("read %s: range %d+%d returned too many bytes", key, offset, length)
+	}
+	var extra [1]byte
+	if _, err := io.ReadFull(body, extra[:]); !errors.Is(err, io.EOF) {
+		if err != nil {
+			return fmt.Errorf("read %s: %w", key, err)
 		}
-		return nil
-	})
-	return data, err
+		return fmt.Errorf("read %s: range %d+%d returned too many bytes", key, offset, length)
+	}
+	return nil
 }
 
 func (s *storeShared) head(parent context.Context, key string) (objstore.Info, error) {

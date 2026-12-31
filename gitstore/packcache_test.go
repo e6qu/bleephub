@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/e6qu/bleephub/gitstore/objstore"
 	"github.com/go-git/go-git/v5/plumbing"
 	gitStorage "github.com/go-git/go-git/v5/storage"
 )
@@ -37,6 +38,76 @@ func TestSmallMemoryOnlyPackCacheKeepsNonadjacentRanges(t *testing.T) {
 	counts := fake.Snapshot()
 	if counts.GetRanged != 2 || counts.BytesDown > fake.opts.MemoryCacheBytes/2 {
 		t.Fatalf("six sparse reads should fetch only two small ranges: %s", counts)
+	}
+}
+
+func TestMemoryOnlyPackReadsCoalesceAdjacentExtents(t *testing.T) {
+	const chunk = 256
+	for _, direction := range []int{1, -1} {
+		t.Run(fmt.Sprint(direction), func(t *testing.T) {
+			fake := newFakeS3(t)
+			fake.opts.CacheBytes, fake.opts.MemoryCacheBytes, fake.opts.ChunkBytes = -1, 4*chunk, chunk
+			stor := testPackedStorage(t, fake)
+			body := make([]byte, 8*chunk-7)
+			for i := range body {
+				body[i] = byte(i / chunk)
+			}
+			extents := stor.manifests.extents("sample.pack", int64(len(body)))
+			fake.Put(extents.key, body)
+			fake.Reset()
+			for i := range 8 {
+				index := i
+				if direction < 0 {
+					index = 7 - i
+				}
+				data, err := extents.extent(int64(index))
+				if err != nil || !bytes.Equal(data, body[index*chunk:min((index+1)*chunk, len(body))]) {
+					t.Fatalf("extent %d: %d bytes, %v", index, len(data), err)
+				}
+			}
+			if counts := fake.Snapshot(); counts.GetRanged != 5 || counts.BytesDown != int64(len(body)) {
+				t.Fatalf("eight adjacent extents should take five range requests: %s", counts)
+			}
+			if cache := stor.shared.packCache(); cache.hotBytes > fake.opts.MemoryCacheBytes || len(cache.hot) > 4 {
+				t.Fatalf("read-ahead exceeded the cache budget: %d bytes across %d extents", cache.hotBytes, len(cache.hot))
+			}
+		})
+	}
+}
+
+type shortReadAheadBucket struct {
+	objstore.Bucket
+	chunk int64
+	short int
+}
+
+func (b *shortReadAheadBucket) GetRange(ctx context.Context, key string, offset, length int64) (io.ReadCloser, objstore.Info, error) {
+	if length > b.chunk {
+		b.short++
+		length = b.chunk
+	}
+	return b.Bucket.GetRange(ctx, key, offset, length)
+}
+
+func TestShortReadAheadFallsBackToDemand(t *testing.T) {
+	const chunk = 256
+	fake := newFakeS3(t)
+	fake.opts.CacheBytes, fake.opts.MemoryCacheBytes, fake.opts.ChunkBytes = -1, 4*chunk, chunk
+	fake.opts.BreakerThreshold = 1
+	stor := testPackedStorage(t, fake)
+	bucket := &shortReadAheadBucket{Bucket: stor.shared.bucket, chunk: chunk}
+	stor.shared.bucket = bucket
+	body := make([]byte, 5*chunk)
+	body[chunk], body[2*chunk] = 1, 2
+	extents := stor.manifests.extents("sample.pack", int64(len(body)))
+	fake.Put(extents.key, body)
+	for index := range 3 {
+		if got, err := extents.readRange(int64(index*chunk), 1); err != nil || len(got) != 1 || got[0] != byte(index) {
+			t.Fatalf("read %d after a short speculative response: %v, %v", index, got, err)
+		}
+	}
+	if bucket.short == 0 {
+		t.Fatal("the test did not interrupt a read-ahead request")
 	}
 }
 
@@ -168,6 +239,14 @@ func TestStoredPackCancellationReleasesRangeWaiter(t *testing.T) {
 	t.Cleanup(func() { fake.SetOnRequest(nil) })
 	cancelled, cancel := context.WithCancel(t.Context())
 	defer cancel()
+	ranged, err := reader.OpenPack(cancelled, packs[0].Name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		releaseFetch()
+		_ = ranged.Close()
+	}()
 	done := make(chan error, 1)
 	go func() {
 		done <- ReadStoredPack(cancelled, reader, packs[0], func(stream io.Reader) error {
@@ -182,6 +261,12 @@ func TestStoredPackCancellationReleasesRangeWaiter(t *testing.T) {
 		t.Fatal("pack reader never started its range request")
 	}
 	cancel()
+	rangedDone := make(chan error, 1)
+	go func() {
+		var buffer [1]byte
+		_, err := ranged.ReadAt(buffer[:], 0)
+		rangedDone <- err
+	}()
 	select {
 	case err := <-done:
 		if !errors.Is(err, context.Canceled) {
@@ -189,6 +274,14 @@ func TestStoredPackCancellationReleasesRangeWaiter(t *testing.T) {
 		}
 	case <-time.After(5 * time.Second):
 		t.Fatal("cancelled pack read kept waiting for a shared range fetch")
+	}
+	select {
+	case err := <-rangedDone:
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("cancelled ranged reader returned %v", err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("cancelled ranged reader kept waiting for a shared range fetch")
 	}
 	releaseFetch()
 	if err := ReadStoredPack(t.Context(), reader, packs[0], func(stream io.Reader) error {
