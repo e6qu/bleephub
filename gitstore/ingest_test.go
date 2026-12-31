@@ -50,6 +50,25 @@ func TestPushRejectsBytesOutsideDeclaredPackEntries(t *testing.T) {
 	}
 }
 
+func TestPushRejectsAnUnrecognizedObjectType(t *testing.T) {
+	fake := newFakeS3(t)
+	stor := testPackedStorage(t, fake)
+	valid, _ := pushPack(t, 3)
+	body := bytes.Clone(valid[:len(valid)-hashSize])
+	const packHeaderBytes = 12
+	// Change the first entry's type to a value Git reserves.
+	body[packHeaderBytes] &^= 0x70
+	digest := hash.New(hash.CryptoType)
+	_, _ = digest.Write(body)
+	fake.Reset()
+	if err := packfile.UpdateObjectStorage(stor, bytes.NewReader(digest.Sum(body))); !errors.Is(err, plumbing.ErrInvalidType) {
+		t.Fatalf("push with an unrecognized object type: %v", err)
+	}
+	if counts := fake.Snapshot(); counts.Put != 0 || counts.Multipart != 0 {
+		t.Fatalf("invalid pack reached the bucket: %s", counts)
+	}
+}
+
 func TestPackIngestDoesNotPublishAfterAWriteFailure(t *testing.T) {
 	spool, built, err := stagePackIn(t.TempDir(), "ingest-*.pack")
 	if err != nil {

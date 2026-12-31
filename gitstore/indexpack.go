@@ -96,9 +96,11 @@ func readPackLayout(pack io.Reader) packLayout {
 				entry.delta, entry.baseOffset = true, header.OffsetReference
 			case plumbing.REFDeltaObject:
 				entry.delta, entry.baseHash = true, header.Reference
-			default:
+			case plumbing.CommitObject, plumbing.TreeObject, plumbing.BlobObject, plumbing.TagObject:
 				hasher = plumbing.NewHasher(header.Type, header.Length)
 				content = hasher
+			default:
+				return fmt.Errorf("%w: object at %d: %w", errMalformedPack, header.Offset, plumbing.ErrInvalidType)
 			}
 			inflated, crc, err := scanner.NextObject(content)
 			if err != nil {
