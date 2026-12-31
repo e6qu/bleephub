@@ -267,7 +267,11 @@ nothing is arbitrated by a lock.
   holding that upload can no longer publish it after the tombstone is gone.
   A delayed delete still targets the same physical instance. An unused
   reference snapshot is eligible after grace once the manifest sequence has
-  reached or passed the sequence in the snapshot key.
+  reached or passed the sequence in the snapshot key. The sweep can advance
+  the manifest by CAS to reclaim an abandoned snapshot at the next sequence.
+  If a concurrent writer publishes first, the sweep keeps the snapshot that
+  writer installed. Retired pack files are deleted in batches before their
+  sidecars. Each batch keeps its retirement records until both deletes succeed.
   The engine asks for a compaction when a write leaves the repository
   more than `Options.CompactAfterPacks` (eight) live packs, and the server runs
   it in the background. The library owns no background compaction goroutines.

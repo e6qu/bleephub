@@ -533,6 +533,19 @@ func (d *draft) retiredIndex(name string) int {
 	return -1
 }
 
+// forgetRetiredPacks drops the retirement records for the exact instances
+// and timestamps that the sweeper finished deleting.
+func (d *draft) forgetRetiredPacks(deleted []retiredPack) {
+	retiredAt := make(map[string]time.Time, len(deleted))
+	for _, pack := range deleted {
+		retiredAt[pack.Name] = pack.Retired
+	}
+	d.manifest.Retired = slices.DeleteFunc(d.manifest.Retired, func(pack retiredPack) bool {
+		at, deleted := retiredAt[pack.Name]
+		return deleted && at.Equal(pack.Retired)
+	})
+}
+
 var errPackBeingSwept = errors.New("gitstore: pack publication crossed a cleanup fence; retry the operation")
 
 // addPack publishes a fresh instance, or reuses identical live content. The

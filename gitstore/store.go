@@ -552,7 +552,10 @@ func (s *storeShared) deleteObject(parent context.Context, key string) error {
 
 func (s *storeShared) deleteMany(parent context.Context, keys []string) error {
 	return s.call(parent, storeDeleteTimeout, func(ctx context.Context) error {
-		return s.bucket.DeleteMany(ctx, keys)
+		if err := s.bucket.DeleteMany(ctx, keys); err != nil {
+			return err
+		}
+		return ctx.Err()
 	})
 }
 

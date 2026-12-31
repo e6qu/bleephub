@@ -911,13 +911,14 @@ func TestDelayedReclaimerCannotDeleteRetriedPack(t *testing.T) {
 	readObjects(t, testPackedStorage(t, fake), hashes)
 }
 
-func TestSweepLeavesSnapshotThatCanStillCommit(t *testing.T) {
+func TestSweepFencesAnAgedFoldAndWriterRetries(t *testing.T) {
 	fake := newFakeS3(t)
 	fake.clock = newTestClock()
 	writer := testPackedStorage(t, fake)
 	if err := writer.SetReference(plumbing.NewSymbolicReference(plumbing.HEAD, testBranch)); err != nil {
 		t.Fatal(err)
 	}
+	before := storedManifest(t, fake).Sequence
 	peer := testPackedStorage(t, fake)
 	var swept CompactionResult
 	var sweepErr error
@@ -944,13 +945,98 @@ func TestSweepLeavesSnapshotThatCanStillCommit(t *testing.T) {
 	}
 	select {
 	case <-sweepFinished:
-		if sweepErr != nil || swept.SweptSnapshots != 0 {
+		if sweepErr != nil || swept.SweptSnapshots != 1 {
 			t.Fatalf("publication raced sweep: sweep %+v, %v", swept, sweepErr)
 		}
 	default:
 		t.Fatal("no sweep ran during snapshot publication")
 	}
+	after := storedManifest(t, fake)
+	sequence, valid := refSnapshotSequence(after.Refs.Snapshot)
+	if !valid || sequence != before+2 || sequence != after.Sequence {
+		t.Fatalf("writer did not retry its fold after sequence %d was fenced: %+v", before+1, after.Refs)
+	}
+	prefix := writer.prefix
+	if keys := fake.KeysWithPrefix(prefix + refSnapshotDirectory); !slices.Equal(keys, []string{prefix + after.Refs.Snapshot}) {
+		t.Fatalf("snapshot keys after the retry: %v, want only %s", keys, after.Refs.Snapshot)
+	}
 	resolvesTo(t, "after the sweep", testPackedStorage(t, fake), updates[0].Name, updates[0].New)
+}
+
+func TestSweepKeepsAConcurrentWinningSnapshot(t *testing.T) {
+	fake := newFakeS3(t)
+	fake.clock = newTestClock()
+	stor := testPackedStorage(t, fake)
+	if err := Init(stor); err != nil {
+		t.Fatal(err)
+	}
+	winner := storedManifest(t, fake)
+	winner.Sequence++
+	key, err := newRefSnapshotKey(winner.Sequence)
+	if err != nil {
+		t.Fatal(err)
+	}
+	winner.Refs = manifestRefs{Snapshot: key}
+	tip := plumbing.NewHashReference(testBranch, hashOf(1))
+	data, err := encodeRefSnapshot(map[plumbing.ReferenceName]*plumbing.Reference{tip.Name(): tip})
+	if err != nil {
+		t.Fatal(err)
+	}
+	fake.Put(stor.prefix+key, data)
+	manifest, err := winner.encode()
+	if err != nil {
+		t.Fatal(err)
+	}
+	fake.clock.Advance(retiredPackGrace + time.Minute)
+	var published atomic.Bool
+	fake.SetOnRequest(func(method, key string) {
+		if method == "PUT" && key == manifestKey && published.CompareAndSwap(false, true) {
+			fake.Put(key, manifest)
+		}
+	})
+	t.Cleanup(func() { fake.SetOnRequest(nil) })
+	result, err := stor.Compact(t.Context())
+	if err != nil || !published.Load() || result.SweptSnapshots != 0 {
+		t.Fatalf("sweep after a competing publication: %+v, %v", result, err)
+	}
+	resolvesTo(t, "after the winning fold", testPackedStorage(t, fake), tip.Name(), tip.Hash())
+}
+
+func TestObjectListingHonorsCanceledContext(t *testing.T) {
+	fake := newFakeS3(t)
+	stor := testPackedStorage(t, fake)
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if _, err := stor.listObjects(ctx); !errors.Is(err, context.Canceled) {
+		t.Fatalf("listing with a canceled context: %v", err)
+	}
+	if got := fake.Snapshot().List; got != 0 {
+		t.Fatalf("a canceled compaction issued %d listings", got)
+	}
+}
+
+func TestCompactionCanCancelWhileWaitingForAnotherSweep(t *testing.T) {
+	fake := newFakeS3(t)
+	stor := testPackedStorage(t, fake)
+	if err := stor.compacting.Acquire(t.Context(), 1); err != nil {
+		t.Fatal(err)
+	}
+	defer stor.compacting.Release(1)
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Millisecond)
+	defer cancel()
+	finished := make(chan error, 1)
+	go func() {
+		_, err := stor.Compact(ctx)
+		finished <- err
+	}()
+	select {
+	case err := <-finished:
+		if !errors.Is(err, context.DeadlineExceeded) {
+			t.Fatalf("queued compaction: %v", err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("canceled compaction is still waiting for its turn")
+	}
 }
 
 // TestASweepRemovesOnlySnapshotsNoManifestNames covers the reference snapshots a

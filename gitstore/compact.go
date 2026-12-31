@@ -79,6 +79,8 @@ const (
 	// than any request runs. It is also how long an upload no manifest names must
 	// have lain in the store before it is taken for an orphan.
 	retiredPackGrace = time.Hour
+	// Each service can remove this many keys in one backend request.
+	reclaimBatchSize = 100
 	// defaultMultipartThreshold is the size above which a pack is uploaded in
 	// parts. Configurable because non-Amazon endpoints cap the single-request
 	// upload well below Amazon's 5 GiB.
@@ -179,23 +181,28 @@ func compactionRequestHook() func(repo string, stor gitStorage.Storer) {
 // Compact runs one compaction of this repository. See the ordering and
 // concurrency argument at the top of this file.
 func (r *repository) Compact(ctx context.Context) (CompactionResult, error) {
-	r.compacting.Lock()
-	defer r.compacting.Unlock()
 	var result CompactionResult
+	if err := r.compacting.Acquire(ctx, 1); err != nil {
+		return result, err
+	}
+	defer r.compacting.Release(1)
 
 	// One listing of objects/ answers everything a compaction asks of the store
 	// before it decides: what lies in the pack directory and among the reference
 	// snapshots. The manifest is revalidated AFTER it: what the manifest read
 	// then does not name, and the listing shows as old, was not named by any
 	// manifest while the listing was taken.
-	listing, err := r.listObjects()
+	listing, err := r.listObjects(ctx)
 	if err != nil {
 		return result, err
 	}
-	state, err := r.manifests.revalidate()
+	// Read after listing even if a concurrent reader started a revalidation
+	// earlier. The sweeper must establish its own order between the two.
+	state, err := r.manifests.read(r.manifests.current.Load())
 	if err != nil {
 		return result, err
 	}
+	state = r.manifests.publish(state)
 	if state, err = r.sweep(ctx, state, listing, &result); err != nil {
 		return result, err
 	}
@@ -288,10 +295,20 @@ func (r *repository) Compact(ctx context.Context) (CompactionResult, error) {
 // they are deleted: once it has gone, nothing looks for its sidecar.
 var packKeySuffixes = []string{".pack", sidecarSuffix}
 
-func (r *repository) deletePackKeys(ctx context.Context, name string) error {
+func (r *repository) deletePackKeys(ctx context.Context, packs []retiredPack) error {
+	keys := make([]string, len(packs))
 	for _, suffix := range packKeySuffixes {
-		if err := r.shared.deleteObject(ctx, r.manifests.extents(name+suffix, 0).key); err != nil {
-			return fmt.Errorf("delete %s%s: %w", name, suffix, err)
+		for i, pack := range packs {
+			keys[i] = r.manifests.extents(pack.Name+suffix, 0).key
+		}
+		var err error
+		if len(keys) == 1 {
+			err = r.shared.deleteObject(ctx, keys[0])
+		} else {
+			err = r.shared.deleteMany(ctx, keys)
+		}
+		if err != nil {
+			return fmt.Errorf("sweep %d retired pack artifacts (%s): %w", len(keys), suffix, err)
 		}
 	}
 	return nil
@@ -307,16 +324,13 @@ func (r *repository) deletePackKeys(ctx context.Context, name string) error {
 // grace period, is entered as a retired orphan and deleted by the sweep that
 // finds that entry a grace period old. A reference snapshot is eligible once
 // it has aged out, the manifest does not name it and its publication sequence
-// has already passed or been committed.
+// has already passed or been committed. A sweep can consume the next sequence
+// to fence an abandoned fold without waiting for another reference write.
 func (r *repository) sweep(ctx context.Context, state *repoState, listing *objectsListing, result *CompactionResult) (*repoState, error) {
 	now := r.shared.now()
-	named := map[string]bool{}
-	for _, pack := range state.manifest.Packs {
-		named[pack.Name] = true
-	}
+	named := namedPacks(state.manifest)
 	var expired []retiredPack
 	for _, pack := range state.manifest.Retired {
-		named[pack.Name] = true
 		if now.Sub(pack.Retired) > retiredPackGrace {
 			expired = append(expired, pack)
 		}
@@ -343,32 +357,29 @@ func (r *repository) sweep(ctx context.Context, state *repoState, listing *objec
 	}
 	sort.Strings(orphans)
 
-	var snapshots []string
+	snapshotFence := false
+	var snapshots []snapshotReclamation
 	for key, entry := range listing.refSnapshots {
 		sequence, valid := refSnapshotSequence(key)
-		if valid && sequence <= state.manifest.Sequence && key != state.manifest.Refs.Snapshot && now.Sub(entry.modified) > retiredPackGrace {
-			snapshots = append(snapshots, r.prefix+key)
+		if !valid || key == state.manifest.Refs.Snapshot || now.Sub(entry.modified) <= retiredPackGrace {
+			continue
 		}
-	}
-	if len(snapshots) > 0 {
-		if err := r.shared.deleteMany(ctx, snapshots); err != nil {
-			return nil, fmt.Errorf("sweep reference snapshots: %w", err)
+		snapshots = append(snapshots, snapshotReclamation{key: key, sequence: sequence})
+		if state.exists() && sequence > state.manifest.Sequence && sequence-state.manifest.Sequence == 1 {
+			snapshotFence = true
 		}
-		result.SweptSnapshots = len(snapshots)
 	}
 
-	if len(orphans) != 0 || expiredInEpoch(expired, state.manifest.PackEpoch) {
-		// Advance before any deletion. The epoch survives removal of the
-		// retirement entry and prevents an old publication from reviving it.
+	if snapshotFence || len(orphans) != 0 || expiredInEpoch(expired, state.manifest.PackEpoch) {
+		// Advance before deletion. The pack epoch survives removal of retired
+		// entries, and the manifest sequence forces a stalled fold to retry.
+		var markedOrphans []string
 		fenced, err := r.commits.commit(func(d *draft) error {
 			advance := expiredInEpoch(expired, d.manifest.PackEpoch)
-			for _, name := range orphans {
-				if !d.livePack(name) && d.retiredIndex(name) < 0 {
-					d.manifest.Retired = append(d.manifest.Retired, retiredPack{Name: name, Retired: d.now.UTC(), Orphan: true})
-					if epoch, instance := packInstanceEpoch(name); instance && epoch == d.manifest.PackEpoch {
-						advance = true
-					}
-				}
+			if len(orphans) > 0 {
+				var usedEpoch bool
+				markedOrphans, usedEpoch = markOrphanedPacks(d, orphans)
+				advance = advance || usedEpoch
 			}
 			if advance {
 				next, err := nextManifestCounter(d.manifest.PackEpoch, "pack epoch")
@@ -383,31 +394,75 @@ func (r *repository) sweep(ctx context.Context, state *repoState, listing *objec
 			return nil, err
 		}
 		state = fenced
+		result.Orphans = markedOrphans
 	}
-	result.Orphans = orphans
-	for _, pack := range expired {
-		if err := r.deletePackKeys(ctx, pack.Name); err != nil {
+	// If a writer won the swap while the fence was pending, the new state
+	// names its snapshot. The final eligibility check uses that state.
+	var snapshotKeys []string
+	for _, candidate := range snapshots {
+		if candidate.sequence <= state.manifest.Sequence && candidate.key != state.manifest.Refs.Snapshot {
+			snapshotKeys = append(snapshotKeys, r.prefix+candidate.key)
+		}
+	}
+	for batch := range slices.Chunk(snapshotKeys, reclaimBatchSize) {
+		if err := r.shared.deleteMany(ctx, batch); err != nil {
+			return nil, fmt.Errorf("sweep reference snapshots: %w", err)
+		}
+		result.SweptSnapshots += len(batch)
+	}
+	for batch := range slices.Chunk(expired, reclaimBatchSize) {
+		if err := r.deletePackKeys(ctx, batch); err != nil {
 			return nil, err
 		}
-		result.RetiredPacks = append(result.RetiredPacks, pack.Name)
+		committed, err := r.commits.commit(func(d *draft) error {
+			d.forgetRetiredPacks(batch)
+			return nil
+		})
+		if err != nil {
+			return nil, err
+		}
+		state = committed
+		for _, pack := range batch {
+			result.RetiredPacks = append(result.RetiredPacks, pack.Name)
+		}
 	}
 	sort.Strings(result.RetiredPacks)
-	if len(expired) == 0 {
-		return state, nil
+	return state, nil
+}
+
+type snapshotReclamation struct {
+	key      string
+	sequence uint64
+}
+
+func namedPacks(manifest *manifest) map[string]bool {
+	named := make(map[string]bool, len(manifest.Packs)+len(manifest.Retired))
+	for _, pack := range manifest.Packs {
+		named[pack.Name] = true
 	}
-	committed, err := r.commits.commit(func(d *draft) error {
-		for _, pack := range expired {
-			// Drop the retirement recorded for the keys actually deleted.
-			if at := d.retiredIndex(pack.Name); at >= 0 && d.manifest.Retired[at].Retired.Equal(pack.Retired) {
-				d.manifest.Retired = append(d.manifest.Retired[:at], d.manifest.Retired[at+1:]...)
-			}
+	for _, pack := range manifest.Retired {
+		named[pack.Name] = true
+	}
+	return named
+}
+
+// markOrphanedPacks rechecks the listing against the draft on each CAS
+// attempt. A newer manifest can already name one of the listed uploads.
+func markOrphanedPacks(d *draft, orphans []string) ([]string, bool) {
+	named := namedPacks(&d.manifest)
+	var marked []string
+	advance := false
+	for _, name := range orphans {
+		if named[name] {
+			continue
 		}
-		return nil
-	})
-	if err != nil {
-		return nil, err
+		d.manifest.Retired = append(d.manifest.Retired, retiredPack{Name: name, Retired: d.now.UTC(), Orphan: true})
+		marked = append(marked, name)
+		if epoch, instance := packInstanceEpoch(name); instance && epoch == d.manifest.PackEpoch {
+			advance = true
+		}
 	}
-	return committed, nil
+	return marked, advance
 }
 
 func expiredInEpoch(packs []retiredPack, epoch uint64) bool {

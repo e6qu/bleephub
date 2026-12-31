@@ -1,48 +1,72 @@
 -------------------------- MODULE ReferenceSnapshot --------------------------
 EXTENDS Naturals
 
-CONSTANTS MaxSequence, Safe
-VARIABLES seq, snapshot, staged, present, selected
-vars == <<seq, snapshot, staged, present, selected>>
+CONSTANTS MaxSequence, Safe, DurableFence
+VARIABLES seq, snapshot, staged, keySequence, present, fence, selected
+vars == <<seq, snapshot, staged, keySequence, present, fence, selected>>
+Keys == 1..MaxSequence
 
 Init == /\ seq = 0
         /\ snapshot = 0
         /\ staged = 0
+        /\ keySequence = [key \in Keys |-> 0]
         /\ present = {}
+        /\ fence = 0
         /\ selected = 0
 
 (* The key includes the sequence the pending compare-and-swap would install.
-   One writer suffices to expose a race with a sweeper. Zero means absent. *)
-Upload == /\ staged = 0
-          /\ seq < MaxSequence
-          /\ staged' = seq + 1
-          /\ present' = present \cup {seq + 1}
-          /\ UNCHANGED <<seq, snapshot, selected>>
+   Each key represents a distinct nonce. An expired or deleted key is never
+   reused, even by a retry at the same sequence. Zero means absent. *)
+Upload(key) == /\ staged = 0
+               /\ seq < MaxSequence
+               /\ keySequence[key] = 0
+               /\ staged' = key
+               /\ keySequence' = [keySequence EXCEPT ![key] = seq + 1]
+               /\ present' = present \cup {key}
+               /\ UNCHANGED <<seq, snapshot, fence, selected>>
 
-Commit == /\ staged = seq + 1
-          /\ seq' = staged
+Commit == /\ staged # 0
+          /\ keySequence[staged] = seq + 1
+          /\ seq' = seq + 1
           /\ snapshot' = staged
           /\ staged' = 0
-          /\ UNCHANGED <<present, selected>>
+          /\ UNCHANGED <<keySequence, present, fence, selected>>
 
-Advance == /\ seq < MaxSequence
-           /\ staged # 0
-           /\ seq' = seq + 1
+(* A failed writer can leave a staged key behind without a manifest swap. *)
+Abandon == /\ staged # 0
            /\ staged' = 0
-           /\ UNCHANGED <<snapshot, present, selected>>
+           /\ UNCHANGED <<seq, snapshot, keySequence, present, fence, selected>>
+
+(* A listed candidate has aged out. Model age nondeterministically by
+   allowing a listing to choose any present key for the next sequence. *)
+PrepareFence(key) == /\ fence = 0
+                     /\ key \in present
+                     /\ keySequence[key] = seq + 1
+                     /\ fence' = key
+                     /\ UNCHANGED <<seq, snapshot, staged, keySequence, present, selected>>
+
+(* A fence consumes a sequence by CAS. If the fold wins first, the snapshot
+   named by the newer manifest is still excluded from deletion. *)
+CommitFence == /\ fence # 0
+               /\ seq < MaxSequence
+               /\ seq' = seq + 1
+               /\ fence' = 0
+               /\ staged' = 0
+               /\ UNCHANGED <<snapshot, keySequence, present, selected>>
 
 Select(k) == /\ selected = 0
              /\ k \in present \ {snapshot}
-             /\ ~Safe \/ k <= seq
+             /\ ~Safe \/ keySequence[k] <= seq \/ (~DurableFence /\ fence = k)
              /\ selected' = k
-             /\ UNCHANGED <<seq, snapshot, staged, present>>
+             /\ UNCHANGED <<seq, snapshot, staged, keySequence, present, fence>>
 
 Delete == /\ selected # 0
           /\ present' = present \ {selected}
           /\ selected' = 0
-          /\ UNCHANGED <<seq, snapshot, staged>>
+          /\ UNCHANGED <<seq, snapshot, staged, keySequence, fence>>
 
-Next == Upload \/ Commit \/ Advance \/ Delete \/ (\E k \in present : Select(k))
+Next == Commit \/ Abandon \/ CommitFence \/ Delete
+        \/ (\E k \in Keys : Upload(k) \/ PrepareFence(k) \/ Select(k))
 Spec == Init /\ [][Next]_vars
 CurrentSnapshotExists == snapshot = 0 \/ snapshot \in present
 =============================================================================

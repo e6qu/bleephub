@@ -492,7 +492,7 @@ func TestAListingFollowsEveryPage(t *testing.T) {
 	}
 	stor := testPackedStorage(t, fake)
 	before := fake.Snapshot()
-	listed, err := stor.listObjects()
+	listed, err := stor.listObjects(t.Context())
 	if err != nil || len(listed.packDirectory) != keys {
 		t.Fatalf("listed %d keys of the pack directory (err %v), want %d", len(listed.packDirectory), err, keys)
 	}

@@ -18,6 +18,7 @@ import (
 	"github.com/go-git/go-git/v5/plumbing/format/packfile"
 	"github.com/go-git/go-git/v5/plumbing/storer"
 	gitStorage "github.com/go-git/go-git/v5/storage"
+	"golang.org/x/sync/semaphore"
 	"golang.org/x/sync/singleflight"
 
 	"github.com/e6qu/bleephub/gitstore/objstore"
@@ -58,7 +59,7 @@ type repository struct {
 
 	// compacting keeps this process to one compaction of the repository at a
 	// time. Between replicas nothing does, and nothing needs to: see compact.go.
-	compacting sync.Mutex
+	compacting *semaphore.Weighted
 
 	modulesMu sync.Mutex
 	modules   map[string]*repository
@@ -82,6 +83,7 @@ func newRepository(shared *storeShared, name, prefix string) *repository {
 		manifests:   manifests,
 		commits:     &committer{manifests: manifests},
 		objectCache: shared.decoded.scope(),
+		compacting:  semaphore.NewWeighted(1),
 	}
 }
 
