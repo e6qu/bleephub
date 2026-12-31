@@ -214,6 +214,7 @@ type packIngest struct {
 	publish func(*packIngest, packLayout) error
 	wrote   int64
 	closed  bool
+	failed  error
 	scan    *io.PipeWriter
 	layout  chan packLayout
 }
@@ -222,13 +223,18 @@ func (i *packIngest) Write(p []byte) (int, error) {
 	if i.closed {
 		return 0, os.ErrClosed
 	}
+	if i.failed != nil {
+		return 0, i.failed
+	}
 	n, err := i.spool.Write(p)
 	i.wrote += int64(n)
 	if err != nil {
+		i.failed = err
 		return n, err
 	}
 	if _, err := i.scan.Write(p[:n]); err != nil {
-		return n, fmt.Errorf("read pushed pack: %w", err)
+		i.failed = fmt.Errorf("read pushed pack: %w", err)
+		return n, i.failed
 	}
 	return n, nil
 }
@@ -250,6 +256,9 @@ func (i *packIngest) Close() error {
 	}()
 	_ = i.scan.Close()
 	layout := <-i.layout
+	if i.failed != nil {
+		return i.failed
+	}
 	if i.wrote == 0 {
 		// The caller reports an empty packfile; there is nothing to publish.
 		return nil

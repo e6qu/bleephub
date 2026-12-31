@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/binary"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -14,6 +15,7 @@ import (
 
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/format/packfile"
+	"github.com/go-git/go-git/v5/plumbing/hash"
 	gitStorage "github.com/go-git/go-git/v5/storage"
 	"github.com/go-git/go-git/v5/storage/memory"
 )
@@ -29,6 +31,48 @@ func pushPack(t *testing.T, n int) ([]byte, []plumbing.Hash) {
 		t.Fatalf("encode push: %v", err)
 	}
 	return pack.Bytes(), hashes
+}
+
+func TestPushRejectsBytesOutsideDeclaredPackEntries(t *testing.T) {
+	fake := newFakeS3(t)
+	stor := testPackedStorage(t, fake)
+	valid, _ := pushPack(t, 3)
+	body := append(bytes.Clone(valid[:len(valid)-hashSize]), "unexpected padding"...)
+	digest := hash.New(hash.CryptoType)
+	_, _ = digest.Write(body)
+	padded := digest.Sum(body)
+	fake.Reset()
+	if err := packfile.UpdateObjectStorage(stor, bytes.NewReader(padded)); !errors.Is(err, errMalformedPack) {
+		t.Fatalf("push of a pack padded before its checksum: %v", err)
+	}
+	if counts := fake.Snapshot(); counts.Put != 0 || counts.Multipart != 0 {
+		t.Fatalf("invalid pack reached the bucket: %s", counts)
+	}
+}
+
+func TestPackIngestDoesNotPublishAfterAWriteFailure(t *testing.T) {
+	spool, built, err := stagePackIn(t.TempDir(), "ingest-*.pack")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ingest := startPackIngest(spool, built, func(*packIngest, packLayout) error {
+		t.Error("pack was published after its spool failed")
+		return nil
+	})
+	t.Cleanup(func() { _ = ingest.Close() })
+	valid, _ := pushPack(t, 3)
+	if _, err := ingest.Write(valid); err != nil {
+		t.Fatal(err)
+	}
+	if err := spool.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ingest.Write([]byte("next write")); !errors.Is(err, os.ErrClosed) {
+		t.Fatalf("write after spool failure: %v", err)
+	}
+	if err := ingest.Close(); !errors.Is(err, os.ErrClosed) {
+		t.Fatalf("close after spool failure: %v", err)
+	}
 }
 
 // TestAPushedPackIsStoredAsAPack pins what a push costs. Before the pack was
