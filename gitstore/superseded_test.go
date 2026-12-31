@@ -5,6 +5,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -253,18 +255,29 @@ func TestARetiredPackIsDeletedOnlyOnceItsGracePeriodHasPassed(t *testing.T) {
 		}
 	}
 
-	var deleteMu sync.Mutex
-	var deleted []string
-	fake.SetOnRequest(func(method, key string) {
-		if method == "DELETE" {
-			deleteMu.Lock()
-			deleted = append(deleted, key)
-			deleteMu.Unlock()
+	type artifacts struct{ packs, sidecars int }
+	var batchMu sync.Mutex
+	var beforeBatches []artifacts
+	fake.SetTrace(func(request *http.Request) {
+		if request.Method != http.MethodPost || !request.URL.Query().Has("delete") {
+			return
 		}
+		var before artifacts
+		for _, pack := range merged.Retired {
+			if _, found := fake.Get(directory + pack.Name + ".pack"); found {
+				before.packs++
+			}
+			if _, found := fake.Get(directory + pack.Name + sidecarSuffix); found {
+				before.sidecars++
+			}
+		}
+		batchMu.Lock()
+		beforeBatches = append(beforeBatches, before)
+		batchMu.Unlock()
 	})
 	fake.clock.Advance(2 * time.Minute)
 	result, err = stor.Compact(context.Background())
-	fake.SetOnRequest(nil)
+	fake.SetTrace(nil)
 	if err != nil {
 		t.Fatalf("compact: %v", err)
 	}
@@ -273,7 +286,7 @@ func TestARetiredPackIsDeletedOnlyOnceItsGracePeriodHasPassed(t *testing.T) {
 		want = append(want, pack.Name)
 	}
 	sort.Strings(want)
-	if strings.Join(result.RetiredPacks, ",") != strings.Join(want, ",") {
+	if !slices.Equal(result.RetiredPacks, want) {
 		t.Fatalf("deleted %v, want the packs past their grace period: %v", result.RetiredPacks, want)
 	}
 	for _, pack := range merged.Retired {
@@ -281,13 +294,15 @@ func TestARetiredPackIsDeletedOnlyOnceItsGracePeriodHasPassed(t *testing.T) {
 			t.Fatalf("a deleted pack left %v behind", keys)
 		}
 	}
-	if len(deleted) != len(packKeySuffixes)*len(merged.Retired) {
-		t.Fatalf("premise: the deletion made %d requests, want one for each key of the %d retired packs: %v", len(deleted), len(merged.Retired), deleted)
+	wantBeforeBatches := []artifacts{
+		{packs: len(merged.Retired), sidecars: len(merged.Retired)},
+		{sidecars: len(merged.Retired)},
 	}
-	for i := 0; i < len(deleted); i += len(packKeySuffixes) {
-		if !strings.HasSuffix(deleted[i], ".pack") {
-			t.Fatalf("%s was deleted before its pack was: %v", deleted[i], deleted)
-		}
+	batchMu.Lock()
+	gotBeforeBatches := slices.Clone(beforeBatches)
+	batchMu.Unlock()
+	if !slices.Equal(gotBeforeBatches, wantBeforeBatches) {
+		t.Fatalf("artifacts present before each delete batch: %+v, want pack files removed before sidecars: %+v", gotBeforeBatches, wantBeforeBatches)
 	}
 	after := storedManifest(t, fake)
 	if len(after.Retired) != 0 || len(after.Packs) != 2 {
