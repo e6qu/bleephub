@@ -96,17 +96,28 @@ func readPackLayout(pack io.Reader) packLayout {
 				entry.delta, entry.baseOffset = true, header.OffsetReference
 			case plumbing.REFDeltaObject:
 				entry.delta, entry.baseHash = true, header.Reference
-			default:
+			case plumbing.CommitObject, plumbing.TreeObject, plumbing.BlobObject, plumbing.TagObject:
 				hasher = plumbing.NewHasher(header.Type, header.Length)
 				content = hasher
+			default:
+				return fmt.Errorf("%w: object at %d: %w", errMalformedPack, header.Offset, plumbing.ErrInvalidType)
 			}
-			if _, entry.crc, err = scanner.NextObject(content); err != nil {
+			inflated, crc, err := scanner.NextObject(content)
+			if err != nil {
 				return err
 			}
+			if inflated != header.Length {
+				return fmt.Errorf("%w: object at %d declares %d bytes but holds %d", errMalformedPack, header.Offset, header.Length, inflated)
+			}
+			entry.crc = crc
 			if !entry.delta {
 				entry.hash = hasher.Sum()
 			}
 			layout.entries = append(layout.entries, entry)
+		}
+		layout.checksum, err = scanner.Checksum()
+		if err != nil {
+			return fmt.Errorf("%w: read checksum after the declared objects: %w", errMalformedPack, err)
 		}
 		return nil
 	}()
@@ -114,7 +125,11 @@ func readPackLayout(pack io.Reader) packLayout {
 		layout.err = err
 	}
 	if layout.err == nil {
-		layout.checksum, layout.err = summed.verify()
+		var checksum plumbing.Hash
+		checksum, layout.err = summed.verify()
+		if layout.err == nil && checksum != layout.checksum {
+			layout.err = fmt.Errorf("%w: bytes follow the pack checksum", errMalformedPack)
+		}
 	}
 	return layout
 }
@@ -147,8 +162,8 @@ func (c *checksummedReader) Read(p []byte) (int, error) {
 	return n, err
 }
 
-// verify compares the checksum the pack ends with to its contents. A pack with
-// anything after its checksum fails too, since what it ends with is then not one.
+// verify checks the checksum at the end of the stream. The scanner separately
+// checks the checksum immediately after the last declared object.
 func (c *checksummedReader) verify() (plumbing.Hash, error) {
 	var claimed plumbing.Hash
 	if len(c.tail) != hashSize || !bytes.Equal(c.hasher.Sum(nil), c.tail) {

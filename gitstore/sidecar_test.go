@@ -54,6 +54,50 @@ func TestASidecarFooterRoundTrips(t *testing.T) {
 	}
 }
 
+func TestOversizedSidecarStreamsAndChecksItsFooter(t *testing.T) {
+	fake := newFakeS3(t)
+	fake.opts.ChunkBytes = 512
+	fake.opts.CacheBytes = -1
+	fake.opts.MemoryCacheBytes = 512
+	hashes := seedObjects(t, testPackedStorage(t, fake), 32)
+	coldPack := func() *storedPack {
+		t.Helper()
+		reader := testPackedStorage(t, fake)
+		state, err := reader.manifests.held()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(state.packs) != 1 || state.packs[0].indexBytes <= 2*fake.opts.ChunkBytes {
+			t.Fatalf("expected one pack with a multi-extent index: %v", state.packs)
+		}
+		return state.packs[0]
+	}
+
+	pack := coldPack()
+	fake.Reset()
+	index, err := pack.loadIndex()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if found, err := index.Contains(hashes[0]); err != nil || !found {
+		t.Fatalf("streamed index membership: %t, %v", found, err)
+	}
+	if counts := fake.Snapshot(); counts.GetRanged != 1 || counts.BytesDown != pack.sidecar.size {
+		t.Fatalf("cold oversized sidecar should take one download: %s", counts)
+	}
+
+	damaged := mustGet(t, fake, pack.sidecar.key)
+	damaged[len(damaged)-sidecarFooterSize] ^= 1
+	fake.Put(pack.sidecar.key, damaged)
+	pack = coldPack()
+	if _, err := pack.loadIndex(); !errors.Is(err, errSidecar) {
+		t.Fatalf("streamed sidecar with damaged footer: %v", err)
+	}
+	if pack.parsed.Load() != nil {
+		t.Fatal("index was shared before the streamed footer was checked")
+	}
+}
+
 // TestAManifestWhoseSidecarSizeDisagreesIsRefused pins that the manifest's
 // record of a sidecar is checked against what it must be: the index, the filter
 // and the footer. A reader addresses the parts by those sizes without asking
