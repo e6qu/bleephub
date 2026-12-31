@@ -153,7 +153,7 @@ jobs:
         if: github.event_name == 'push'
         env:
           TAG: ${{ needs.metadata.outputs.tag }}-${{ matrix.arch.suffix }}
-        run: docker push "$IMAGE:$TAG"
+        run: scripts/retry-command.sh docker push "$IMAGE:$TAG"
 
   # The runner image builds in its own job: building and exporting both images
   # in one job did not fit a 15-minute ceiling once their layers were cold.
@@ -228,7 +228,7 @@ jobs:
         if: github.event_name == 'push'
         env:
           TAG: ${{ needs.metadata.outputs.tag }}-${{ matrix.arch.suffix }}
-        run: docker push "$RUNNER_IMAGE:$TAG"
+        run: scripts/retry-command.sh docker push "$RUNNER_IMAGE:$TAG"
 
   manifest:
     name: Bleephub multi-architecture manifests
