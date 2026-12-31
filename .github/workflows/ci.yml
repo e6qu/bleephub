@@ -538,6 +538,11 @@ jobs:
       #
       # Reads the publish workflow's cache and writes its own, so a pull request
       # gets warm layers without being able to poison what main publishes.
+      - name: Read the release image Ubuntu archive state
+        id: release-ubuntu
+        run: |
+          state="$(./scripts/ubuntu-archive-state.sh Dockerfile.release)"
+          printf 'state=%s\n' "$state" >> "$GITHUB_OUTPUT"
       - name: Build the release image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
@@ -547,6 +552,8 @@ jobs:
           push: false
           load: true
           tags: bleephub:ci
+          build-args: |
+            UBUNTU_ARCHIVE_STATE=${{ steps.release-ubuntu.outputs.state }}
           cache-from: |
             type=gha,scope=bleephub-ci-amd64
             type=gha,scope=bleephub-amd64

@@ -8,5 +8,5 @@ for delay in 0 5 15; do
         exit 0
     fi
 done
-echo "Could not load complete signed Ubuntu snapshot indexes after three attempts" >&2
+echo "Could not load complete signed Ubuntu archive indexes after three attempts" >&2
 exit 1

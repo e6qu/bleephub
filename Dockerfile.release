@@ -40,29 +40,25 @@ FROM mirror.gcr.io/library/golang:1.27.5-bookworm@sha256:d545147393d9f53226bb606
 
 # Google's mirror of the exact official image avoids the public ECR quota
 # that shared CI runners exhausted during security qualification.
-FROM mirror.gcr.io/library/ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd AS ubuntu-snapshot
-ARG UBUNTU_SNAPSHOT=20261217T000000Z
+FROM mirror.gcr.io/library/ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd AS ubuntu-archive
 COPY --from=go-toolchain /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
-# Only the snapshot supplies signed indexes. APT can fetch the exact package
-# files from the official archive and verifies them against those indexes.
-RUN set -eu; \
-    { \
-        case "$(dpkg --print-architecture)" in \
-            amd64) \
-                printf '%s\tpriority:1 type:deb\n' https://azure.archive.ubuntu.com/ubuntu/; \
-                printf '%s\tpriority:2 type:deb\n' https://archive.ubuntu.com/ubuntu/ ;; \
-            *) printf '%s\tpriority:1 type:deb\n' https://ports.ubuntu.com/ubuntu-ports/ ;; \
-        esac; \
-        printf '%s\tpriority:3\n' "https://snapshot.ubuntu.com/ubuntu/${UBUNTU_SNAPSHOT}/"; \
-    } > /etc/apt/ubuntu-snapshot-mirrors.list; \
-    sed -i 's|^URIs: .*|URIs: mirror+file:/etc/apt/ubuntu-snapshot-mirrors.list|' /etc/apt/sources.list.d/ubuntu.sources; \
-    printf 'Acquire::Check-Valid-Until "false";\nAcquire::Retries "3";\nAcquire::https::Timeout "30";\nAcquire::https::CAInfo "/etc/ssl/certs/ca-certificates.crt";\n' > /etc/apt/apt.conf.d/80-snapshot
+# Both archives serve amd64 and arm64. APT verifies signed indexes and package
+# hashes from either source. Current indexes and their packages stay together
+# even after the snapshot service can no longer serve superseded packages.
+RUN printf '%s\tpriority:1\n%s\tpriority:2\n' \
+        https://archive.ubuntu.com/ubuntu/ https://security.ubuntu.com/ubuntu/ \
+        > /etc/apt/ubuntu-archive-mirrors.list && \
+    sed -i 's|^URIs: .*|URIs: mirror+file:/etc/apt/ubuntu-archive-mirrors.list|' /etc/apt/sources.list.d/ubuntu.sources && \
+    printf 'Acquire::Retries "3";\nAcquire::https::Timeout "30";\nAcquire::https::CAInfo "/etc/ssl/certs/ca-certificates.crt";\n' > /etc/apt/apt.conf.d/80-archive
 
-FROM ubuntu-snapshot AS ubuntu-snapshot-indexes
-RUN --mount=type=bind,source=docker/update-ubuntu-snapshot-indexes.sh,target=/tmp/update-snapshot-indexes \
-    sh /tmp/update-snapshot-indexes
+FROM ubuntu-archive AS ubuntu-archive-indexes
+# CI keys the index layer on the current signed release metadata, like the
+# runner image. Both release stages use the same verified package indexes.
+ARG UBUNTU_ARCHIVE_STATE=unset
+RUN --mount=type=bind,source=docker/update-ubuntu-archive-indexes.sh,target=/tmp/update-archive-indexes \
+    sh /tmp/update-archive-indexes
 
-FROM ubuntu-snapshot AS dqlite-builder
+FROM ubuntu-archive AS dqlite-builder
 COPY --from=go-toolchain /usr/local/go /usr/local/go
 ENV PATH=/usr/local/go/bin:$PATH
 ARG BLEEPHUB_VERSION=development
@@ -70,8 +66,8 @@ ARG BLEEPHUB_COMMIT=none
 ARG BLEEPHUB_PUBLISHED_AT=not-yet-published
 # A build stage only: its packages never reach the image, so it installs what
 # the build needs without upgrading the rest.
-RUN --mount=type=bind,from=ubuntu-snapshot-indexes,source=/var/lib/apt/lists,target=/tmp/snapshot-indexes \
-    cp -a /tmp/snapshot-indexes/. /var/lib/apt/lists/ && \
+RUN --mount=type=bind,from=ubuntu-archive-indexes,source=/var/lib/apt/lists,target=/tmp/archive-indexes \
+    cp -a /tmp/archive-indexes/. /var/lib/apt/lists/ && \
     DEBIAN_FRONTEND=noninteractive timeout --kill-after=5s 720s apt-get install -y \
         --no-install-recommends ca-certificates build-essential libdqlite-dev=1.18.4-1 && \
     rm -rf /var/lib/apt/lists/*
@@ -91,7 +87,7 @@ RUN CGO_ENABLED=1 go build -trimpath -tags 'nosqlite3,dqlite' -ldflags="-s -w -X
     BLEEPHUB_VERSION="${BLEEPHUB_VERSION}" BLEEPHUB_COMMIT="${BLEEPHUB_COMMIT}" BLEEPHUB_PUBLISHED_AT="${BLEEPHUB_PUBLISHED_AT}" \
         scripts/write-build-info.sh /bleephub-dqlite-node /build-info/bleephub-dqlite-node.build-info.txt
 
-FROM ubuntu-snapshot AS pages-runtime
+FROM ubuntu-archive AS pages-runtime
 # Jekyll and Sass read source files as the process's default external encoding;
 # without a UTF-8 locale Ruby defaults to US-ASCII and any UTF-8 byte in a theme
 # or a site's content (e.g. jekyll-theme-primer's SCSS) aborts the build.
@@ -102,8 +98,8 @@ WORKDIR /opt/bleephub-pages/vendor/cache
 # Every gem in the github-pages closure is fetched by exact version, checked
 # against its recorded SHA-256, and only then installed; --local keeps bundler
 # from reaching past the verified cache for anything the pins missed.
-RUN --mount=type=bind,from=ubuntu-snapshot-indexes,source=/var/lib/apt/lists,target=/tmp/snapshot-indexes \
-    cp -a /tmp/snapshot-indexes/. /var/lib/apt/lists/ && \
+RUN --mount=type=bind,from=ubuntu-archive-indexes,source=/var/lib/apt/lists,target=/tmp/archive-indexes \
+    cp -a /tmp/archive-indexes/. /var/lib/apt/lists/ && \
     DEBIAN_FRONTEND=noninteractive timeout --kill-after=5s 720s apt-get install -y \
         --no-install-recommends ca-certificates curl ruby-full ruby-bundler \
         build-essential git libdqlite0=1.18.4-1 libssl-dev pkg-config && \
