@@ -181,9 +181,11 @@ nothing is arbitrated by a lock.
   Delta reads create a go-git decoder on demand. Calls share the parsed pack
   indexes, extent cache, and a byte budget for decoded Git objects. Parallel
   reads of the same public object on one repository handle share a decode.
-  Push quarantines keep their own decoded objects. A sidecar larger than both
-  cache tiers streams into the index decoder in one request. The footer is
-  checked before the index is shared.
+  A push keeps decoded objects in its quarantine until the manifest commit
+  succeeds. Successful pushes move those entries into the repository cache
+  within its existing budget. Refusals and aborts release their entries.
+  A sidecar larger than both cache tiers streams into the index decoder in
+  one request. The footer is checked before the index is shared.
 - **A shared extent cache** (`packcache.go`, `packreader.go`) — a pack is read
   with HTTP range requests in fixed extents, so resolving one object pulls a
   bounded window rather than a gigabyte pack. A pack's key is the hash of its
@@ -192,8 +194,9 @@ nothing is arbitrated by a lock.
   is folded into the cache key so a reconfigured replica never confuses them.
   The default extent size shrinks for small memory-only caches so nonadjacent
   pack ranges can stay resident together.
-  When requests move to an adjacent pack extent, a memory-only cache with room
-  for at least four extents can fetch the next one in the same range request.
+  When a fetch's object walk moves to an adjacent pack extent, a memory-only
+  cache with room for at least four extents can fetch the next one in the same
+  range request. Push checks and other point lookups read their demanded ranges.
   A short or refused combined read falls back to the requested extent.
   The cache continues to account for and evict each extent separately.
   Concurrent fetches of one extent are one request, so a replica that starts

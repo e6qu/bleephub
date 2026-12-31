@@ -96,6 +96,12 @@ func (o Options) UploadPieceBytes() uint64 {
 	return uint64(o.resolved().MultipartBytes) // #nosec G115 -- resolved() leaves it positive
 }
 
+// packReadAhead is called on resolved options, where disabling the disk tier
+// leaves a zero cache size and every chunk size is positive.
+func (o Options) packReadAhead() bool {
+	return o.CacheBytes == 0 && o.MemoryCacheBytes/4 >= o.ChunkBytes
+}
+
 func (o Options) resolved() Options {
 	if o.Region == "" {
 		o.Region = defaultRegion

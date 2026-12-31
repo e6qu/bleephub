@@ -374,8 +374,7 @@ func (m *manifestStore) describe(pack manifestPack) *storedPack {
 func (m *manifestStore) extents(name string, size int64) packExtents {
 	extents := packExtents{shared: m.shared, key: m.prefix + path.Join("objects", "pack", name), size: size}
 	opts := m.shared.opts
-	if opts.CacheBytes == 0 && opts.MemoryCacheBytes/4 >= opts.ChunkBytes &&
-		size > opts.ChunkBytes && strings.HasSuffix(name, ".pack") {
+	if opts.packReadAhead() && size > opts.ChunkBytes && strings.HasSuffix(name, ".pack") {
 		extents.lastDemand = new(atomic.Int64)
 	}
 	return extents

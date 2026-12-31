@@ -17,6 +17,8 @@ import (
 	"github.com/go-git/go-git/v5/plumbing/protocol/packp/capability"
 	"github.com/go-git/go-git/v5/plumbing/protocol/packp/sideband"
 	"github.com/go-git/go-git/v5/plumbing/storer"
+
+	"github.com/e6qu/bleephub/gitstore"
 )
 
 // Protocol v2 command layer: ls-refs, fetch, and object-info, all delegating to
@@ -410,6 +412,7 @@ func serveGitFetchV2(ctx context.Context, stor storer.Storer, session gitV2Sessi
 		return result, nil
 	}
 
+	stor = gitstore.WithPackReadAhead(stor)
 	boundary, err := gitFetchBoundaryFor(stor, request)
 	if err != nil {
 		var refusal *gitClientRefusal

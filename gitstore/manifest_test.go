@@ -855,7 +855,8 @@ func TestAPushIsOneCommit(t *testing.T) {
 	defer push.Abort()
 	release := RetainPushStaging(push)
 	defer release()
-	if _, err := push.EncodedObject(plumbing.CommitObject, tip); err != nil {
+	decoded, err := push.EncodedObject(plumbing.CommitObject, tip)
+	if err != nil {
 		t.Fatalf("the transaction cannot read the commit it was sent: %v", err)
 	}
 	for who, reader := range map[string]*repository{"the replica that took the push": stor, "another replica": testPackedStorage(t, fake)} {
@@ -874,6 +875,12 @@ func TestAPushIsOneCommit(t *testing.T) {
 		t.Fatalf("a push should write its pack, sidecar and manifest without re-reading the pack: %s", spent)
 	}
 	release()
+	if object, held := stor.objectCache.Get(tip); !held || object != decoded {
+		t.Fatal("the committed object was not retained in the repository cache")
+	}
+	if _, held := push.(*pushTransaction).decoded.Get(tip); held {
+		t.Fatal("the completed transaction still retains the decoded object")
+	}
 	if files, err := os.ReadDir(fake.opts.StagingDir); err != nil || len(files) != 0 {
 		t.Fatalf("staging directory after release: %v, %v", files, err)
 	}
@@ -900,10 +907,19 @@ func TestARefusedPushLeavesItsPackInvisible(t *testing.T) {
 	tip := hashes[len(hashes)-1]
 
 	push := pushThrough(t, stor, pack)
+	if _, err := push.EncodedObject(plumbing.CommitObject, tip); err != nil {
+		t.Fatal(err)
+	}
 	stale := ReferenceUpdate{Name: testBranch, Old: hashOf(12345), New: tip}
 	refusals, err := push.Commit([]ReferenceUpdate{stale}, false)
 	if err != nil || !errors.Is(refusals[0], gitStorage.ErrReferenceHasChanged) {
 		t.Fatalf("a push from a stale branch answered %v, %v; want ErrReferenceHasChanged", refusals, err)
+	}
+	if _, err := push.EncodedObject(plumbing.CommitObject, tip); !errors.Is(err, plumbing.ErrObjectNotFound) {
+		t.Fatalf("the ended transaction can still read the refused pack: %v", err)
+	}
+	if _, held := push.(*pushTransaction).decoded.Get(tip); held {
+		t.Fatal("the refused transaction still retains the decoded object")
 	}
 	// The seeded objects are a pack of their own, which stays live throughout.
 	seeded := storedManifest(t, fake).Packs

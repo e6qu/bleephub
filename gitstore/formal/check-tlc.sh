@@ -45,6 +45,8 @@ run_model CopyGeneration CopyGenerationCached CopyReportsCurrentCoverage
 run_model FilterIntegrity FilterIntegrityUnchecked ProbePreservesMembership
 run_model PackIngest PackIngestPadding OnlyCompleteInputPublishes
 run_model PackIngest PackIngestWriteError OnlyCompleteInputPublishes
+run_model PushCache PushCachePromoteRefused OnlyLiveObjectsReachReaders
+run_model PushCache PushCacheKeepClosedView OnlyLiveObjectsReachReaders
 run_model OptionalRepositoryMove OptionalRepositoryMoveLegacy AcknowledgedWriteMoved
 run_model PackLifecycle PackLifecycle
 run_model ReferenceSnapshot ReferenceSnapshot
@@ -57,5 +59,6 @@ run_model CoveringPack CoveringPack
 run_model CopyGeneration CopyGeneration
 run_model FilterIntegrity FilterIntegrity
 run_model PackIngest PackIngest
+run_model PushCache PushCache
 run_model StorageRecovery StorageRecovery
 run_model OptionalRepositoryMove OptionalRepositoryMove

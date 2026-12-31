@@ -93,6 +93,11 @@ jobs:
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
         with:
           driver-opts: image=mirror.gcr.io/moby/buildkit:buildx-stable-1@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c
+      - name: Read the release image Ubuntu archive state
+        id: ubuntu
+        run: |
+          state="$(./scripts/ubuntu-archive-state.sh Dockerfile.release)"
+          printf 'state=%s\n' "$state" >> "$GITHUB_OUTPUT"
       - name: Build native architecture image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
@@ -122,6 +127,7 @@ jobs:
             BLEEPHUB_VERSION=${{ needs.metadata.outputs.version || needs.metadata.outputs.tag }}
             BLEEPHUB_COMMIT=${{ github.sha }}
             BLEEPHUB_PUBLISHED_AT=${{ needs.metadata.outputs.published_at }}
+            UBUNTU_ARCHIVE_STATE=${{ steps.ubuntu.outputs.state }}
           cache-from: type=gha,scope=bleephub-${{ matrix.arch.suffix }}
           cache-to: type=gha,scope=bleephub-${{ matrix.arch.suffix }},mode=max
       - name: Gate publication on the built image
@@ -147,7 +153,7 @@ jobs:
         if: github.event_name == 'push'
         env:
           TAG: ${{ needs.metadata.outputs.tag }}-${{ matrix.arch.suffix }}
-        run: docker push "$IMAGE:$TAG"
+        run: scripts/retry-command.sh docker push "$IMAGE:$TAG"
 
   # The runner image builds in its own job: building and exporting both images
   # in one job did not fit a 15-minute ceiling once their layers were cold.
@@ -222,7 +228,7 @@ jobs:
         if: github.event_name == 'push'
         env:
           TAG: ${{ needs.metadata.outputs.tag }}-${{ matrix.arch.suffix }}
-        run: docker push "$RUNNER_IMAGE:$TAG"
+        run: scripts/retry-command.sh docker push "$RUNNER_IMAGE:$TAG"
 
   manifest:
     name: Bleephub multi-architecture manifests
