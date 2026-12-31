@@ -69,22 +69,66 @@ func (p *storedPack) loadIndex() (*idxfile.MemoryIndex, error) {
 	if index := p.parsed.Load(); index != nil {
 		return index, nil
 	}
+	var index *idxfile.MemoryIndex
+	var err error
+	chunk := p.sidecar.shared.opts.ChunkBytes
+	if p.sidecar.size > chunk && !p.sidecar.shared.packCache().canWarm(p.sidecar.size, chunk) {
+		// The index and footer are needed together. Decode in file order over
+		// one request when the raw sidecar would churn both cache tiers.
+		err = p.sidecar.stream(p.sidecar.shared.baseContext(), packStreamTimeout, func(stream io.Reader) error {
+			decoded, err := p.decodeIndex(stream)
+			if err != nil {
+				return err
+			}
+			if _, err := io.CopyN(io.Discard, stream, p.filterBytes); err != nil {
+				return fmt.Errorf("skip filter of %s: %w", p.name, err)
+			}
+			if err := p.checkFooter(stream); err != nil {
+				return err
+			}
+			index = decoded
+			return nil
+		})
+	} else {
+		index, err = p.cachedIndex()
+	}
+	if err != nil {
+		return nil, err
+	}
+	p.parsed.Store(index)
+	return index, nil
+}
+
+func (p *storedPack) cachedIndex() (*idxfile.MemoryIndex, error) {
 	file := newPackFile(p.sidecar, p.name+sidecarSuffix)
+	defer func() { _ = file.Close() }()
+	footer := io.NewSectionReader(file, p.indexBytes+p.filterBytes, int64(sidecarFooterSize))
+	if err := p.checkFooter(footer); err != nil {
+		return nil, err
+	}
+	return p.decodeIndex(file)
+}
+
+func (p *storedPack) checkFooter(stream io.Reader) error {
 	var rawFooter [sidecarFooterSize]byte
-	if _, err := file.ReadAt(rawFooter[:], p.sidecar.size-int64(sidecarFooterSize)); err != nil {
-		return nil, fmt.Errorf("read sidecar of %s: %w", p.name, err)
+	if _, err := io.ReadFull(stream, rawFooter[:]); err != nil {
+		return fmt.Errorf("read sidecar of %s: %w", p.name, err)
 	}
 	footer, err := decodeSidecarFooter(rawFooter[:])
 	if err != nil {
-		return nil, fmt.Errorf("sidecar of %s: %w", p.name, err)
+		return fmt.Errorf("sidecar of %s: %w", p.name, err)
 	}
 	if "pack-"+footer.pack.String() != packContentName(p.name) || footer.indexBytes != p.indexBytes || footer.filterBytes != p.filterBytes {
-		return nil, fmt.Errorf("sidecar of %s: %w: it describes pack-%s with an index of %d bytes and a filter of %d, the manifest an index of %d and a filter of %d",
+		return fmt.Errorf("sidecar of %s: %w: it describes pack-%s with an index of %d bytes and a filter of %d, the manifest an index of %d and a filter of %d",
 			p.name, errSidecar, footer.pack, footer.indexBytes, footer.filterBytes, p.indexBytes, p.filterBytes)
 	}
-	// Let the decoder fill its index directly from the bounded extent reader.
+	return nil
+}
+
+func (p *storedPack) decodeIndex(reader io.Reader) (*idxfile.MemoryIndex, error) {
+	// Let the decoder fill its index directly from the bounded reader.
 	// The v2 fanout total bounds its allocations before it reads any entries.
-	stream := io.NewSectionReader(file, 0, p.indexBytes)
+	stream := &io.LimitedReader{R: reader, N: p.indexBytes}
 	var preamble [indexPreambleSize]byte
 	if _, err := io.ReadFull(stream, preamble[:]); err != nil {
 		return nil, fmt.Errorf("read index fanout of %s: %w", p.name, err)
@@ -97,13 +141,12 @@ func (p *storedPack) loadIndex() (*idxfile.MemoryIndex, error) {
 	if err := idxfile.NewDecoder(io.MultiReader(bytes.NewReader(preamble[:]), stream)).Decode(index); err != nil {
 		return nil, fmt.Errorf("decode index of %s: %w", p.name, err)
 	}
-	if pos, _ := stream.Seek(0, io.SeekCurrent); pos != p.indexBytes {
-		return nil, fmt.Errorf("index of %s: %w: %d trailing bytes", p.name, errSidecar, p.indexBytes-pos)
+	if stream.N != 0 {
+		return nil, fmt.Errorf("index of %s: %w: %d trailing bytes", p.name, errSidecar, stream.N)
 	}
 	if "pack-"+plumbing.Hash(index.PackfileChecksum).String() != packContentName(p.name) {
 		return nil, fmt.Errorf("index of %s: %w: it indexes pack-%s", p.name, errSidecar, plumbing.Hash(index.PackfileChecksum))
 	}
-	p.parsed.Store(index)
 	return index, nil
 }
 

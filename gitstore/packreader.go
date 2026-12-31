@@ -8,6 +8,7 @@ import (
 	"os"
 	"sync"
 	"sync/atomic"
+	"time"
 
 	"github.com/go-git/go-billy/v5"
 )
@@ -26,6 +27,45 @@ type packExtents struct {
 	size   int64
 	// staged is optional and is cleared when the push releases the spool.
 	staged *atomic.Pointer[os.File]
+}
+
+// stream reads an artefact sequentially without displacing cache entries.
+func (e packExtents) stream(ctx context.Context, timeout time.Duration, consume func(io.Reader) error) error {
+	var consumeErr error
+	err := e.shared.call(ctx, timeout, func(ctx context.Context) error {
+		body, info, err := e.shared.bucket.GetRange(ctx, e.key, 0, e.size)
+		if err != nil {
+			return err
+		}
+		defer func() { _ = body.Close() }()
+		if info.Size != e.size {
+			return fmt.Errorf("bucket reported %d bytes, manifest lists %d", info.Size, e.size)
+		}
+		stream := &packStreamReader{body: io.LimitedReader{R: body, N: e.size}}
+		consumeErr = consume(stream)
+		// Errors in the consumer do not indicate that the bucket is down.
+		return stream.err
+	})
+	if err != nil {
+		return fmt.Errorf("stream %s: %w", e.key, err)
+	}
+	return consumeErr
+}
+
+type packStreamReader struct {
+	body io.LimitedReader
+	err  error
+}
+
+func (r *packStreamReader) Read(p []byte) (int, error) {
+	n, err := r.body.Read(p)
+	if errors.Is(err, io.EOF) && r.body.N > 0 {
+		err = io.ErrUnexpectedEOF
+	}
+	if err != nil && !errors.Is(err, io.EOF) {
+		r.err = err
+	}
+	return n, err
 }
 
 // extent returns one extent, from the shared cache or the object store.

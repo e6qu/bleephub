@@ -96,41 +96,7 @@ func (r *repository) readPackStream(ctx context.Context, name string, consume fu
 		return consume(file)
 	}
 
-	var consumeErr error
-	err = r.shared.call(ctx, packStreamTimeout, func(ctx context.Context) error {
-		body, info, err := r.shared.bucket.GetRange(ctx, extents.key, 0, extents.size)
-		if err != nil {
-			return err
-		}
-		defer func() { _ = body.Close() }()
-		if info.Size != extents.size {
-			return fmt.Errorf("bucket reported %d bytes, manifest lists %d", info.Size, extents.size)
-		}
-		stream := &packStreamReader{body: io.LimitedReader{R: body, N: extents.size}}
-		consumeErr = consume(stream)
-		// A downstream write error belongs to the clone, not the bucket.
-		return stream.err
-	})
-	if err != nil {
-		return fmt.Errorf("stream stored pack %s: %w", name, err)
-	}
-	return consumeErr
-}
-
-type packStreamReader struct {
-	body io.LimitedReader
-	err  error
-}
-
-func (r *packStreamReader) Read(p []byte) (int, error) {
-	n, err := r.body.Read(p)
-	if errors.Is(err, io.EOF) && r.body.N > 0 {
-		err = io.ErrUnexpectedEOF
-	}
-	if err != nil && !errors.Is(err, io.EOF) {
-		r.err = err
-	}
-	return n, err
+	return extents.stream(ctx, packStreamTimeout, consume)
 }
 
 // validPackName reports whether name is a pack's base name and nothing else: it

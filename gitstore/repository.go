@@ -18,6 +18,7 @@ import (
 	"github.com/go-git/go-git/v5/plumbing/format/packfile"
 	"github.com/go-git/go-git/v5/plumbing/storer"
 	gitStorage "github.com/go-git/go-git/v5/storage"
+	"golang.org/x/sync/singleflight"
 
 	"github.com/e6qu/bleephub/gitstore/objstore"
 )
@@ -52,6 +53,8 @@ type repository struct {
 	// objectCache holds recently decoded objects, delta bases among them. It
 	// locks for itself, and what it hands out is shared read-only.
 	objectCache cache.Object
+	// Parallel fetches share public object decoding on a cold replica.
+	objectReads singleflight.Group
 
 	// compacting keeps this process to one compaction of the repository at a
 	// time. Between replicas nothing does, and nothing needs to: see compact.go.
@@ -303,10 +306,7 @@ func (r *repository) encodedObject(quarantine *quarantine, kind plumbing.ObjectT
 	}
 	if !cached {
 		var err error
-		object, err = lookup(r, quarantine, hash, false,
-			func(handle *packHandle, offset int64) (plumbing.EncodedObject, error) {
-				return handle.object(hash, offset)
-			})
+		object, err = r.readPackedObject(quarantine, hash)
 		if err != nil {
 			return nil, err
 		}
@@ -315,6 +315,28 @@ func (r *repository) encodedObject(quarantine *quarantine, kind plumbing.ObjectT
 		return nil, plumbing.ErrObjectNotFound
 	}
 	return object, nil
+}
+
+func (r *repository) readPackedObject(quarantine *quarantine, hash plumbing.Hash) (plumbing.EncodedObject, error) { //nolint:ireturn
+	read := func() (plumbing.EncodedObject, error) {
+		return lookup(r, quarantine, hash, false,
+			func(handle *packHandle, offset int64) (plumbing.EncodedObject, error) {
+				return handle.object(hash, offset)
+			})
+	}
+	if quarantine != noQuarantine {
+		return read()
+	}
+	result, err, _ := r.objectReads.Do(string(hash[:]), func() (any, error) {
+		if object, held := r.objectCache.Get(hash); held {
+			return object, nil
+		}
+		return read()
+	})
+	if err != nil {
+		return nil, err
+	}
+	return result.(plumbing.EncodedObject), nil
 }
 
 // HasEncodedObject answers a fetch negotiation's question — do you have this? —

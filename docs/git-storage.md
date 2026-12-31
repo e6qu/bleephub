@@ -179,8 +179,11 @@ nothing is arbitrated by a lock.
 - **Per-call decoding over shared indexes** (`repository.go`, `packreader.go`) —
   a whole packed object uses one scanner for its header and compressed bytes.
   Delta reads create a go-git decoder on demand. Calls share the parsed pack
-  indexes, extent cache, and a byte budget for decoded Git objects. Entries
-  stay scoped to the repository or push that decoded them.
+  indexes, extent cache, and a byte budget for decoded Git objects. Parallel
+  reads of the same public object on one repository handle share a decode.
+  Push quarantines keep their own decoded objects. A sidecar larger than both
+  cache tiers streams into the index decoder in one request. The footer is
+  checked before the index is shared.
 - **A shared extent cache** (`packcache.go`, `packreader.go`) — a pack is read
   with HTTP range requests in fixed extents, so resolving one object pulls a
   bounded window rather than a gigabyte pack. A pack's key is the hash of its
