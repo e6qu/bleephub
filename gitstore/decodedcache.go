@@ -17,26 +17,23 @@ const (
 
 // decodedCache is the store's shared budget for inflated Git objects.
 type decodedCache struct {
-	mu      sync.Mutex
-	limit   int64
-	bytes   int64
-	entries map[decodedKey]*list.Element
-	order   list.List
+	mu    sync.Mutex
+	limit int64
+	bytes int64
+	order list.List
 }
 
 // decodedScope belongs to one repository handle or one push quarantine.
 // Each namespace gets independent membership even when object IDs coincide.
 type decodedScope struct {
-	shared *decodedCache
-}
-
-type decodedKey struct {
-	scope *decodedScope
-	hash  plumbing.Hash
+	shared  *decodedCache
+	entries map[plumbing.Hash]*list.Element // guarded by shared.mu
+	closed  bool
 }
 
 type decodedEntry struct {
-	key    decodedKey
+	scope  *decodedScope
+	hash   plumbing.Hash
 	object plumbing.EncodedObject
 	bytes  int64
 }
@@ -55,21 +52,24 @@ func (s *decodedScope) Put(object plumbing.EncodedObject) {
 		return
 	}
 	size += decodedEntryBytes
-	key := decodedKey{scope: s, hash: object.Hash()}
+	hash := object.Hash()
 
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if entry := c.entries[key]; entry != nil {
+	if s.closed {
+		return
+	}
+	if entry := s.entries[hash]; entry != nil {
 		c.order.MoveToFront(entry)
 		return
 	}
-	if c.entries == nil {
-		c.entries = make(map[decodedKey]*list.Element)
+	if s.entries == nil {
+		s.entries = make(map[plumbing.Hash]*list.Element)
 	}
 	for c.bytes > c.limit-size {
 		c.remove(c.order.Back())
 	}
-	c.entries[key] = c.order.PushFront(decodedEntry{key: key, object: object, bytes: size})
+	s.entries[hash] = c.order.PushFront(decodedEntry{scope: s, hash: hash, object: object, bytes: size})
 	c.bytes += size
 }
 
@@ -77,7 +77,7 @@ func (s *decodedScope) Get(hash plumbing.Hash) (plumbing.EncodedObject, bool) { 
 	c := s.shared
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	entry := c.entries[decodedKey{scope: s, hash: hash}]
+	entry := s.entries[hash]
 	if entry == nil {
 		return nil, false
 	}
@@ -89,16 +89,44 @@ func (s *decodedScope) Clear() {
 	c := s.shared
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	for key, element := range c.entries {
-		if key.scope == s {
-			c.remove(element)
-		}
+	for _, element := range s.entries {
+		c.remove(element)
 	}
+	s.entries = nil
+}
+
+// finishDecoded ends a push scope. After a successful manifest commit,
+// transfer its entries to the repository without charging them twice or
+// changing their recency. A failed or aborted push discards its entries.
+func finishDecoded(source, destination cache.Object) {
+	s, ok := source.(*decodedScope)
+	if !ok {
+		return
+	}
+	target, _ := destination.(*decodedScope)
+	c := s.shared
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	s.closed = true
+	for hash, element := range s.entries {
+		if target == nil || target.entries[hash] != nil {
+			c.remove(element)
+			continue
+		}
+		entry := element.Value.(decodedEntry)
+		entry.scope = target
+		element.Value = entry
+		if target.entries == nil {
+			target.entries = make(map[plumbing.Hash]*list.Element)
+		}
+		target.entries[hash] = element
+	}
+	s.entries = nil
 }
 
 func (c *decodedCache) remove(element *list.Element) {
 	entry := element.Value.(decodedEntry)
-	delete(c.entries, entry.key)
+	delete(entry.scope.entries, entry.hash)
 	c.order.Remove(element)
 	c.bytes -= entry.bytes
 }

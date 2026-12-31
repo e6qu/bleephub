@@ -206,7 +206,6 @@ func find[T any](r *repository, quarantine *quarantine, state *repoState, hash p
 
 // packHandle is a decoder over one pack for the length of one call.
 type packHandle struct {
-	pack    *storedPack
 	file    *packFile
 	index   *idxfile.MemoryIndex
 	decoded cache.Object
@@ -219,7 +218,7 @@ type packHandle struct {
 // is why object reads large objects for themselves: see streamedObject.
 func openPack(pack *storedPack, index *idxfile.MemoryIndex, decoded cache.Object) *packHandle {
 	file := newPackFile(pack.pack, pack.name+".pack")
-	return &packHandle{pack: pack, file: file, index: index, decoded: decoded}
+	return &packHandle{file: file, index: index, decoded: decoded}
 }
 
 func (h *packHandle) packfile() *packfile.Packfile {
@@ -256,7 +255,7 @@ func (h *packHandle) object(hash plumbing.Hash, offset int64) (plumbing.EncodedO
 		return nil, fmt.Errorf("read object %s: %w", hash, plumbing.ErrInvalidType)
 	}
 	if header.Length > streamedObjectBytes {
-		return &streamedObject{pack: h.pack, offset: offset, hash: hash, kind: header.Type, size: header.Length}, nil
+		return &streamedObject{extents: h.file.extents, name: h.file.Name(), offset: offset, hash: hash, kind: header.Type, size: header.Length}, nil
 	}
 	// Continue through the same scanner. It bounds inflation by the length
 	// in the header and already holds the start of the compressed data.
@@ -293,10 +292,10 @@ func (h *packHandle) failure(err error) error {
 // EncodedObject reads one object: from the cache, else from what is pending,
 // else from the pack that holds it.
 func (r *repository) EncodedObject(kind plumbing.ObjectType, hash plumbing.Hash) (plumbing.EncodedObject, error) { //nolint:ireturn
-	return r.encodedObject(noQuarantine, kind, hash)
+	return r.encodedObject(noQuarantine, kind, hash, false)
 }
 
-func (r *repository) encodedObject(quarantine *quarantine, kind plumbing.ObjectType, hash plumbing.Hash) (plumbing.EncodedObject, error) { //nolint:ireturn
+func (r *repository) encodedObject(quarantine *quarantine, kind plumbing.ObjectType, hash plumbing.Hash, readAhead bool) (plumbing.EncodedObject, error) { //nolint:ireturn
 	object, cached := r.objectCache.Get(hash)
 	if !cached {
 		object, cached = quarantine.cache.Get(hash)
@@ -306,7 +305,7 @@ func (r *repository) encodedObject(quarantine *quarantine, kind plumbing.ObjectT
 	}
 	if !cached {
 		var err error
-		object, err = r.readPackedObject(quarantine, hash)
+		object, err = r.readPackedObject(quarantine, hash, readAhead)
 		if err != nil {
 			return nil, err
 		}
@@ -317,17 +316,25 @@ func (r *repository) encodedObject(quarantine *quarantine, kind plumbing.ObjectT
 	return object, nil
 }
 
-func (r *repository) readPackedObject(quarantine *quarantine, hash plumbing.Hash) (plumbing.EncodedObject, error) { //nolint:ireturn
+func (r *repository) readPackedObject(quarantine *quarantine, hash plumbing.Hash, readAhead bool) (plumbing.EncodedObject, error) { //nolint:ireturn
 	read := func() (plumbing.EncodedObject, error) {
 		return lookup(r, quarantine, hash, false,
 			func(handle *packHandle, offset int64) (plumbing.EncodedObject, error) {
+				if !readAhead {
+					handle.file.extents.lastDemand = nil
+				}
 				return handle.object(hash, offset)
 			})
 	}
 	if quarantine != noQuarantine {
 		return read()
 	}
-	result, err, _ := r.objectReads.Do(string(hash[:]), func() (any, error) {
+	key := string(hash[:])
+	if readAhead {
+		// A streamed object inherits the range policy of its reader.
+		key += "+"
+	}
+	result, err, _ := r.objectReads.Do(key, func() (any, error) {
 		if object, held := r.objectCache.Get(hash); held {
 			return object, nil
 		}
@@ -361,10 +368,10 @@ func (r *repository) hasEncodedObject(quarantine *quarantine, hash plumbing.Hash
 // EncodedObjectSize reports an object's inflated size. From a pack it reads the
 // object's header, and for a delta the head of the delta, not the object.
 func (r *repository) EncodedObjectSize(hash plumbing.Hash) (int64, error) {
-	return r.encodedObjectSize(noQuarantine, hash)
+	return r.encodedObjectSize(noQuarantine, hash, false)
 }
 
-func (r *repository) encodedObjectSize(quarantine *quarantine, hash plumbing.Hash) (int64, error) {
+func (r *repository) encodedObjectSize(quarantine *quarantine, hash plumbing.Hash, readAhead bool) (int64, error) {
 	if object, cached := r.objectCache.Get(hash); cached {
 		return object.Size(), nil
 	}
@@ -373,6 +380,9 @@ func (r *repository) encodedObjectSize(quarantine *quarantine, hash plumbing.Has
 	}
 	return lookup(r, quarantine, hash, false,
 		func(handle *packHandle, offset int64) (int64, error) {
+			if !readAhead {
+				handle.file.extents.lastDemand = nil
+			}
 			return handle.packfile().GetSizeByOffset(offset)
 		})
 }

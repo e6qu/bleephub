@@ -20,6 +20,7 @@ instances contain the same Git pack bytes.
 | [CopyGeneration](CopyGeneration.tla) | An all-present object copy confirms coverage in its destination generation. | `repository.CopyObjectsFrom` revalidates the destination before testing coverage. [Replacement regression](../copy_test.go) |
 | [FilterIntegrity](FilterIntegrity.tla) | A cold membership probe agrees with the exact index even when its filter is damaged or comes from an older writer. | `storedPack.find` calls `loadFilter` and falls back to the exact index when `decodePackFilter` rejects the bytes. [Bucket regression](../objectindex_test.go) |
 | [PackIngest](PackIngest.tla) | Publication requires both the checksum at the declared object boundary and successful spool writes. | `readPackLayout` checks the entry boundary and the end of the stream. `packIngest.Close` rejects a failed write before invoking the publisher. [Ingest regressions](../ingest_test.go) |
+| [PushCache](PushCache.tla) | A decoded object reaches the public cache or an ended push view only after its pack becomes live. | `pushTransaction.Commit`, `Abort`, `view`, and `finishDecoded`. [Committed and refused pushes](../manifest_test.go) · [Abort and late decode](../decodedcache_test.go) |
 | [OptionalRepositoryMove](OptionalRepositoryMove.tla) | An acknowledged first wiki write reaches the destination even when creation races an initially missing source. | `Store.PrepareOptionalRename` and the competing conditional creation in `OpenOrInitRepository`. [Wiki and submodule move regressions](../rename_recovery_test.go) |
 | [StorageRecovery](StorageRecovery.tla) | An accepted manifest write keeps its pack and sidecar when a response is lost and a retry is refused. A partially reclaimed pack retains the retirement record necessary to resume cleanup. | `committer.swap`, `repository.Compact`, `repository.sweep`, and [the Go recovery test](../recovery_test.go). |
 | [StorageSafety](StorageSafety.lean) | The executable replay accepts a trace only when every prefix retains all artifacts required by the manifest. Publication and physical existence advance independently, so the checker represents and rejects a bad delete. | [The Go recovery test](../recovery_test.go) supplies the raw manifest from the actual successful bucket PUT. A fresh replica reads Git objects and resolves a folded reference after both injected failures. |
@@ -52,6 +53,8 @@ replaces it.
 The filter control accepts an unchecked negative after the stored filter changes.
 The ingest controls allow a trailer beyond the declared objects or discard a
 reported spool-write failure before publication.
+The push-cache controls promote a refused entry or keep the closed transaction's
+private lookup available.
 
 ## Assumptions and limits
 
@@ -121,6 +124,13 @@ reported spool-write failure before publication.
   boundary. The model omits hash arithmetic and models publication after
   validation. `PackLifecycle` and `StorageRecovery` check subsequent bucket
   and manifest updates.
+  The push-cache model follows one new object and one transaction. A successful
+  acknowledgement implies the manifest made the pack live, as modeled by the
+  publication checks. An unconfirmed write can have either bucket outcome.
+  The cache starts empty and its mutation is independent of the manifest
+  write. The model omits eviction, subsequent repository deletion, and reads
+  that started while the transaction was open. The Go regression checks that
+  a late decoder cannot refill a closed scope.
   The pack model has two keys, two workers, and two epoch increments.
   The snapshot model has one writer and bounded sequences. Rename bounds
   manifest versions and distinguishes cutover from rollback cleanup. The

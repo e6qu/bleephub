@@ -505,10 +505,12 @@ jobs:
             -files 6000 -file-lines 400 -commits 24 -pushes 4 -changes 12 \
             -runs 1 -parallel 2 -json "$RUNNER_TEMP/large-git.json"
           # Keep the fixture big enough to exceed the cache and multipart limits.
+          # The cold clone took 40 ranged GETs before read-ahead and 22 with it.
+          # Allow some headroom while guarding the request savings.
           jq -e '
             .initial_pack_bytes >= (16 * 1024 * 1024)
             and any(.results[]; .scenario == "push-initial" and .s3.Multipart > 0 and .s3.BytesDown < (16 * 1024 * 1024))
-            and any(.results[]; .scenario == "clone-cold" and .pack_bytes >= (16 * 1024 * 1024))
+            and any(.results[]; .scenario == "clone-cold" and .pack_bytes >= (16 * 1024 * 1024) and .s3.GetRanged <= 28)
           ' "$RUNNER_TEMP/large-git.json"
 
   images:

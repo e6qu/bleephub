@@ -41,6 +41,36 @@ func TestSmallMemoryOnlyPackCacheKeepsNonadjacentRanges(t *testing.T) {
 	}
 }
 
+func TestObjectReadAheadIsScopedToTheFetchView(t *testing.T) {
+	fake := newFakeS3(t)
+	fake.opts.CacheBytes, fake.opts.MemoryCacheBytes, fake.opts.ChunkBytes = -1, 1024, 256
+	fake.opts.DecodedCacheBytes = -1
+	writer := testPackedStorage(t, fake)
+	hashes := seedObjects(t, writer, 16)
+	reader := testPackedStorage(t, fake)
+	state, err := reader.manifests.held()
+	if err != nil || len(state.packs) != 1 || state.packs[0].pack.lastDemand == nil {
+		t.Fatalf("expected one pack eligible for read-ahead: %v", err)
+	}
+	lastDemand := state.packs[0].pack.lastDemand
+	if _, err := reader.EncodedObject(plumbing.AnyObject, hashes[0]); err != nil {
+		t.Fatal(err)
+	}
+	if lastDemand.Load() != 0 {
+		t.Fatal("a point lookup advanced the fetch's read-ahead cursor")
+	}
+	fetch := WithPackReadAhead(reader)
+	if _, err := fetch.EncodedObject(plumbing.AnyObject, hashes[0]); err != nil {
+		t.Fatal(err)
+	}
+	if lastDemand.Load() == 0 {
+		t.Fatal("the fetch view did not enable pack read-ahead")
+	}
+	if _, ok := fetch.(PackSource); !ok {
+		t.Fatal("the fetch view dropped stored-pack reuse support")
+	}
+}
+
 func TestMemoryOnlyPackReadsCoalesceAdjacentExtents(t *testing.T) {
 	const chunk = 256
 	for _, direction := range []int{1, -1} {

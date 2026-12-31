@@ -34,6 +34,7 @@ type PushTransactor interface {
 // and, as well, the objects of the pack written through its PackfileWriter,
 // which nothing else can see until Commit. Its reference methods are the
 // repository's own and commit at once; a push moves references with Commit.
+// After Commit or Abort, object lookups see only the live repository.
 type PushTransaction interface {
 	gitStorage.Storer
 	storer.PackfileWriter
@@ -57,6 +58,8 @@ var ErrPushAborted = errors.New("gitstore: another reference update of the atomi
 // errPushRefused is how a push's mutation tells the committer that it applied
 // nothing; Commit reports the refusals themselves.
 var errPushRefused = errors.New("gitstore: no reference update of the push was accepted")
+
+var errPushEnded = errors.New("gitstore: the push transaction has ended")
 
 // quarantine is the packs of a push that no manifest names yet, and the objects
 // decoded out of them so far. Those are kept apart from the repository's own
@@ -87,7 +90,7 @@ type quarantineView struct {
 }
 
 func (v *quarantineView) EncodedObject(kind plumbing.ObjectType, hash plumbing.Hash) (plumbing.EncodedObject, error) { //nolint:ireturn
-	return v.encodedObject(v.quarantine, kind, hash)
+	return v.encodedObject(v.quarantine, kind, hash, false)
 }
 
 func (v *quarantineView) HasEncodedObject(hash plumbing.Hash) error {
@@ -95,7 +98,7 @@ func (v *quarantineView) HasEncodedObject(hash plumbing.Hash) error {
 }
 
 func (v *quarantineView) EncodedObjectSize(hash plumbing.Hash) (int64, error) {
-	return v.encodedObjectSize(v.quarantine, hash)
+	return v.encodedObjectSize(v.quarantine, hash, false)
 }
 
 type pushTransaction struct {
@@ -138,6 +141,9 @@ func RetainPushStaging(push PushTransaction) func() {
 func (t *pushTransaction) view() *quarantineView {
 	t.mu.Lock()
 	defer t.mu.Unlock()
+	if t.ended {
+		return &quarantineView{repository: t.repository, quarantine: noQuarantine}
+	}
 	packs := make([]*storedPack, 0, len(t.uploaded))
 	for _, uploaded := range t.uploaded {
 		packs = append(packs, uploaded.stored)
@@ -159,12 +165,16 @@ func (t *pushTransaction) EncodedObjectSize(hash plumbing.Hash) (int64, error) {
 
 // PackfileWriter receives the push's pack and uploads it into quarantine.
 func (t *pushTransaction) PackfileWriter() (io.WriteCloser, error) {
-	return t.newPackIngest(t.view(), true, func(uploaded *uploadedPack, ingest *packIngest) error {
+	view := t.view()
+	if view.quarantine == noQuarantine {
+		return nil, errPushEnded
+	}
+	return t.newPackIngest(view, true, func(uploaded *uploadedPack, ingest *packIngest) error {
 		t.mu.Lock()
 		defer t.mu.Unlock()
 		if t.ended {
 			t.manifests.withdraw(uploaded.stored.name)
-			return errors.New("gitstore: the push transaction has ended")
+			return errPushEnded
 		}
 		uploaded.built = ingest.built
 		ingest.spool = nil
@@ -178,11 +188,12 @@ func (t *pushTransaction) end() ([]*uploadedPack, error) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	if t.ended {
-		return nil, errors.New("gitstore: the push transaction has ended")
+		return nil, errPushEnded
 	}
+	uploaded := t.uploaded
 	t.ended = true
 	t.releaseStagingLocked()
-	return t.uploaded, nil
+	return uploaded, nil
 }
 
 func (t *pushTransaction) releaseStagingLocked() {
@@ -195,6 +206,7 @@ func (t *pushTransaction) releaseStagingLocked() {
 			pack.built.cleanup()
 		}
 	}
+	t.uploaded = nil
 }
 
 func (t *pushTransaction) withdraw(uploaded []*uploadedPack) {
@@ -212,6 +224,8 @@ func (t *pushTransaction) Commit(updates []ReferenceUpdate, atomic bool) ([]erro
 		return nil, err
 	}
 	defer t.withdraw(uploaded)
+	var publishedCache cache.Object
+	defer func() { finishDecoded(t.decoded, publishedCache) }()
 	results := make([]error, len(updates))
 	state, err := t.commits.commit(func(d *draft) error {
 		applied, refused := 0, 0
@@ -243,6 +257,7 @@ func (t *pushTransaction) Commit(updates []ReferenceUpdate, atomic bool) ([]erro
 	if err != nil {
 		return nil, err
 	}
+	publishedCache = t.objectCache
 	if len(uploaded) > 0 {
 		t.notePackWritten(len(state.packs))
 	}
@@ -254,5 +269,6 @@ func (t *pushTransaction) Abort() {
 	if err != nil {
 		return
 	}
+	finishDecoded(t.decoded, nil)
 	t.withdraw(uploaded)
 }

@@ -16,7 +16,28 @@ import (
 	"github.com/e6qu/bleephub/gitstore/objstore"
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/format/idxfile"
+	"github.com/go-git/go-git/v5/plumbing/storer"
 )
+
+// WithPackReadAhead enables bounded read-ahead for a fetch's object walk.
+// The returned view keeps the repository's existing storage capabilities and
+// shares its caches. Other object lookups read only demanded extents.
+func WithPackReadAhead(stor storer.Storer) storer.Storer { //nolint:ireturn
+	if repo, ok := stor.(*repository); ok && repo.shared.opts.packReadAhead() {
+		return fetchPackSource{repository: repo}
+	}
+	return stor
+}
+
+type fetchPackSource struct{ *repository }
+
+func (s fetchPackSource) EncodedObject(kind plumbing.ObjectType, hash plumbing.Hash) (plumbing.EncodedObject, error) { //nolint:ireturn
+	return s.encodedObject(noQuarantine, kind, hash, true)
+}
+
+func (s fetchPackSource) EncodedObjectSize(hash plumbing.Hash) (int64, error) {
+	return s.encodedObjectSize(noQuarantine, hash, true)
+}
 
 // PackSource is a repository whose stored packs can be read as they stand. A
 // server answers a clone far more cheaply by copying the bytes of a stored pack

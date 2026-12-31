@@ -19,6 +19,8 @@ import (
 	"github.com/go-git/go-git/v5/plumbing/protocol/packp/capability"
 	"github.com/go-git/go-git/v5/plumbing/protocol/packp/sideband"
 	"github.com/go-git/go-git/v5/plumbing/storer"
+
+	"github.com/e6qu/bleephub/gitstore"
 )
 
 // Server side of git-upload-pack: ref advertisement, want/have/deepen
@@ -440,6 +442,7 @@ func serveGitUploadPack(ctx context.Context, stor storer.Storer, in *bufio.Reade
 		return result, err
 	}
 
+	stor = gitstore.WithPackReadAhead(stor)
 	boundary, err := gitFetchBoundaryFor(stor, request)
 	if err != nil {
 		var refusal *gitClientRefusal

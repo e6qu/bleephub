@@ -53,3 +53,29 @@ func TestDecodedCacheLimitsAllRepositoryHandlesTogether(t *testing.T) {
 		t.Fatal("the evicted object could not be decoded again")
 	}
 }
+
+func TestAbortedPushDiscardsDecodedObjectsAndRefusesAnotherPack(t *testing.T) {
+	fake := newFakeS3(t)
+	stor := testPackedStorage(t, fake)
+	pack, hashes := pushPack(t, 3)
+	push := pushThrough(t, stor, pack)
+	t.Cleanup(push.Abort)
+	tip := hashes[len(hashes)-1]
+	object, err := push.EncodedObject(plumbing.CommitObject, tip)
+	if err != nil {
+		t.Fatal(err)
+	}
+	scope := push.(*pushTransaction).decoded
+	push.Abort()
+	// A decoder that acquired the quarantine before abort may finish late.
+	scope.Put(object)
+	if _, held := scope.Get(tip); held {
+		t.Fatal("an ended quarantine admitted a late decoded object")
+	}
+	if err := push.HasEncodedObject(tip); !errors.Is(err, plumbing.ErrObjectNotFound) {
+		t.Fatalf("the aborted transaction can still see the pushed object: %v", err)
+	}
+	if _, err := push.PackfileWriter(); !errors.Is(err, errPushEnded) {
+		t.Fatalf("the aborted transaction accepted another pack: %v", err)
+	}
+}

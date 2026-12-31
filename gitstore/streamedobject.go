@@ -27,11 +27,12 @@ const streamedObjectBytes = 8 << 20
 // A large object stored as a delta is still rebuilt in memory, as it is by
 // every git implementation: applying a delta needs its base to hand.
 type streamedObject struct {
-	pack   *storedPack
-	offset int64
-	hash   plumbing.Hash
-	kind   plumbing.ObjectType
-	size   int64
+	extents packExtents
+	name    string
+	offset  int64
+	hash    plumbing.Hash
+	kind    plumbing.ObjectType
+	size    int64
 }
 
 var _ plumbing.EncodedObject = (*streamedObject)(nil)
@@ -51,7 +52,7 @@ func (o *streamedObject) Writer() (io.WriteCloser, error) {
 
 // Reader inflates the object from the pack as it is read.
 func (o *streamedObject) Reader() (io.ReadCloser, error) {
-	file := newPackFile(o.pack.pack, o.pack.name+".pack")
+	file := newPackFile(o.extents, o.name)
 	scanner := packfile.NewScanner(file)
 	header, err := scanner.SeekObjectHeader(o.offset)
 	if err != nil {
