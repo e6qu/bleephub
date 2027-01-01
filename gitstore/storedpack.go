@@ -2,6 +2,7 @@ package gitstore
 
 import (
 	"bytes"
+	"context"
 	"encoding/binary"
 	"errors"
 	"fmt"
@@ -270,12 +271,15 @@ type objectsListing struct {
 }
 
 // listObjects walks the repository's objects/ once.
-func (r *repository) listObjects() (*objectsListing, error) {
+func (r *repository) listObjects(ctx context.Context) (*objectsListing, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	prefix := r.prefix + "objects/"
 	packPrefix := prefix + "pack/"
 	snapshotPrefix := r.prefix + refSnapshotDirectory
 	listing := &objectsListing{packDirectory: map[string]listedObject{}, refSnapshots: map[string]listedObject{}}
-	err := r.shared.list(r.shared.baseContext(), prefix, func(entry objstore.Entry) {
+	err := r.shared.list(ctx, prefix, func(entry objstore.Entry) {
 		if name, inPackDirectory := strings.CutPrefix(entry.Key, packPrefix); inPackDirectory {
 			listing.packDirectory[name] = listedObject{modified: entry.ModTime}
 			return
@@ -286,6 +290,9 @@ func (r *repository) listObjects() (*objectsListing, error) {
 	})
 	if err != nil {
 		return nil, fmt.Errorf("list objects of %s: %w", r.name, err)
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
 	}
 	return listing, nil
 }

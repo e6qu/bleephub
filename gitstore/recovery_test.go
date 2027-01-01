@@ -104,13 +104,23 @@ func (b *recoveryBucket) Delete(ctx context.Context, key string) error {
 }
 
 func (b *recoveryBucket) DeleteMany(ctx context.Context, keys []string) error {
-	if err := b.Bucket.DeleteMany(ctx, keys); err != nil {
+	successful := make([]string, 0, len(keys))
+	var partial error
+	for _, key := range keys {
+		if key == b.failDelete {
+			b.failDelete = ""
+			partial = errInterruptedDelete
+		} else {
+			successful = append(successful, key)
+		}
+	}
+	if err := b.Bucket.DeleteMany(ctx, successful); err != nil {
 		return err
 	}
-	for _, key := range keys {
+	for _, key := range successful {
 		b.record("delete", key, nil)
 	}
-	return nil
+	return partial
 }
 
 func TestStorageRecoveryTrace(t *testing.T) {
@@ -180,8 +190,12 @@ func TestStorageRecoveryTrace(t *testing.T) {
 	}
 
 	reader = replica()
+	beforeRecovery := fake.Snapshot()
 	if _, err := reader.Compact(t.Context()); err != nil {
 		t.Fatalf("retry interrupted cleanup from a new replica: %v", err)
+	}
+	if spent := fake.Snapshot().Sub(beforeRecovery); spent.Delete != 2 {
+		t.Fatalf("reclaiming %d retired packs used %d delete requests, want one batch per artifact type", len(committed.Retired), spent.Delete)
 	}
 	if len(storedManifest(t, fake).Retired) != 0 {
 		t.Fatal("recovered sweep did not clear the retirement records")
