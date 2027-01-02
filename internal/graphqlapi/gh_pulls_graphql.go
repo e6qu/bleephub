@@ -1822,9 +1822,9 @@ func (s *Resolver) addPullRequestFieldsToSchema(userType, issueType, milestoneTy
 			}
 
 			// expectedHeadOid (--match-head-commit): a moved or unresolvable head refuses rather than merge code nobody reviewed.
+			headSHA := s.prHeadSha(repo, pr)
 			if expected, ok := input["expectedHeadOid"].(string); ok && expected != "" {
-				head := s.prHeadSha(repo, pr)
-				if head == "" || !strings.EqualFold(head, expected) {
+				if !strings.EqualFold(headSHA, expected) {
 					//lint:ignore ST1005 GitHub GraphQL parity requires this exact upstream message.
 					return nil, fmt.Errorf("Head branch was modified. Review and try the merge again.")
 				}
@@ -1832,8 +1832,8 @@ func (s *Resolver) addPullRequestFieldsToSchema(userType, issueType, milestoneTy
 
 			// Evaluate required checks unconditionally, not only via canMergePullRequest (which sits behind branch protection's
 			// admin bypass) — else an admin could merge through GraphQL a red PR that REST refuses.
-			if headSha := s.prHeadSha(repo, pr); headSha != "" {
-				if missing := s.missingRequiredChecks(repo, pr.BaseRefName, headSha); len(missing) > 0 {
+			if headSHA != "" {
+				if missing := s.missingRequiredChecks(repo, pr.BaseRefName, headSHA); len(missing) > 0 {
 					//lint:ignore ST1005 GitHub GraphQL parity requires this exact upstream message.
 					return nil, fmt.Errorf("Required status check %q is expected.", missing[0])
 				}
@@ -1857,7 +1857,7 @@ func (s *Resolver) addPullRequestFieldsToSchema(userType, issueType, milestoneTy
 			if v, ok := input["authorEmail"].(string); ok && v != "" {
 				merger.Email = v
 			}
-			if _, errMsg := s.completePullRequestMerge(repo, pr, &merger, method, commitHeadline, commitBody, s.prHeadSha(repo, pr)); errMsg != "" {
+			if _, errMsg := s.completePullRequestMerge(repo, pr, &merger, method, commitHeadline, commitBody, headSHA); errMsg != "" {
 				return nil, fmt.Errorf("%s", errMsg)
 			}
 

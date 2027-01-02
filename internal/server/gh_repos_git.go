@@ -313,20 +313,13 @@ func flushGitObjects(w http.ResponseWriter, stor gitStorage.Storer) bool {
 	return true
 }
 
-func (s *Server) gitDataContext(w http.ResponseWriter, r *http.Request) (owner, repoName string, repo *store.Repo, stor gitStorage.Storer) {
-	owner = r.PathValue("owner")
-	repoName = r.PathValue("repo")
-	repo = s.store.GetRepo(owner, repoName)
-	if repo == nil {
+func (s *Server) gitDataWriteTarget(w http.ResponseWriter, r *http.Request) (*store.Repo, gitStorage.Storer) {
+	repo, stor := s.store.RepoWithGitStorage(r.PathValue("owner"), r.PathValue("repo"))
+	if repo == nil || stor == nil {
 		writeGHError(w, http.StatusNotFound, "Not Found")
-		return
+		return nil, nil
 	}
-	stor = s.store.GetGitStorage(owner, repoName)
-	if stor == nil {
-		writeGHError(w, http.StatusNotFound, "Not Found")
-		return
-	}
-	return
+	return repo, stor
 }
 
 // refuseOversizedBlob writes the refusal POST /git/blobs documents for
@@ -336,7 +329,7 @@ func refuseOversizedBlob(w http.ResponseWriter) {
 }
 
 func (s *Server) handleCreateBlob(w http.ResponseWriter, r *http.Request) {
-	_, _, repo, stor := s.gitDataContext(w, r)
+	repo, stor := s.gitDataWriteTarget(w, r)
 	if repo == nil {
 		return
 	}
@@ -405,7 +398,7 @@ func (s *Server) handleCreateBlob(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleCreateTree(w http.ResponseWriter, r *http.Request) {
-	_, _, repo, stor := s.gitDataContext(w, r)
+	repo, stor := s.gitDataWriteTarget(w, r)
 	if repo == nil {
 		return
 	}
@@ -670,7 +663,7 @@ func deleteTreePathAncestors(files map[string]object.TreeEntry, target string) {
 }
 
 func (s *Server) handleCreateCommit(w http.ResponseWriter, r *http.Request) {
-	_, _, repo, stor := s.gitDataContext(w, r)
+	repo, stor := s.gitDataWriteTarget(w, r)
 	if repo == nil {
 		return
 	}
@@ -768,7 +761,7 @@ func (s *Server) handleGetCommit(w http.ResponseWriter, r *http.Request, repo *s
 }
 
 func (s *Server) handleCreateTag(w http.ResponseWriter, r *http.Request) {
-	_, _, repo, stor := s.gitDataContext(w, r)
+	repo, stor := s.gitDataWriteTarget(w, r)
 	if repo == nil {
 		return
 	}
@@ -865,7 +858,7 @@ func buildRefLifecyclePayload(repo *store.Repo, fullRef plumbing.ReferenceName, 
 }
 
 func (s *Server) handleCreateRef(w http.ResponseWriter, r *http.Request) {
-	_, _, repo, stor := s.gitDataContext(w, r)
+	repo, stor := s.gitDataWriteTarget(w, r)
 	if repo == nil {
 		return
 	}
@@ -900,7 +893,7 @@ func (s *Server) handleCreateRef(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleUpdateRef(w http.ResponseWriter, r *http.Request) {
-	_, _, repo, stor := s.gitDataContext(w, r)
+	repo, stor := s.gitDataWriteTarget(w, r)
 	if repo == nil {
 		return
 	}

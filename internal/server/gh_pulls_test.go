@@ -467,6 +467,9 @@ func TestCompletePullRequestMergeRefusesChangedHead(t *testing.T) {
 	if _, errMsg := s.completePullRequestMerge(repo, pr, admin, "merge", "", "", strings.Repeat("0", 40)); !strings.Contains(errMsg, "Head branch was modified") {
 		t.Fatalf("stale expected head: errMsg = %q, want a head-modified refusal", errMsg)
 	}
+	if _, errMsg := s.completePullRequestMerge(repo, pr, admin, "merge", "", "", ""); errMsg == "" {
+		t.Fatal("an unverified head was merged")
+	}
 	// The head SHA that actually passed the checks merges.
 	head := s.prHeadSha(repo, pr)
 	if _, errMsg := s.completePullRequestMerge(repo, pr, admin, "merge", "", "", head); errMsg != "" {

@@ -283,15 +283,7 @@ func PullRequestGitStorage(st *Store, repo *Repo, pr *PullRequest) (gitStorage.S
 	if repo == nil || pr == nil {
 		return nil, ""
 	}
-	headRepo := PullRequestHeadRepo(st, pr)
-	if headRepo == nil {
-		return nil, ""
-	}
-	owner, name, ok := SplitRepoFullName(headRepo.FullName)
-	if !ok {
-		return nil, ""
-	}
-	return st.GetGitStorage(owner, name), headRepo.FullName
+	return st.GitStorageForRepoID(PullRequestHeadRepoID(pr))
 }
 
 // PullRequestHeadSHA is the PR's head commit: the branch's current commit while
