@@ -159,11 +159,13 @@ func CommitsBetween(stor gitStorage.Storer, base, head plumbing.Hash) ([]*object
 // PullRequestCommitObjectsFromStorage lists the PR's commits (oldest first):
 // those reachable from head but not from the merge base with the base branch.
 func PullRequestCommitObjectsFromStorage(stor gitStorage.Storer, pr *PullRequest) ([]*object.Commit, error) {
-	headHash, err := ResolveGitRef(stor, pr.HeadRefName)
-	if err != nil {
+	headSHA := PullRequestHeadSHA(stor, pr)
+	if headSHA == "" {
 		return nil, nil
 	}
+	headHash := plumbing.NewHash(headSHA)
 	var baseHash plumbing.Hash
+	var err error
 	if pr.BaseSHA != "" {
 		baseHash = plumbing.NewHash(pr.BaseSHA)
 	} else {
@@ -292,17 +294,26 @@ func PullRequestGitStorage(st *Store, repo *Repo, pr *PullRequest) (gitStorage.S
 	return st.GetGitStorage(owner, name), headRepo.FullName
 }
 
-// PullRequestHeadSHALocked resolves the PR head branch's current commit SHA;
-// the caller holds st.Mu.
+// PullRequestHeadSHA is the PR's head commit: the branch's current commit while
+// the PR is open, the commit it was closed or merged at afterwards.
+func PullRequestHeadSHA(headStor gitStorage.Storer, pr *PullRequest) string {
+	if pr.State != "OPEN" && pr.HeadSHA != "" {
+		return pr.HeadSHA
+	}
+	return ResolveBranchSha(headStor, pr.HeadRefName)
+}
+
+// PullRequestHeadSHALocked is PullRequestHeadSHA with the head storage looked
+// up; the caller holds st.Mu.
 func PullRequestHeadSHALocked(pr *PullRequest, st *Store) string {
 	if pr == nil {
 		return ""
 	}
-	repo := PullRequestHeadRepoLocked(st, pr)
-	if repo == nil {
-		return ""
+	var headStor gitStorage.Storer
+	if repo := PullRequestHeadRepoLocked(st, pr); repo != nil {
+		headStor = st.GitStorages[repo.FullName]
 	}
-	return ResolveBranchSha(st.GitStorages[repo.FullName], pr.HeadRefName)
+	return PullRequestHeadSHA(headStor, pr)
 }
 
 // PRReviewThreadNodeID renders the GraphQL node id of a PR review thread. Node-ID

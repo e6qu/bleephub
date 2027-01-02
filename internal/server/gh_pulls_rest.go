@@ -738,6 +738,7 @@ func (s *Server) completePullRequestMerge(repo *store.Repo, pr *store.PullReques
 		p.ClosedAt = &now
 		p.MergedByID = user.ID
 		p.MergeCommitSHA = mergeSha
+		p.HeadSHA = headHash.String()
 	})
 	// A merged PR's timeline carries a merged event followed by a closed event.
 	s.store.RecordPullRequestEvent(repo.ID, pr.ID, user.ID, "merged", mergeSha, 0)
@@ -1751,7 +1752,7 @@ func pullRequestSimpleJSON(pr *store.PullRequest, st *store.Store, baseURL, repo
 
 	st.Mu.RUnlock()
 
-	headSHA := store.ResolveBranchSha(headStor, pr.HeadRefName)
+	headSHA := store.PullRequestHeadSHA(headStor, pr)
 	baseSHA := pr.BaseSHA
 
 	var milestoneJSON interface{}
@@ -2097,11 +2098,13 @@ func pullRequestDiffSource(st *store.Store, repo *store.Repo, pr *store.PullRequ
 	if stor == nil {
 		return nil, nil
 	}
-	headHash, err := store.ResolveGitRef(stor, pr.HeadRefName)
-	if err != nil {
+	headSHA := store.PullRequestHeadSHA(stor, pr)
+	if headSHA == "" {
 		return nil, nil
 	}
+	headHash := plumbing.NewHash(headSHA)
 	var baseHash plumbing.Hash
+	var err error
 	if pr.BaseSHA != "" {
 		baseHash = plumbing.NewHash(pr.BaseSHA)
 	} else if baseHash, err = store.ResolveGitRef(stor, pr.BaseRefName); err != nil {

@@ -36,6 +36,7 @@ type PullRequest struct {
 	HeadRepoID              int    // source repository; zero on legacy rows means RepoID
 	BaseRefName             string // target branch name
 	BaseSHA                 string // base branch commit at PR creation ("" when the repo had no git objects)
+	HeadSHA                 string // head commit when the PR was closed or merged ("" while open: the branch decides)
 	MergeCommitSHA          string // merge result commit ("" until merged, or when merged without git refs)
 	PotentialMergeCommitSHA string // test-merge of head into base for an open PR ("" if unmergeable/no git); reported to pull_request workflow runs (ACT-027)
 	MaintainerCanModify     bool
@@ -318,7 +319,16 @@ func (st *Store) UpdatePullRequest(id int, fn func(*PullRequest)) bool {
 	if !ok {
 		return false
 	}
+	wasOpen := pr.State == "OPEN"
 	fn(pr)
+	// The head branch may be deleted or reused once the PR is done with it, so
+	// pin its commit on the way out of OPEN and follow the branch again on reopen.
+	switch {
+	case pr.State == "OPEN":
+		pr.HeadSHA = ""
+	case wasOpen && pr.HeadSHA == "":
+		pr.HeadSHA = PullRequestHeadSHALocked(pr, st)
+	}
 	// Every state transition funnels through here, so retiring an armed auto-merge
 	// when the PR leaves OPEN needs no per-call-site bookkeeping.
 	if pr.State != "OPEN" {

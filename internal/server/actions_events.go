@@ -176,5 +176,5 @@ func (s *Server) evaluateChecksForMerge(repo *store.Repo, baseBranch, headSha st
 
 func (s *Server) prHeadSha(repo *store.Repo, pr *store.PullRequest) string {
 	stor, _ := store.PullRequestGitStorage(s.store, repo, pr)
-	return store.ResolveBranchSha(stor, pr.HeadRefName)
+	return store.PullRequestHeadSHA(stor, pr)
 }
