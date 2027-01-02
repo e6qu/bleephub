@@ -185,10 +185,38 @@ func (s *Server) handleGHUserByLogin(w http.ResponseWriter, r *http.Request) {
 	login := r.PathValue("username")
 	user := s.store.LookupUserByLogin(login)
 	if user == nil {
+		// Logins share one namespace: GitHub answers for an organization too, and
+		// gh reads `type` here to decide where `repo create OWNER/NAME` posts.
+		user = orgAsUser(s.store.GetOrg(login))
+	}
+	if user == nil {
 		writeGHError(w, http.StatusNotFound, "Not Found")
 		return
 	}
 	writeJSON(w, http.StatusOK, s.fullUserJSON(user, s.baseURL(r)))
+}
+
+// orgAsUser is the organization's public profile in the shape of a user account.
+func orgAsUser(org *store.Org) *store.User {
+	if org == nil {
+		return nil
+	}
+	return &store.User{
+		ID:              org.ID,
+		NodeID:          org.NodeID,
+		Login:           org.Login,
+		Name:            org.Name,
+		Email:           org.Email,
+		AvatarURL:       org.AvatarURL,
+		Type:            "Organization",
+		Bio:             org.Description,
+		Blog:            org.Blog,
+		Company:         org.Company,
+		Location:        org.Location,
+		TwitterUsername: org.TwitterUsername,
+		CreatedAt:       org.CreatedAt,
+		UpdatedAt:       org.UpdatedAt,
+	}
 }
 
 func (s *Server) handleGHRateLimit(w http.ResponseWriter, r *http.Request) {
