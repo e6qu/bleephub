@@ -43,6 +43,20 @@ func gitDataTestServer(t *testing.T) *Server {
 	return s
 }
 
+func TestGitDataWriteRequiresStorage(t *testing.T) {
+	s := gitDataTestServer(t)
+	admin := s.store.UsersByLogin["admin"]
+	repo := s.store.CreateRepo(admin, "gitdata-storage-missing", "", false)
+	s.store.Mu.Lock()
+	delete(s.store.GitStorages, repo.FullName)
+	s.store.Mu.Unlock()
+
+	w := doMiscReq(s, "POST", "/api/v3/repos/"+repo.FullName+"/git/blobs", `{"content":"hello"}`)
+	if w.Code != http.StatusNotFound {
+		t.Fatalf("create blob status = %d, want 404: %s", w.Code, w.Body.String())
+	}
+}
+
 func TestGitDataBlob(t *testing.T) {
 	s := gitDataTestServer(t)
 	admin := s.store.UsersByLogin["admin"]

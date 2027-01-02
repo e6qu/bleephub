@@ -32,12 +32,13 @@ type PullRequest struct {
 	State                   string // "OPEN", "CLOSED", "MERGED"
 	PlanningStatusID        int    `json:"planning_status_id,omitempty"`
 	IsDraft                 bool
-	HeadRefName             string // source branch name
-	HeadRepoID              int    // source repository; zero on legacy rows means RepoID
-	BaseRefName             string // target branch name
-	BaseSHA                 string // base branch commit at PR creation ("" when the repo had no git objects)
-	MergeCommitSHA          string // merge result commit ("" until merged, or when merged without git refs)
-	PotentialMergeCommitSHA string // test-merge of head into base for an open PR ("" if unmergeable/no git); reported to pull_request workflow runs (ACT-027)
+	HeadRefName             string  // source branch name
+	HeadRepoID              int     // source repository; zero on legacy rows means RepoID
+	BaseRefName             string  // target branch name
+	BaseSHA                 string  // base branch commit at PR creation ("" when the repo had no git objects)
+	HeadSHA                 *string // closed or merged head; nil for open or legacy rows, empty if the branch was absent
+	MergeCommitSHA          string  // merge result commit ("" until merged, or when merged without git refs)
+	PotentialMergeCommitSHA string  // test-merge of head into base for an open PR ("" if unmergeable/no git); reported to pull_request workflow runs (ACT-027)
 	MaintainerCanModify     bool
 	AuthorID                int
 	AssigneeIDs             []int
@@ -254,6 +255,10 @@ func clonePullRequest(pr *PullRequest) *PullRequest {
 		closed := *pr.ClosedAt
 		clone.ClosedAt = &closed
 	}
+	if pr.HeadSHA != nil {
+		head := *pr.HeadSHA
+		clone.HeadSHA = &head
+	}
 	if pr.MergedAt != nil {
 		merged := *pr.MergedAt
 		clone.MergedAt = &merged
@@ -319,8 +324,9 @@ func (st *Store) UpdatePullRequest(id int, fn func(*PullRequest)) bool {
 		return false
 	}
 	fn(pr)
-	// Every state transition funnels through here, so retiring an armed auto-merge
-	// when the PR leaves OPEN needs no per-call-site bookkeeping.
+	if pr.State == "OPEN" {
+		pr.HeadSHA = nil
+	}
 	if pr.State != "OPEN" {
 		pr.AutoMerge = nil
 	}

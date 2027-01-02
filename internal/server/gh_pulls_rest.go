@@ -459,6 +459,14 @@ func (s *Server) handleUpdatePullRequest(w http.ResponseWriter, r *http.Request)
 		}
 	}
 
+	var closedHead *string
+	if req["state"] == "closed" {
+		closedHead, err = s.store.PreparePullRequestClose(pr.ID)
+		if err != nil {
+			writeGHError(w, http.StatusInternalServerError, "Pull request head lookup failed")
+			return
+		}
+	}
 	priorState := pr.State
 	s.store.UpdatePullRequest(pr.ID, func(p *store.PullRequest) {
 		if v, ok := req["title"].(string); ok {
@@ -479,10 +487,11 @@ func (s *Server) handleUpdatePullRequest(w http.ResponseWriter, r *http.Request)
 		if v, ok := req["state"].(string); ok {
 			switch v {
 			case "closed":
-				if p.State == "OPEN" {
+				if p.State == "OPEN" && closedHead != nil {
 					p.State = "CLOSED"
 					now := time.Now()
 					p.ClosedAt = &now
+					p.HeadSHA = closedHead
 				}
 			case "open":
 				if p.State == "CLOSED" {
@@ -614,17 +623,16 @@ func (s *Server) handleMergePullRequest(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	// Merging against a stale head SHA is a 409.
-	if req.SHA != "" {
-		if head := s.prHeadSha(repo, pr); head != "" && head != req.SHA {
-			writeGHError(w, http.StatusConflict, "Head branch was modified. Review and try the merge again.")
-			return
-		}
+	headSHA := s.prHeadSha(repo, pr)
+	if req.SHA != "" && !strings.EqualFold(headSHA, req.SHA) {
+		writeGHError(w, http.StatusConflict, "Head branch was modified. Review and try the merge again.")
+		return
 	}
 
 	// Branch protection: required status checks must be green on the head
 	// commit before merge (405).
-	if headSha := s.prHeadSha(repo, pr); headSha != "" {
-		if st := s.evaluateChecksForMerge(repo, pr.BaseRefName, headSha); len(st.MissingRequired) > 0 {
+	if headSHA != "" {
+		if st := s.evaluateChecksForMerge(repo, pr.BaseRefName, headSHA); len(st.MissingRequired) > 0 {
 			writeGHError(w, http.StatusMethodNotAllowed,
 				fmt.Sprintf("Required status check %q is expected.", st.MissingRequired[0]))
 			return
@@ -640,7 +648,7 @@ func (s *Server) handleMergePullRequest(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	mergeSha, errMsg := s.completePullRequestMerge(repo, pr, user, req.MergeMethod, req.CommitTitle, req.CommitMessage, s.prHeadSha(repo, pr))
+	mergeSha, errMsg := s.completePullRequestMerge(repo, pr, user, req.MergeMethod, req.CommitTitle, req.CommitMessage, headSHA)
 	if errMsg != "" {
 		writeGHError(w, http.StatusMethodNotAllowed, errMsg)
 		return
@@ -661,10 +669,12 @@ func (s *Server) handleMergePullRequest(w http.ResponseWriter, r *http.Request) 
 // completePullRequestMerge materialises the merge in git storage (per method),
 // marks the PR merged, and records the merged and closed timeline events,
 // returning the merge commit SHA or a non-empty error message. expectedHead
-// binds the merge to exactly that commit, so a concurrent push cannot land an
-// unchecked commit on a protected base (check-then-merge TOCTOU); pass "" only
-// where no head guard applies.
+// binds the merge to exactly that commit. An empty expected head means the
+// branch could not be resolved during validation and the merge must fail.
 func (s *Server) completePullRequestMerge(repo *store.Repo, pr *store.PullRequest, user *store.User, method, commitTitle, commitMessage, expectedHead string) (string, string) {
+	if expectedHead == "" {
+		return "", "Pull Request is not mergeable"
+	}
 	owner, name, _ := store.SplitRepoFullName(repo.FullName)
 	stor := s.store.GetGitStorage(owner, name)
 	var mergeSha string
@@ -677,16 +687,16 @@ func (s *Server) completePullRequestMerge(repo *store.Repo, pr *store.PullReques
 	}
 	headHash, headErr := store.ResolveGitRef(headStor, pr.HeadRefName)
 	// Refuse if the head moved or can no longer be resolved since it was checked.
-	if expectedHead != "" && (headErr != nil || !strings.EqualFold(headHash.String(), expectedHead)) {
+	if headErr != nil || !strings.EqualFold(headHash.String(), expectedHead) {
 		return "", "Head branch was modified. Review and try the merge again."
 	}
-	if headErr == nil && headRepoFullName != repo.FullName {
+	if headRepoFullName != repo.FullName {
 		if err := store.CopyGitObjects(headStor, stor); err != nil {
 			return "", "Pull Request is not mergeable"
 		}
 	}
 	baseRef := plumbing.NewBranchReferenceName(pr.BaseRefName)
-	if _, baseErr := stor.Reference(baseRef); headErr != nil || baseErr != nil {
+	if _, baseErr := stor.Reference(baseRef); baseErr != nil {
 		return "", "Pull Request is not mergeable"
 	}
 	email := user.Email
@@ -731,6 +741,7 @@ func (s *Server) completePullRequestMerge(repo *store.Repo, pr *store.PullReques
 		r.PushedAt = time.Now().UTC()
 	})
 
+	mergedHead := headHash.String()
 	s.store.UpdatePullRequest(pr.ID, func(p *store.PullRequest) {
 		now := time.Now()
 		p.State = "MERGED"
@@ -738,6 +749,7 @@ func (s *Server) completePullRequestMerge(repo *store.Repo, pr *store.PullReques
 		p.ClosedAt = &now
 		p.MergedByID = user.ID
 		p.MergeCommitSHA = mergeSha
+		p.HeadSHA = &mergedHead
 	})
 	// A merged PR's timeline carries a merged event followed by a closed event.
 	s.store.RecordPullRequestEvent(repo.ID, pr.ID, user.ID, "merged", mergeSha, 0)
@@ -1751,7 +1763,7 @@ func pullRequestSimpleJSON(pr *store.PullRequest, st *store.Store, baseURL, repo
 
 	st.Mu.RUnlock()
 
-	headSHA := store.ResolveBranchSha(headStor, pr.HeadRefName)
+	headSHA := store.PullRequestHeadSHA(headStor, pr)
 	baseSHA := pr.BaseSHA
 
 	var milestoneJSON interface{}
@@ -2097,11 +2109,13 @@ func pullRequestDiffSource(st *store.Store, repo *store.Repo, pr *store.PullRequ
 	if stor == nil {
 		return nil, nil
 	}
-	headHash, err := store.ResolveGitRef(stor, pr.HeadRefName)
-	if err != nil {
+	headSHA := store.PullRequestHeadSHA(stor, pr)
+	if headSHA == "" {
 		return nil, nil
 	}
+	headHash := plumbing.NewHash(headSHA)
 	var baseHash plumbing.Hash
+	var err error
 	if pr.BaseSHA != "" {
 		baseHash = plumbing.NewHash(pr.BaseSHA)
 	} else if baseHash, err = store.ResolveGitRef(stor, pr.BaseRefName); err != nil {

@@ -246,7 +246,7 @@ func pullRequestMinimalJSON(pr *store.PullRequest, repo *store.Repo, stor gitSto
 		"url":    api + "/pulls/" + strconv.Itoa(pr.Number),
 		"head": map[string]interface{}{
 			"ref":  pr.HeadRefName,
-			"sha":  resolveSHA(pr.HeadRefName),
+			"sha":  store.PullRequestHeadSHA(stor, pr),
 			"repo": repoRef,
 		},
 		"base": map[string]interface{}{

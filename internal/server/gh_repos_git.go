@@ -182,6 +182,68 @@ func (s *Server) registerGHGitDataRoutes() {
 		s.requirePerm(store.ScopeContents, store.PermWrite, s.requireRepoPush(s.handleDeleteRef)))
 }
 
+const ctxGitDataReadTarget contextKey = "gh-git-data-read-target"
+
+type gitDataReadTarget struct {
+	repo *store.Repo
+	stor gitStorage.Storer
+}
+
+type gitDataReadHandler func(http.ResponseWriter, *http.Request, *store.Repo, gitStorage.Storer)
+
+// requireGitDataRead permits anonymous reads of public Git data. The permission
+// gate and the handler use the same repository and storage snapshot.
+func (s *Server) requireGitDataRead(next gitDataReadHandler) http.HandlerFunc {
+	serve := func(w http.ResponseWriter, r *http.Request) {
+		target, _ := r.Context().Value(ctxGitDataReadTarget).(gitDataReadTarget)
+		if target.repo == nil || target.stor == nil {
+			writeGHError(w, http.StatusNotFound, "Not Found")
+			return
+		}
+		next(w, r, target.repo, target.stor)
+	}
+	gated := s.requirePerm(store.ScopeContents, store.PermRead, serve)
+	return func(w http.ResponseWriter, r *http.Request) {
+		repo, stor := s.store.RepoWithGitStorage(r.PathValue("owner"), r.PathValue("repo"))
+		r = r.WithContext(context.WithValue(r.Context(), ctxGitDataReadTarget, gitDataReadTarget{repo: repo, stor: stor}))
+		if !isAnonymousAPIRequest(r) {
+			gated(w, r)
+			return
+		}
+		if repo == nil || repo.Private || repo.Visibility == "internal" {
+			writeGHError(w, http.StatusNotFound, "Not Found")
+			return
+		}
+		serve(w, r)
+	}
+}
+
+func (s *Server) canSendGitData(w http.ResponseWriter, r *http.Request) bool {
+	target, _ := r.Context().Value(ctxGitDataReadTarget).(gitDataReadTarget)
+	if s.store.GitReadTargetCurrent(r.PathValue("owner"), r.PathValue("repo"), target.repo, target.stor) {
+		return true
+	}
+	w.Header().Del("Link")
+	writeGHError(w, http.StatusNotFound, "Not Found")
+	return false
+}
+
+func (s *Server) writeGitDataJSON(w http.ResponseWriter, r *http.Request, value any) {
+	if s.canSendGitData(w, r) {
+		writeJSON(w, http.StatusOK, value)
+	}
+}
+
+// The tree, blob, and legacy refs handlers also require metadata access to a
+// private repository, as they did before sharing the Git data gate.
+func (s *Server) requireGitDataMetadata(w http.ResponseWriter, r *http.Request, repo *store.Repo) bool {
+	if repo.Private && !s.viewerCanReadRepo(r.Context(), repo) {
+		writeGHError(w, http.StatusNotFound, "Not Found")
+		return false
+	}
+	return true
+}
+
 // requireRepoAdmin resolves the path repository and admits only a credential
 // that administers it; an unreadable or nonexistent repo (including a
 // case-variant spelling) is 404. Handlers must use the returned *Repo as the
@@ -251,20 +313,13 @@ func flushGitObjects(w http.ResponseWriter, stor gitStorage.Storer) bool {
 	return true
 }
 
-func (s *Server) gitDataContext(w http.ResponseWriter, r *http.Request) (owner, repoName string, repo *store.Repo, stor gitStorage.Storer) {
-	owner = r.PathValue("owner")
-	repoName = r.PathValue("repo")
-	repo = s.store.GetRepo(owner, repoName)
-	if repo == nil {
+func (s *Server) gitDataWriteTarget(w http.ResponseWriter, r *http.Request) (*store.Repo, gitStorage.Storer) {
+	repo, stor := s.store.RepoWithGitStorage(r.PathValue("owner"), r.PathValue("repo"))
+	if repo == nil || stor == nil {
 		writeGHError(w, http.StatusNotFound, "Not Found")
-		return
+		return nil, nil
 	}
-	stor = s.store.GetGitStorage(owner, repoName)
-	if stor == nil {
-		writeGHError(w, http.StatusNotFound, "Not Found")
-		return
-	}
-	return
+	return repo, stor
 }
 
 // refuseOversizedBlob writes the refusal POST /git/blobs documents for
@@ -274,7 +329,7 @@ func refuseOversizedBlob(w http.ResponseWriter) {
 }
 
 func (s *Server) handleCreateBlob(w http.ResponseWriter, r *http.Request) {
-	_, _, repo, stor := s.gitDataContext(w, r)
+	repo, stor := s.gitDataWriteTarget(w, r)
 	if repo == nil {
 		return
 	}
@@ -343,7 +398,7 @@ func (s *Server) handleCreateBlob(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleCreateTree(w http.ResponseWriter, r *http.Request) {
-	_, _, repo, stor := s.gitDataContext(w, r)
+	repo, stor := s.gitDataWriteTarget(w, r)
 	if repo == nil {
 		return
 	}
@@ -608,7 +663,7 @@ func deleteTreePathAncestors(files map[string]object.TreeEntry, target string) {
 }
 
 func (s *Server) handleCreateCommit(w http.ResponseWriter, r *http.Request) {
-	_, _, repo, stor := s.gitDataContext(w, r)
+	repo, stor := s.gitDataWriteTarget(w, r)
 	if repo == nil {
 		return
 	}
@@ -695,22 +750,18 @@ func (s *Server) handleCreateCommit(w http.ResponseWriter, r *http.Request) {
 	writeJSONCreated(w, jsonStringField(commitJSON, "url"), commitJSON)
 }
 
-func (s *Server) handleGetCommit(w http.ResponseWriter, r *http.Request) {
-	owner, repoName, _, stor := s.gitDataContext(w, r)
-	if stor == nil {
-		return
-	}
+func (s *Server) handleGetCommit(w http.ResponseWriter, r *http.Request, repo *store.Repo, stor gitStorage.Storer) {
 	sha := r.PathValue("sha")
 	commit, err := object.GetCommit(stor, plumbing.NewHash(sha))
 	if err != nil {
 		writeGHError(w, http.StatusNotFound, "Not Found")
 		return
 	}
-	writeJSON(w, http.StatusOK, gitCommitToJSON(s.baseURL(r), owner+"/"+repoName, sha, commit))
+	s.writeGitDataJSON(w, r, gitCommitToJSON(s.baseURL(r), repo.FullName, sha, commit))
 }
 
 func (s *Server) handleCreateTag(w http.ResponseWriter, r *http.Request) {
-	_, _, repo, stor := s.gitDataContext(w, r)
+	repo, stor := s.gitDataWriteTarget(w, r)
 	if repo == nil {
 		return
 	}
@@ -780,18 +831,14 @@ func (s *Server) handleCreateTag(w http.ResponseWriter, r *http.Request) {
 	writeJSONCreated(w, jsonStringField(tagJSON, "url"), tagJSON)
 }
 
-func (s *Server) handleGetTag(w http.ResponseWriter, r *http.Request) {
-	owner, repoName, _, stor := s.gitDataContext(w, r)
-	if stor == nil {
-		return
-	}
+func (s *Server) handleGetTag(w http.ResponseWriter, r *http.Request, repo *store.Repo, stor gitStorage.Storer) {
 	sha := r.PathValue("sha")
 	tag, err := object.GetTag(stor, plumbing.NewHash(sha))
 	if err != nil {
 		writeGHError(w, http.StatusNotFound, "Not Found")
 		return
 	}
-	writeJSON(w, http.StatusOK, gitTagToJSON(s.baseURL(r), owner+"/"+repoName, sha, tag))
+	s.writeGitDataJSON(w, r, gitTagToJSON(s.baseURL(r), repo.FullName, sha, tag))
 }
 
 // buildRefLifecyclePayload assembles the shared body of the `create` and
@@ -811,7 +858,7 @@ func buildRefLifecyclePayload(repo *store.Repo, fullRef plumbing.ReferenceName, 
 }
 
 func (s *Server) handleCreateRef(w http.ResponseWriter, r *http.Request) {
-	_, _, repo, stor := s.gitDataContext(w, r)
+	repo, stor := s.gitDataWriteTarget(w, r)
 	if repo == nil {
 		return
 	}
@@ -846,7 +893,7 @@ func (s *Server) handleCreateRef(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleUpdateRef(w http.ResponseWriter, r *http.Request) {
-	_, _, repo, stor := s.gitDataContext(w, r)
+	repo, stor := s.gitDataWriteTarget(w, r)
 	if repo == nil {
 		return
 	}

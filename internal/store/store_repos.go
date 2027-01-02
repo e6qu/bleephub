@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"sort"
 	"strconv"
 	"strings"
@@ -2526,6 +2527,32 @@ func (st *Store) GetGitStorage(owner, name string) gitStorage.Storer {
 	// Resolve a case-variant clone URL to the canonical key, matching GitHub's
 	// case-insensitive git transport.
 	return st.GitStorages[st.canonicalRepoKeyLocked(owner+"/"+name)]
+}
+
+// RepoWithGitStorage takes the repository metadata and storage from the same
+// store snapshot so callers can authorize the repository they will read.
+func (st *Store) RepoWithGitStorage(owner, name string) (*Repo, gitStorage.Storer) {
+	st.Mu.RLock()
+	defer st.Mu.RUnlock()
+	repo := st.RepoByNameLocked(owner + "/" + name)
+	if repo == nil {
+		return nil, nil
+	}
+	return cloneRepo(repo), st.GitStorages[repo.FullName]
+}
+
+// GitReadTargetCurrent verifies that a read still belongs to the same storage
+// and visibility. Path-backed storage can outlive a rename or name reuse.
+func (st *Store) GitReadTargetCurrent(owner, name string, repo *Repo, stor gitStorage.Storer) bool {
+	if repo == nil || !reflect.ValueOf(stor).Comparable() {
+		return false
+	}
+	st.Mu.RLock()
+	defer st.Mu.RUnlock()
+	current := st.RepoByNameLocked(owner + "/" + name)
+	return current != nil && current.ID == repo.ID &&
+		current.Private == repo.Private && current.Visibility == repo.Visibility &&
+		st.GitStorages[current.FullName] == stor
 }
 
 func (st *Store) GitStorageForRepoID(repoID int) (gitStorage.Storer, string) {

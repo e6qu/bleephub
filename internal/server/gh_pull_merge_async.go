@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/e6qu/bleephub/internal/store"
 	"github.com/google/uuid"
@@ -147,11 +148,10 @@ func (s *Server) handleMergePullRequestAsync(w http.ResponseWriter, r *http.Requ
 	}
 
 	// Merging against a stale head SHA is a 409.
-	if req.SHA != "" {
-		if head := s.prHeadSha(repo, pr); head != "" && head != req.SHA {
-			writeGHError(w, http.StatusConflict, "Head branch was modified. Review and try the merge again.")
-			return
-		}
+	headSHA := s.prHeadSha(repo, pr)
+	if req.SHA != "" && !strings.EqualFold(headSHA, req.SHA) {
+		writeGHError(w, http.StatusConflict, "Head branch was modified. Review and try the merge again.")
+		return
 	}
 
 	if mergeAction == "merge_queue" {
@@ -160,8 +160,8 @@ func (s *Server) handleMergePullRequestAsync(w http.ResponseWriter, r *http.Requ
 	}
 
 	// Branch protection: required status checks must be green on the head commit.
-	if headSha := s.prHeadSha(repo, pr); headSha != "" {
-		if st := s.evaluateChecksForMerge(repo, pr.BaseRefName, headSha); len(st.MissingRequired) > 0 {
+	if headSHA != "" {
+		if st := s.evaluateChecksForMerge(repo, pr.BaseRefName, headSHA); len(st.MissingRequired) > 0 {
 			writeJSON(w, http.StatusConflict, renderMergeAsyncResult(&store.PullRequestMergeAsync{
 				Status:  MergeAsyncFailed,
 				Message: fmt.Sprintf("Required status check %q is expected.", st.MissingRequired[0]),
@@ -181,8 +181,7 @@ func (s *Server) handleMergePullRequestAsync(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
-	expectedHead := s.prHeadSha(repo, pr)
-	mergeSha, errMsg := s.completePullRequestMerge(repo, pr, user, req.MergeMethod, req.CommitTitle, req.CommitMessage, expectedHead)
+	mergeSha, errMsg := s.completePullRequestMerge(repo, pr, user, req.MergeMethod, req.CommitTitle, req.CommitMessage, headSHA)
 	if errMsg != "" {
 		writeJSON(w, http.StatusConflict, renderMergeAsyncResult(&store.PullRequestMergeAsync{
 			Status:  MergeAsyncFailed,
@@ -205,7 +204,7 @@ func (s *Server) handleMergePullRequestAsync(w http.ResponseWriter, r *http.Requ
 		MergeAction:     "direct_merge",
 		Message:         "Pull Request successfully merged",
 		SHA:             mergeSha,
-		ExpectedHeadSHA: expectedHead,
+		ExpectedHeadSHA: headSHA,
 		BypassRules:     req.BypassRules,
 		CreatedAt:       s.currentTime(),
 	}
@@ -219,7 +218,7 @@ func (s *Server) handleMergePullRequestAsync(w http.ResponseWriter, r *http.Requ
 		MergeMethod:     mergeMethod,
 		MergeAction:     "direct_merge",
 		Message:         "Merge request accepted",
-		ExpectedHeadSHA: expectedHead,
+		ExpectedHeadSHA: rec.ExpectedHeadSHA,
 		BypassRules:     req.BypassRules,
 	}))
 }

@@ -255,15 +255,15 @@ func (s *Server) handleListPullsForCommit(w http.ResponseWriter, r *http.Request
 // pullRequestContainsCommit reports whether the commit is one the pull request
 // introduces — reachable from its head branch but not its base.
 func pullRequestContainsCommit(stor gitStorage.Storer, pr *store.PullRequest, hash plumbing.Hash) bool {
-	headHash, err := store.ResolveGitRef(stor, pr.HeadRefName)
-	if err != nil {
+	headSHA := store.PullRequestHeadSHA(stor, pr)
+	if headSHA == "" {
 		return false
 	}
 	baseHash, err := store.ResolveGitRef(stor, pr.BaseRefName)
 	if err != nil {
 		return false
 	}
-	commits, err := store.CommitsBetween(stor, baseHash, headHash)
+	commits, err := store.CommitsBetween(stor, baseHash, plumbing.NewHash(headSHA))
 	if err != nil {
 		return false
 	}
