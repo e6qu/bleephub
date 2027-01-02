@@ -113,29 +113,12 @@ func (s *Server) requirePerm(scope store.PermScope, level store.PermLevel, next 
 	}
 }
 
-// requireGitDataRead is requirePerm(contents, read) that also lets an anonymous
-// caller read a public repository, whose Git objects anyone can already clone.
-// It is not a rule for the scope: other contents:read routes need a credential.
-// Anonymous callers get one 404 for private and missing repositories alike.
-func (s *Server) requireGitDataRead(next http.HandlerFunc) http.HandlerFunc {
-	gated := s.requirePerm(store.ScopeContents, store.PermRead, next)
-	return func(w http.ResponseWriter, r *http.Request) {
-		if !isAnonymous(r.Context()) {
-			gated(w, r)
-			return
-		}
-		if repo := s.repoFromPATRequest(r); repo == nil || repo.Private {
-			writeGHError(w, http.StatusNotFound, "Not Found")
-			return
-		}
-		next(w, r)
-	}
-}
-
-// isAnonymous reports whether the request carries no credential of any shape
-// requirePerm recognizes. An invalid one never gets here: the middleware 401s it.
-func isAnonymous(ctx context.Context) bool {
-	return ghUserFromContext(ctx) == nil &&
+// isAnonymousAPIRequest identifies requests eligible for anonymous API access
+// and its IP-scoped rate budget.
+func isAnonymousAPIRequest(r *http.Request) bool {
+	ctx := r.Context()
+	return r.Header.Get("Authorization") == "" &&
+		ghUserFromContext(ctx) == nil &&
 		ghInstallationTokenFromContext(ctx) == nil &&
 		ghUserToServerTokenFromContext(ctx) == nil &&
 		ghJobTokenFromContext(ctx) == nil &&
@@ -779,6 +762,9 @@ func (s *Server) fineGrainedPATApproved(token *store.Token) bool {
 }
 
 func (s *Server) repoFromPATRequest(r *http.Request) *store.Repo {
+	if target, ok := r.Context().Value(ctxGitDataReadTarget).(gitDataReadTarget); ok {
+		return target.repo
+	}
 	if owner, name := r.PathValue("owner"), r.PathValue("repo"); owner != "" && name != "" {
 		return s.store.GetRepo(owner, name)
 	}

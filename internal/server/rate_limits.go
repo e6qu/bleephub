@@ -195,7 +195,7 @@ func (s *Server) rateWindowKeyAndLimit(r *http.Request, resource string) (key st
 	}
 	// Unauthenticated budgets are IP-scoped and smaller: core 5000→60/hour,
 	// search 30→10/minute.
-	if r.Header.Get("Authorization") == "" && ghUserFromContext(r.Context()) == nil {
+	if isAnonymousAPIRequest(r) {
 		switch resource {
 		case "core":
 			limit = 60

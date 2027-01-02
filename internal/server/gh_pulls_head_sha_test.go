@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/e6qu/bleephub/internal/store"
+	"github.com/go-git/go-git/v5/plumbing"
 )
 
 // TestPullRequestKeepsHeadAfterBranchDeletion pins the head commit, commit list
@@ -20,6 +21,15 @@ func TestPullRequestKeepsHeadAfterBranchDeletion(t *testing.T) {
 		},
 		"close": func(t *testing.T, s *isolatedServer, pull string) {
 			requireStatus(t, s.patch(t, pull, defaultToken, map[string]interface{}{"state": "closed"}), http.StatusOK)
+		},
+		"planning": func(t *testing.T, s *isolatedServer, _ string) {
+			repo := s.store.GetRepo("admin", "head-pin-planning")
+			pr := s.store.GetPullRequestByNumber(repo.ID, 1)
+			done := store.PlanningStatus{ID: 5, Name: "Done", Category: "completed"}
+			updated, action, err := s.store.SetPullRequestPlanningStatus(pr.ID, pr.AuthorID, done)
+			if err != nil || action != "closed" || updated.State != "CLOSED" {
+				t.Fatalf("close through planning status: action %q, error %v", action, err)
+			}
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -45,6 +55,25 @@ func TestPullRequestKeepsHeadAfterBranchDeletion(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestPullRequestClosingWithMissingHeadKeepsItMissing(t *testing.T) {
+	t.Parallel()
+	s := newIsolatedServer(t)
+	const name = "head-missing-at-close"
+	_, pull, head := openHeadPinPR(t, s, name)
+	stor := s.store.GetGitStorage("admin", name)
+	branch := plumbing.NewBranchReferenceName("feat")
+	if err := stor.RemoveReference(branch); err != nil {
+		t.Fatal(err)
+	}
+	requireStatus(t, s.patch(t, pull, defaultToken, map[string]interface{}{"state": "closed"}), http.StatusOK)
+	if err := stor.SetReference(plumbing.NewHashReference(branch, plumbing.NewHash(head))); err != nil {
+		t.Fatal(err)
+	}
+	if got := restHeadSHA(t, s, pull); got != "" {
+		t.Fatalf("closed pull request has a head after branch recreation: %q", got)
 	}
 }
 

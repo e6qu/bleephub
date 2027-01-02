@@ -297,10 +297,34 @@ func PullRequestGitStorage(st *Store, repo *Repo, pr *PullRequest) (gitStorage.S
 // PullRequestHeadSHA is the PR's head commit: the branch's current commit while
 // the PR is open, the commit it was closed or merged at afterwards.
 func PullRequestHeadSHA(headStor gitStorage.Storer, pr *PullRequest) string {
-	if pr.State != "OPEN" && pr.HeadSHA != "" {
-		return pr.HeadSHA
+	if pr.State != "OPEN" && pr.HeadSHA != nil {
+		return *pr.HeadSHA
 	}
 	return ResolveBranchSha(headStor, pr.HeadRefName)
+}
+
+// PreparePullRequestClose captures the head of an open PR before taking the
+// store write lock. Nil means there was no open PR; a captured empty string
+// means the branch was absent. A storage failure leaves closure retryable.
+func (st *Store) PreparePullRequestClose(id int) (*string, error) {
+	pr := st.GetPullRequest(id)
+	if pr == nil || pr.State != "OPEN" {
+		return nil, nil
+	}
+	head := ""
+	stor, _ := st.GitStorageForRepoID(PullRequestHeadRepoID(pr))
+	if stor == nil {
+		return &head, nil
+	}
+	ref, err := stor.Reference(plumbing.NewBranchReferenceName(pr.HeadRefName))
+	if errors.Is(err, plumbing.ErrReferenceNotFound) {
+		return &head, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("resolve pull request head for close: %w", err)
+	}
+	head = ref.Hash().String()
+	return &head, nil
 }
 
 // PullRequestHeadSHALocked is PullRequestHeadSHA with the head storage looked

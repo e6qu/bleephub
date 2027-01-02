@@ -1604,14 +1604,19 @@ func (s *Resolver) addPullRequestFieldsToSchema(userType, issueType, milestoneTy
 				return nil, gqlMissingNodeType("PullRequest")
 			}
 
+			closedHead, err := s.store.PreparePullRequestClose(pr.ID)
+			if err != nil {
+				return nil, fmt.Errorf("pull request head lookup failed")
+			}
 			closed := false
 			s.store.UpdatePullRequest(pr.ID, func(p *store.PullRequest) {
-				if p.State != "OPEN" {
+				if p.State != "OPEN" || closedHead == nil {
 					return
 				}
 				p.State = "CLOSED"
 				now := s.store.CurrentTime()
 				p.ClosedAt = &now
+				p.HeadSHA = closedHead
 				closed = true
 			})
 			if closed {
@@ -2346,6 +2351,13 @@ func (s *Resolver) addPullRequestFieldsToSchema(userType, issueType, milestoneTy
 				return nil, gqlMissingNodeType("PullRequest")
 			}
 			state, _ := input["state"].(string)
+			var closedHead *string
+			if state == "CLOSED" {
+				closedHead, err = s.store.PreparePullRequestClose(pr.ID)
+				if err != nil {
+					return nil, fmt.Errorf("pull request head lookup failed")
+				}
+			}
 			var stateAction string
 			var merged bool
 			s.store.UpdatePullRequest(pr.ID, func(p *store.PullRequest) {
@@ -2354,9 +2366,10 @@ func (s *Resolver) addPullRequestFieldsToSchema(userType, issueType, milestoneTy
 					return
 				}
 				switch {
-				case state == "CLOSED" && p.State == "OPEN":
+				case state == "CLOSED" && p.State == "OPEN" && closedHead != nil:
 					now := s.store.CurrentTime()
 					p.State, p.ClosedAt, stateAction = "CLOSED", &now, "closed"
+					p.HeadSHA = closedHead
 				case state == "OPEN" && p.State == "CLOSED":
 					p.State, p.ClosedAt, stateAction = "OPEN", nil, "reopened"
 				}

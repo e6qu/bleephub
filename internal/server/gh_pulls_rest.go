@@ -459,6 +459,14 @@ func (s *Server) handleUpdatePullRequest(w http.ResponseWriter, r *http.Request)
 		}
 	}
 
+	var closedHead *string
+	if req["state"] == "closed" {
+		closedHead, err = s.store.PreparePullRequestClose(pr.ID)
+		if err != nil {
+			writeGHError(w, http.StatusInternalServerError, "Pull request head lookup failed")
+			return
+		}
+	}
 	priorState := pr.State
 	s.store.UpdatePullRequest(pr.ID, func(p *store.PullRequest) {
 		if v, ok := req["title"].(string); ok {
@@ -479,10 +487,11 @@ func (s *Server) handleUpdatePullRequest(w http.ResponseWriter, r *http.Request)
 		if v, ok := req["state"].(string); ok {
 			switch v {
 			case "closed":
-				if p.State == "OPEN" {
+				if p.State == "OPEN" && closedHead != nil {
 					p.State = "CLOSED"
 					now := time.Now()
 					p.ClosedAt = &now
+					p.HeadSHA = closedHead
 				}
 			case "open":
 				if p.State == "CLOSED" {
@@ -731,6 +740,7 @@ func (s *Server) completePullRequestMerge(repo *store.Repo, pr *store.PullReques
 		r.PushedAt = time.Now().UTC()
 	})
 
+	mergedHead := headHash.String()
 	s.store.UpdatePullRequest(pr.ID, func(p *store.PullRequest) {
 		now := time.Now()
 		p.State = "MERGED"
@@ -738,7 +748,7 @@ func (s *Server) completePullRequestMerge(repo *store.Repo, pr *store.PullReques
 		p.ClosedAt = &now
 		p.MergedByID = user.ID
 		p.MergeCommitSHA = mergeSha
-		p.HeadSHA = headHash.String()
+		p.HeadSHA = &mergedHead
 	})
 	// A merged PR's timeline carries a merged event followed by a closed event.
 	s.store.RecordPullRequestEvent(repo.ID, pr.ID, user.ID, "merged", mergeSha, 0)

@@ -507,11 +507,7 @@ func (s *Server) handleListPublicRepositories(w http.ResponseWriter, r *http.Req
 
 // Git refs
 
-func (s *Server) handleGetSingleRef(w http.ResponseWriter, r *http.Request) {
-	_, _, repo, stor := s.gitDataContext(w, r)
-	if repo == nil || stor == nil {
-		return
-	}
+func (s *Server) handleGetSingleRef(w http.ResponseWriter, r *http.Request, repo *store.Repo, stor gitStorage.Storer) {
 	refPath := strings.Trim(r.PathValue("ref"), "/")
 	if refPath == "" {
 		writeGHError(w, http.StatusNotFound, "Not Found")
@@ -522,14 +518,10 @@ func (s *Server) handleGetSingleRef(w http.ResponseWriter, r *http.Request) {
 		writeGHError(w, http.StatusNotFound, "Not Found")
 		return
 	}
-	writeJSON(w, http.StatusOK, refToJSON(stor, s.baseURL(r), repo.FullName, ref))
+	s.writeGitDataJSON(w, r, refToJSON(stor, s.baseURL(r), repo.FullName, ref))
 }
 
-func (s *Server) handleListMatchingRefs(w http.ResponseWriter, r *http.Request) {
-	_, _, repo, stor := s.gitDataContext(w, r)
-	if repo == nil || stor == nil {
-		return
-	}
+func (s *Server) handleListMatchingRefs(w http.ResponseWriter, r *http.Request, repo *store.Repo, stor gitStorage.Storer) {
 	prefix := "refs/" + strings.Trim(r.PathValue("ref"), "/")
 	base := s.baseURL(r)
 	items := []map[string]interface{}{}
@@ -551,7 +543,7 @@ func (s *Server) handleListMatchingRefs(w http.ResponseWriter, r *http.Request) 
 		rj, _ := items[j]["ref"].(string)
 		return ri < rj
 	})
-	writeJSON(w, http.StatusOK, paginateAndLink(w, r, items))
+	s.writeGitDataJSON(w, r, paginateAndLink(w, r, items))
 }
 
 // shared git helpers

@@ -166,25 +166,17 @@ func (s *Server) commitMatchesAuthor(commit *object.Commit, author string) bool 
 	return user != nil && strings.EqualFold(user.Login, author)
 }
 
-func (s *Server) handleGetTree(w http.ResponseWriter, r *http.Request) {
-	owner := r.PathValue("owner")
-	repoName := r.PathValue("repo")
+func (s *Server) handleGetTree(w http.ResponseWriter, r *http.Request, repo *store.Repo, stor gitStorage.Storer) {
 	sha := r.PathValue("sha")
-
-	repo := s.lookupReadableRepoFromPath(w, r)
-	if repo == nil {
-		return
-	}
-
-	stor := s.store.GetGitStorage(owner, repoName)
-	if stor == nil {
-		writeGHError(w, http.StatusNotFound, "Not Found")
+	if !s.requireGitDataMetadata(w, r, repo) {
 		return
 	}
 
 	resolvedSHA, tree, err := store.ResolveGitTreeish(stor, sha)
 	if errors.Is(err, store.ErrGitTreeishInvalidObject) {
-		writeGHError(w, http.StatusUnprocessableEntity, "Invalid object requested. SHA must identify a commit or a tree.")
+		if s.canSendGitData(w, r) {
+			writeGHError(w, http.StatusUnprocessableEntity, "Invalid object requested. SHA must identify a commit or a tree.")
+		}
 		return
 	}
 	if err != nil {
@@ -211,7 +203,7 @@ func (s *Server) handleGetTree(w http.ResponseWriter, r *http.Request) {
 				break
 			}
 			if err != nil {
-				http.Error(w, err.Error(), http.StatusInternalServerError)
+				writeGHError(w, http.StatusInternalServerError, "Git tree lookup failed")
 				return
 			}
 			appendEntry(name, entry)
@@ -228,7 +220,7 @@ func (s *Server) handleGetTree(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	writeJSON(w, http.StatusOK, map[string]interface{}{
+	s.writeGitDataJSON(w, r, map[string]interface{}{
 		"sha":       resolvedSHA.String(),
 		"url":       s.baseURL(r) + "/api/v3/repos/" + repo.FullName + "/git/trees/" + resolvedSHA.String(),
 		"tree":      entries,
@@ -295,25 +287,18 @@ func gitTreeEntryJSON(stor gitStorage.Storer, baseURL, fullName, name string, en
 	return out
 }
 
-func (s *Server) handleGetBlob(w http.ResponseWriter, r *http.Request) {
-	owner := r.PathValue("owner")
-	repoName := r.PathValue("repo")
+func (s *Server) handleGetBlob(w http.ResponseWriter, r *http.Request, repo *store.Repo, stor gitStorage.Storer) {
 	sha := r.PathValue("sha")
-
-	repo := s.lookupReadableRepoFromPath(w, r)
-	if repo == nil {
-		return
-	}
-
-	stor := s.store.GetGitStorage(owner, repoName)
-	if stor == nil {
-		writeGHError(w, http.StatusNotFound, "Not Found")
+	if !s.requireGitDataMetadata(w, r, repo) {
 		return
 	}
 
 	blob, err := object.GetBlob(stor, plumbing.NewHash(sha))
 	if err != nil {
 		writeGHError(w, http.StatusNotFound, "Not Found")
+		return
+	}
+	if !s.canSendGitData(w, r) {
 		return
 	}
 
@@ -326,20 +311,23 @@ func (s *Server) handleGetBlob(w http.ResponseWriter, r *http.Request) {
 
 	reader, err := blob.Reader()
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		writeGHError(w, http.StatusInternalServerError, "Git blob read failed")
 		return
 	}
 	defer reader.Close()
 
 	content, err := io.ReadAll(reader)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		writeGHError(w, http.StatusInternalServerError, "Git blob read failed")
 		return
 	}
 
 	// The blob endpoint addresses an object by hash, with no filename to type it,
 	// so the raw media type answers octet-stream.
 	if acceptsGitHubMediaType(r.Header.Get("Accept"), "raw") {
+		if !s.canSendGitData(w, r) {
+			return
+		}
 		setGitHubMediaType(w, r, "raw")
 		w.Header().Set("Content-Type", "application/octet-stream")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
@@ -348,7 +336,7 @@ func (s *Server) handleGetBlob(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	writeJSON(w, http.StatusOK, map[string]interface{}{
+	s.writeGitDataJSON(w, r, map[string]interface{}{
 		"sha":      sha,
 		"node_id":  encodeNodeID("Blob", 0, sha),
 		"url":      s.baseURL(r) + "/api/v3/repos/" + repo.FullName + "/git/blobs/" + sha,

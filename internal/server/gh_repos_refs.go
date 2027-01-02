@@ -165,19 +165,9 @@ func nodeIDForTag(repo *store.Repo, tagName string) string {
 	return encodeNodeID("Tag", repo.ID, tagName)
 }
 
-func (s *Server) handleGetRefs(w http.ResponseWriter, r *http.Request) {
-	owner := r.PathValue("owner")
-	repoName := r.PathValue("repo")
+func (s *Server) handleGetRefs(w http.ResponseWriter, r *http.Request, repo *store.Repo, stor gitStorage.Storer) {
 	refPath := r.PathValue("ref")
-
-	repo := s.lookupReadableRepoFromPath(w, r)
-	if repo == nil {
-		return
-	}
-
-	stor := s.store.GetGitStorage(owner, repoName)
-	if stor == nil {
-		writeGHError(w, http.StatusNotFound, "Not Found")
+	if !s.requireGitDataMetadata(w, r, repo) {
 		return
 	}
 
@@ -192,7 +182,7 @@ func (s *Server) handleGetRefs(w http.ResponseWriter, r *http.Request) {
 	// namespace and list everything underneath.
 	fullRef := plumbing.ReferenceName("refs/" + refPath)
 	if ref, err := stor.Reference(fullRef); err == nil {
-		writeJSON(w, http.StatusOK, refToJSON(stor, base, repo.FullName, ref))
+		s.writeGitDataJSON(w, r, refToJSON(stor, base, repo.FullName, ref))
 		return
 	}
 
@@ -225,7 +215,7 @@ func (s *Server) handleGetRefs(w http.ResponseWriter, r *http.Request) {
 	sort.Slice(items, func(i, j int) bool {
 		return fmt.Sprint(items[i]["ref"]) < fmt.Sprint(items[j]["ref"])
 	})
-	writeJSON(w, http.StatusOK, paginateAndLink(w, r, items))
+	s.writeGitDataJSON(w, r, paginateAndLink(w, r, items))
 }
 
 func (s *Server) listRefs(w http.ResponseWriter, r *http.Request, baseURL, fullName string, stor gitStorage.Storer, prefix string) {
@@ -253,7 +243,7 @@ func (s *Server) listRefs(w http.ResponseWriter, r *http.Request, baseURL, fullN
 	sort.Slice(items, func(i, j int) bool {
 		return fmt.Sprint(items[i]["ref"]) < fmt.Sprint(items[j]["ref"])
 	})
-	writeJSON(w, http.StatusOK, paginateAndLink(w, r, items))
+	s.writeGitDataJSON(w, r, paginateAndLink(w, r, items))
 }
 
 func refToJSON(stor gitStorage.Storer, baseURL, fullName string, ref *plumbing.Reference) map[string]interface{} {

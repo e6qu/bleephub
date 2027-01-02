@@ -42,13 +42,22 @@ func (status PlanningStatus) IssueState() (state, reason string) {
 // in the same store transaction. The caller verifies permission to close or
 // reopen the pull request.
 func (st *Store) SetPullRequestPlanningStatus(id, actorID int, status PlanningStatus) (*PullRequest, string, error) {
+	state, _ := status.IssueState()
+	var closedHead *string
+	if state == "closed" {
+		var err error
+		closedHead, err = st.PreparePullRequestClose(id)
+		if err != nil {
+			return nil, "", errors.New("pull request head lookup failed")
+		}
+	}
+
 	st.Mu.Lock()
 	defer st.Mu.Unlock()
 	pr := st.PullRequests[id]
 	if pr == nil {
 		return nil, "", nil
 	}
-	state, _ := status.IssueState()
 	var action string
 	now := st.CurrentTime()
 	switch pr.State {
@@ -58,12 +67,17 @@ func (st *Store) SetPullRequestPlanningStatus(id, actorID int, status PlanningSt
 		}
 	case "OPEN":
 		if state == "closed" {
+			if closedHead == nil {
+				return nil, "", errors.New("pull request state changed while setting planning status")
+			}
 			pr.State, pr.ClosedAt, pr.AutoMerge = "CLOSED", &now, nil
+			pr.HeadSHA = closedHead
 			action = "closed"
 		}
 	case "CLOSED":
 		if state == "open" {
 			pr.State, pr.ClosedAt = "OPEN", nil
+			pr.HeadSHA = nil
 			action = "reopened"
 		}
 	}
