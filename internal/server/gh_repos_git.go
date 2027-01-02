@@ -167,15 +167,15 @@ func renderReadme(repoName, description string) string {
 }
 
 func (s *Server) registerGHGitDataRoutes() {
-	s.route("GET /api/v3/repos/{owner}/{repo}/git/blobs/{sha}", s.requirePerm(store.ScopeContents, store.PermRead, s.handleGetBlob))
+	s.route("GET /api/v3/repos/{owner}/{repo}/git/blobs/{sha}", s.requireGitDataRead(s.handleGetBlob))
 	s.route("POST /api/v3/repos/{owner}/{repo}/git/blobs", s.requirePerm(store.ScopeContents, store.PermWrite, s.requireRepoPush(s.handleCreateBlob)))
-	s.route("GET /api/v3/repos/{owner}/{repo}/git/trees/{sha...}", s.requirePerm(store.ScopeContents, store.PermRead, s.handleGetTree))
+	s.route("GET /api/v3/repos/{owner}/{repo}/git/trees/{sha...}", s.requireGitDataRead(s.handleGetTree))
 	s.route("POST /api/v3/repos/{owner}/{repo}/git/trees", s.requirePerm(store.ScopeContents, store.PermWrite, s.requireRepoPush(s.handleCreateTree)))
-	s.route("GET /api/v3/repos/{owner}/{repo}/git/commits/{sha}", s.requirePerm(store.ScopeContents, store.PermRead, s.handleGetCommit))
+	s.route("GET /api/v3/repos/{owner}/{repo}/git/commits/{sha}", s.requireGitDataRead(s.handleGetCommit))
 	s.route("POST /api/v3/repos/{owner}/{repo}/git/commits", s.requirePerm(store.ScopeContents, store.PermWrite, s.requireRepoPush(s.handleCreateCommit)))
-	s.route("GET /api/v3/repos/{owner}/{repo}/git/tags/{sha}", s.requirePerm(store.ScopeContents, store.PermRead, s.handleGetTag))
+	s.route("GET /api/v3/repos/{owner}/{repo}/git/tags/{sha}", s.requireGitDataRead(s.handleGetTag))
 	s.route("POST /api/v3/repos/{owner}/{repo}/git/tags", s.requirePerm(store.ScopeContents, store.PermWrite, s.requireRepoPush(s.handleCreateTag)))
-	s.route("GET /api/v3/repos/{owner}/{repo}/git/refs/{ref...}", s.requirePerm(store.ScopeContents, store.PermRead, s.handleGetRefs))
+	s.route("GET /api/v3/repos/{owner}/{repo}/git/refs/{ref...}", s.requireGitDataRead(s.handleGetRefs))
 	s.route("POST /api/v3/repos/{owner}/{repo}/git/refs", s.requirePerm(store.ScopeContents, store.PermWrite, s.requireRepoPush(s.handleCreateRef)))
 	s.route("PATCH /api/v3/repos/{owner}/{repo}/git/refs/{ref...}", s.requirePerm(store.ScopeContents, store.PermWrite, s.requireRepoPush(s.handleUpdateRef)))
 	s.route("DELETE /api/v3/repos/{owner}/{repo}/git/refs/{ref...}",

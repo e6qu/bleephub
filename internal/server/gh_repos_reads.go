@@ -46,8 +46,8 @@ func (s *Server) registerGHRepoReadsRoutes() {
 	s.route("GET /api/v3/repos/{owner}/{repo}/stats/punch_card", s.handleStatsPunchCard)
 
 	// Git refs: exact single-ref lookup + prefix listing.
-	s.route("GET /api/v3/repos/{owner}/{repo}/git/ref/{ref...}", s.requirePerm(store.ScopeContents, store.PermRead, s.handleGetSingleRef))
-	s.route("GET /api/v3/repos/{owner}/{repo}/git/matching-refs/{ref...}", s.requirePerm(store.ScopeContents, store.PermRead, s.handleListMatchingRefs))
+	s.route("GET /api/v3/repos/{owner}/{repo}/git/ref/{ref...}", s.requireGitDataRead(s.handleGetSingleRef))
+	s.route("GET /api/v3/repos/{owner}/{repo}/git/matching-refs/{ref...}", s.requireGitDataRead(s.handleListMatchingRefs))
 
 	// Source archives: these 302 to the legacy codeload-style URLs, which the
 	// catch-all (tryHandleArchiveRequest) serves — a top-level /{owner}/{repo}
