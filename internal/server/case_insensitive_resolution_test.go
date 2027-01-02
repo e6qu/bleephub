@@ -50,6 +50,26 @@ func TestRESTUserResolvesCaseInsensitively(t *testing.T) {
 	}
 }
 
+// TestRESTUserLookupAnswersForOrganizations pins GET /users/{username} with an
+// organization's login, which `gh repo create ORG/NAME` resolves the owner by.
+func TestRESTUserLookupAnswersForOrganizations(t *testing.T) {
+	t.Parallel()
+	s := newIsolatedServer(t)
+	login := caseResName("org-as-user")
+	s.createOrg(t, login)
+	org := decodeJSONWithStatus(t, s.get(t, "/api/v3/orgs/"+login, defaultToken), http.StatusOK)
+
+	got := decodeJSONWithStatus(t, s.get(t, "/api/v3/users/"+strings.ToUpper(login), defaultToken), http.StatusOK)
+	for key, want := range map[string]interface{}{
+		"login": login, "type": "Organization", "id": org["id"], "node_id": org["node_id"],
+	} {
+		if got[key] != want {
+			t.Errorf("%s = %v, want %v", key, got[key], want)
+		}
+	}
+	requireStatus(t, s.get(t, "/api/v3/users/"+login+"-missing", defaultToken), http.StatusNotFound)
+}
+
 // TestRESTOrgResolvesCaseInsensitively pins GET /orgs/{org} and an org
 // sub-resource (members) under a case-variant login.
 func TestRESTOrgResolvesCaseInsensitively(t *testing.T) {
