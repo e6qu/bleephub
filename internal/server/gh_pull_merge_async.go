@@ -204,7 +204,7 @@ func (s *Server) handleMergePullRequestAsync(w http.ResponseWriter, r *http.Requ
 		MergeAction:     "direct_merge",
 		Message:         "Pull Request successfully merged",
 		SHA:             mergeSha,
-		ExpectedHeadSHA: expectedHead,
+		ExpectedHeadSHA: headSHA,
 		BypassRules:     req.BypassRules,
 		CreatedAt:       s.currentTime(),
 	}
@@ -218,7 +218,7 @@ func (s *Server) handleMergePullRequestAsync(w http.ResponseWriter, r *http.Requ
 		MergeMethod:     mergeMethod,
 		MergeAction:     "direct_merge",
 		Message:         "Merge request accepted",
-		ExpectedHeadSHA: expectedHead,
+		ExpectedHeadSHA: rec.ExpectedHeadSHA,
 		BypassRules:     req.BypassRules,
 	}))
 }
